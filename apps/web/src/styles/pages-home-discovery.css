@@ -185,14 +185,6 @@
     font-weight: 700;
   }
 
-  .scene-section::before {
-    width: 0.3rem;
-    height: 1.1em;
-    border-radius: 2px;
-    background: var(--scene-accent);
-    content: "";
-  }
-
   .home-discovery__empty {
     margin: 0;
     padding: 0 var(--space-md) var(--space-md);
@@ -282,16 +274,15 @@
     justify-self: start;
     width: fit-content;
     margin: 0;
-    padding: 0.1rem 0.6rem;
-    border: 1px solid currentcolor;
-    border-radius: 999px;
+    padding: 0;
     color: var(--scene-accent);
     font-size: var(--step-tiny);
     font-weight: 700;
   }
 
-  /* A round "go" mark in the corner of a card. */
+  /* The whole card is the link; no extra "go" mark. */
   .look-arrow {
+    display: none;
     position: absolute;
     right: 0.7rem;
     bottom: 0.7rem;
@@ -314,18 +305,13 @@
     gap: 0.5rem;
     margin: var(--space-xs) var(--space-md) 0;
     padding: 0.8rem 1.2rem;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     background: var(--scene-ink);
-    box-shadow: var(--scene-shadow);
     color: var(--scene-bg);
     font-size: 0.95rem;
     font-weight: 700;
     text-align: center;
     text-decoration: none;
-  }
-
-  .home-discovery__more::after {
-    content: "→";
   }
 
   .home-discovery__more:hover {

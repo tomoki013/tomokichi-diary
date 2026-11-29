@@ -212,9 +212,7 @@ const featuredPin = featured
                   <span class="world-map__card-body">
                     <b>{destination.name}</b>
                     {english && <small>{english}</small>}
-                    <em>
-                      {destination.count} stories <span>→</span>
-                    </em>
+                    <em>{destination.count}本</em>
                   </span>
                 </span>
               </a>
@@ -245,7 +243,7 @@ const featuredPin = featured
         <span>
           <strong>{featured.title}</strong>
           <small>{featured.country}</small>
-          <em>{featured.count} stories&nbsp; →</em>
+          <em>{featured.count} stories</em>
         </span>
       </a>
     )}

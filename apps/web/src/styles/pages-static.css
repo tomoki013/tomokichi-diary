@@ -266,6 +266,21 @@
     border-bottom: 1px solid var(--line);
   }
 
+  /* The same section opener as the rest of the site: a heavy ink rule above
+     the heading instead of a hairline under it. */
+  .about-intro,
+  .about-map > header,
+  .about-values > header {
+    padding-top: var(--space-xs);
+    border-top: 2px solid var(--ink);
+  }
+
+  .about-map > header,
+  .about-values > header {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
   .about-map > header > div,
   .about-values > header {
     display: grid;

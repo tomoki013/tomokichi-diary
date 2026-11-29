@@ -320,7 +320,6 @@ const labelOf = (target: Route): string => {
     <div class="posts-archive">
       <header class="posts-hero">
         <div class="posts-hero__copy">
-          <p class="eyebrow">TRAVEL BLOG</p>
           <h1>
             旅のブログ、
             <br class="posts-hero__break" />
@@ -348,12 +347,8 @@ const labelOf = (target: Route): string => {
             )}
           </dl>
           <nav class="posts-hero__links" aria-label="ブログの探し方">
-            <a href="/destination">
-              旅先から探す <span aria-hidden="true">→</span>
-            </a>
-            <a href="/collections">
-              まとまりで読む <span aria-hidden="true">→</span>
-            </a>
+            <a href="/destination">旅先から探す</a>
+            <a href="/collections">まとまりで読む</a>
           </nav>
         </div>
 
@@ -367,13 +362,11 @@ const labelOf = (target: Route): string => {
               fetchpriority="high"
             />
             <span class="posts-feature__copy">
-              <small>{archiveLead ? "BEST EPISODE" : "FEATURED"}</small>
+              <small>{archiveLead ? "ベストエピソード" : "おすすめ"}</small>
               <strong>
                 {archiveLead?.episode.featuredTitle ?? archiveFeatured.revision.title}
               </strong>
-              <b>
-                この旅を読む <span aria-hidden="true">→</span>
-              </b>
+              <b>この旅を読む</b>
             </span>
           </a>
         )}
@@ -568,9 +561,7 @@ const labelOf = (target: Route): string => {
             <h2 id="destination-recent-heading">Recent Journeys</h2>
             <p>旅のつづきを、ここから。</p>
           </div>
-          <a href="/posts">
-            View all stories <span aria-hidden="true">→</span>
-          </a>
+          <a href="/posts">すべての記事を見る</a>
         </header>
         <div class="destination-journey-grid">
           {recentJourneys.map((journey, index) => (
@@ -660,7 +651,7 @@ const labelOf = (target: Route): string => {
                           .map((city) => city.name)
                           .join("、") || "旅の記録を見る"}
                       </small>
-                      <i>詳しく見る&nbsp; →</i>
+                      <i>詳しく見る</i>
                     </span>
                   </a>
                 ))}
@@ -726,12 +717,8 @@ const labelOf = (target: Route): string => {
       </header>
 
       <nav class="collections-jump" aria-label="コレクション内メニュー">
-        <a href="#series-collections-heading">
-          テーマから読む <span>→</span>
-        </a>
-        <a href="#journey-collections-heading">
-          旅程から読む <span>→</span>
-        </a>
+        <a href="#series-collections-heading">テーマから読む</a>
+        <a href="#journey-collections-heading">旅程から読む</a>
       </nav>
 
       <section class="collections-group" aria-labelledby="series-collections-heading">
@@ -938,7 +925,7 @@ const labelOf = (target: Route): string => {
               </button>
             </div>
             <a data-gallery-lightbox-link href="/posts">
-              この写真の記事を読む<span aria-hidden="true">→</span>
+              この写真の記事を読む
             </a>
           </figcaption>
         </figure>
@@ -949,7 +936,6 @@ const labelOf = (target: Route): string => {
   {route.path === "/sitemap" && (
     <div class="sitemap-page">
       <header class="sitemap-page__header">
-        <p class="eyebrow">SITE DIRECTORY</p>
         <h1>サイトマップ</h1>
         <p>旅の記事、旅先、コレクション、サイト案内を一覧から探せます。</p>
       </header>

@@ -104,7 +104,7 @@ const internalCard = (href: string): string | null => {
   const image = cover
     ? `<span class="internal-link-card__media"><img src="${escapeHtml(cardImageUrl(cover.asset.storageKey))}" alt="${escapeHtml(cover.usage.alt)}" loading="lazy" decoding="async"></span>`
     : `<span class="internal-link-card__media internal-link-card__media--empty" aria-hidden="true"><span>TRAVEL<br>NOTE</span></span>`;
-  return `<aside class="internal-link-card" aria-label="関連コンテンツ"><a href="${escapeHtml(route.path)}">${image}<span class="internal-link-card__copy"><small>${label}</small><strong>${escapeHtml(title)}</strong><span>${escapeHtml(summary)}</span><b>詳しく見る <span aria-hidden="true">→</span></b></span></a></aside>`;
+  return `<aside class="internal-link-card" aria-label="関連コンテンツ"><a href="${escapeHtml(route.path)}">${image}<span class="internal-link-card__copy"><small>${label}</small><strong>${escapeHtml(title)}</strong><span>${escapeHtml(summary)}</span><b>詳しく見る</b></span></a></aside>`;
 };
 const segments = replaceLoneLinks(
   withHeadingIds(

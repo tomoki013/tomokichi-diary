@@ -20,7 +20,7 @@ const { candidates } = Astro.props;
 {candidates.length > 0 && (
   <section class="next-read" aria-labelledby="next-read-heading">
     <p class="eyebrow" id="next-read-heading">
-      NEXT
+      次の話
     </p>
     <div>
       {candidates.map(({ view, label }) => (
@@ -51,9 +51,7 @@ const { candidates } = Astro.props;
               <small>{label}</small>
               <strong>{view.revision.title}</strong>
               <span>{view.revision.summary}</span>
-              <b>
-                続きを読む <span aria-hidden="true">→</span>
-              </b>
+              <b>続きを読む</b>
             </span>
           </a>
         </aside>

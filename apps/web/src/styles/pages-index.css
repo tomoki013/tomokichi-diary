@@ -48,41 +48,26 @@
     line-height: 1.85;
   }
 
+  /* Counts as one line of small type under the lede. */
   .posts-hero__stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
     margin: 0;
-    border-block: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-size: var(--step-small);
   }
 
   .posts-hero__stats > div {
-    display: grid;
-    gap: 0.1rem;
-    padding: 0.6rem 0.75rem;
-  }
-
-  .posts-hero__stats > div + div {
-    border-inline-start: 1px solid var(--line);
-  }
-
-  .posts-hero__stats > div:first-child {
-    padding-inline-start: 0;
-  }
-
-  .posts-hero__stats dt {
-    order: 2;
-    color: var(--ink-faint);
-    font-size: 0.68rem;
-    letter-spacing: 0.06em;
+    display: flex;
+    gap: 0.3rem;
   }
 
   .posts-hero__stats dd {
-    margin: 0;
     font-family: var(--font-serif);
-    font-size: 1.45rem;
-    font-weight: 600;
-    line-height: 1.2;
+    margin: 0;
+    color: var(--ink);
+    font-weight: 700;
   }
 
   .posts-hero__links {
@@ -149,10 +134,9 @@
   }
 
   .posts-feature__copy small {
-    color: var(--accent-on-dark);
-    font-family: var(--font-label);
+    color: var(--on-dark-soft);
     font-size: var(--step-tiny);
-    letter-spacing: 0.2em;
+    font-weight: 700;
   }
 
   .posts-feature__copy strong {

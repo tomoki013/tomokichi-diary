@@ -52,10 +52,9 @@ const latest: ArticleView[] = content.articleViews().slice(0, 8);
     <section class="home-latest" aria-labelledby="home-latest-title">
       <header class="section-heading">
         <div>
-          <p class="eyebrow">LATEST</p>
           <h2 id="home-latest-title">新着</h2>
         </div>
-        <a href="/posts">すべて&nbsp; →</a>
+        <a href="/posts">すべて見る</a>
       </header>
       <ul class="home-latest__row">
         {latest.slice(0, 2).map((view) => (
@@ -66,9 +65,7 @@ const latest: ArticleView[] = content.articleViews().slice(0, 8);
         ))}
       </ul>
       <p class="home-latest__notes-link">
-        <a href="/notes">
-          旅の小さな記憶を読む <span aria-hidden="true">→</span>
-        </a>
+        <a href="/notes">旅の小さな記憶を読む</a>
       </p>
     </section>
 

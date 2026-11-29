@@ -50,15 +50,8 @@
     padding-bottom: 0;
   }
 
-  .home > section + section,
-  .home > section + aside {
-    border-top: 1px solid var(--line);
-  }
-
-  /* Directly under the hero, a rule would sit against the photo's edge. */
-  .home > .home-hero + section {
-    border-top: 0;
-  }
+  /* Sections are separated by the heavy rule on their own heading, so no
+     second hairline between them. */
 
   /* 1. Hero --------------------------------------------------- */
   /* Full-bleed: the hero escapes the `.wrap` column and spans the viewport.
@@ -329,19 +322,6 @@
   }
 
   /* Search strip, docked under the hero. */
-  /* Shared hand-drawn touches ----------------------------------------- */
-  .hand-underline {
-    padding-bottom: 0.18em;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.5C18 2 30 7 46 4.2S78 2 94 4.8 112 5 119 3' fill='none' stroke='%2397594e' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")
-      left bottom / 100% 0.42em no-repeat;
-  }
-
-  .home-picks__note,
-  .home-map__trips-title,
-  .home-about__bubble {
-    font-family: var(--font-hand);
-  }
-
   /* 2. Find a story ------------------------------------------------- */
   /* Kept short: a heading, one search box and a row of stickers, not a band
      of its own the reader has to scroll through. */
@@ -366,11 +346,9 @@
     gap: 0.6rem;
     width: min(100%, 36rem);
     padding: 0.25rem 0.3rem 0.25rem 1rem;
-    border: 1.5px solid var(--ink);
-    border-radius: 0.9rem 1.1rem 0.8rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
     background: var(--surface);
-    box-shadow: 3px 3px 0 var(--ink);
-    transition: box-shadow var(--speed) var(--ease);
   }
 
   /* Tap instead of typing (lib/search-suggestions.ts). */
@@ -504,10 +482,9 @@
     gap: 0.35rem;
     min-height: 2.75rem;
     padding: 0.3rem 0.85rem;
-    border: 1.5px solid var(--ink);
-    border-radius: 0.6rem 0.75rem 0.55rem 0.8rem;
-    background: hsl(var(--exp-hue) 75% 94%);
-    box-shadow: 2px 2px 0 var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
     color: var(--ink);
     font-size: 0.92rem;
     font-weight: 700;
@@ -525,9 +502,8 @@
     height: 1.9rem;
     margin-left: -0.45rem;
     overflow: clip;
-    border: 1.5px solid var(--ink);
     border-radius: 50%;
-    background: hsl(var(--exp-hue) 60% 85%);
+    background: var(--surface-alt);
   }
 
   .home-picker__tile-photo img {
@@ -545,8 +521,7 @@
   }
 
   .home-picker__tile:hover {
-    box-shadow: 3px 3px 0 var(--ink);
-    transform: translateY(-1px);
+    border-color: var(--ink);
   }
 
   .home-picker__tile:focus-visible {
@@ -557,8 +532,8 @@
   /* The feeling on show: inked in solid, so it reads at a glance and not by
      colour alone. */
   .home-picker__tile[aria-current="true"] {
+    border-color: var(--ink);
     background: var(--ink);
-    box-shadow: 2px 2px 0 hsl(var(--exp-hue) 60% 55%);
     color: var(--on-dark);
   }
 
@@ -833,44 +808,43 @@
     min-width: 0;
   }
 
+  /* The counts as one line of caption under the map, not a KPI row. */
   .home-map__stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-sm);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
     margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--step-small);
   }
 
   .home-map__stats > div {
-    display: grid;
-    gap: 0.1rem;
-    padding: 0.6rem 0.9rem;
-    border-left: 2px solid var(--accent-line);
+    display: flex;
+    gap: 0.3rem;
   }
 
   .home-map__stats dt {
-    color: var(--ink-faint);
-    font-size: var(--step-tiny);
+    font-size: inherit;
   }
 
   .home-map__stats dd {
-    margin: 0;
     font-family: var(--font-serif);
-    font-size: 1.7rem;
-    line-height: 1.2;
+    margin: 0;
+    color: var(--ink);
+    font-weight: 700;
   }
 
   .home-map__trips {
     display: grid;
     gap: 0.6rem;
-    padding: var(--space-md);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
+    padding: var(--space-sm) 0 0;
+    border-top: 1px solid var(--line-mid);
   }
 
   .home-map__trips-title {
-    color: var(--accent-strong);
-    font-size: 1.05rem;
+    color: var(--ink);
+    font-size: var(--step-small);
+    font-weight: 700;
   }
 
   .home-map__trips-title span {
@@ -878,58 +852,38 @@
     font-size: var(--step-tiny);
   }
 
-  /* A dotted route line joins the trips, like a path sketched on a map. */
+  /* A plain contents list: date, trip, number of stories. */
   .home-map__trips ol {
-    position: relative;
     display: grid;
     margin: 0;
-    padding: 0 0 0 1.1rem;
+    padding: 0;
     list-style: none;
   }
 
-  .home-map__trips ol::before {
-    content: "";
-    position: absolute;
-    top: 0.9rem;
-    bottom: 0.9rem;
-    left: 0.28rem;
-    border-left: 2px dotted var(--accent-line);
+  .home-map__trips li + li {
+    border-top: 1px solid var(--line);
   }
 
   .home-map__trips li a {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 4.2rem minmax(0, 1fr) auto;
+    align-items: baseline;
     gap: 0 0.6rem;
-    padding: 0.5rem 0.4rem;
-    border-radius: var(--radius-sm);
+    padding: 0.6rem 0;
     color: var(--ink);
     text-decoration: none;
     transition: background var(--speed) var(--ease);
   }
 
-  .home-map__trips li a::before {
-    content: "";
-    position: absolute;
-    top: 0.95rem;
-    left: -1.1rem;
-    width: 0.62rem;
-    height: 0.62rem;
-    border: 2px solid var(--accent);
-    border-radius: 50%;
-    background: var(--surface);
-  }
-
-  .home-map__trips li a:hover {
-    background: var(--surface-alt);
+  .home-map__trips li a:hover strong {
+    text-decoration: underline;
   }
 
   .home-map__trips time {
-    grid-column: 1 / -1;
-    color: var(--ink-faint);
     font-family: var(--font-label);
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    font-size: var(--step-tiny);
   }
 
   .home-map__trips strong {
@@ -963,19 +917,8 @@
     display: grid;
     grid-template-rows: auto 1fr;
     gap: 0.6rem;
-    padding: var(--space-sm) var(--space-sm) var(--space-sm) calc(var(--space-sm) + 0.7rem);
-    border: 1.5px solid var(--ink);
-    border-radius: 0.6rem 0.9rem 0.7rem 0.8rem;
-    background:
-      linear-gradient(
-          90deg,
-          transparent 0.6rem,
-          var(--accent-line) 0.6rem calc(0.6rem + 1.5px),
-          transparent calc(0.6rem + 1.5px)
-        )
-        no-repeat,
-      var(--surface);
-    box-shadow: 3px 3px 0 var(--ink);
+    padding: var(--space-xs) 0 0;
+    border-top: 1px solid var(--ink);
     scroll-snap-align: start;
   }
 
@@ -983,7 +926,6 @@
     display: grid;
     gap: 0.15rem;
     padding-bottom: 0.5rem;
-    border-bottom: 1.5px solid var(--ink);
   }
 
   .home-picks__board h3 {
@@ -1034,8 +976,7 @@
     grid-column: 1 / -1;
     overflow: hidden;
     margin-bottom: 0.3rem;
-    border: 1.5px solid var(--ink);
-    border-radius: 0.4rem;
+    border-radius: var(--radius-sm);
     aspect-ratio: 16 / 9;
   }
 
@@ -1220,7 +1161,8 @@
 
   .home-about__stance {
     display: grid;
-    gap: 0.35rem;
+    justify-self: stretch;
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -1228,31 +1170,8 @@
   }
 
   .home-about__stance li {
-    position: relative;
-    padding-left: 1.7rem;
-  }
-
-  .home-about__stance li::before {
-    content: "";
-    position: absolute;
-    top: 0.3rem;
-    left: 0;
-    width: 1rem;
-    height: 1rem;
-    border: 1.5px solid var(--ink-soft);
-    border-radius: 3px 4px 2px 5px;
-  }
-
-  .home-about__stance li::after {
-    content: "";
-    position: absolute;
-    top: 0.12rem;
-    left: 0.32rem;
-    width: 0.45rem;
-    height: 0.85rem;
-    border: solid var(--accent);
-    border-width: 0 2.5px 2.5px 0;
-    transform: rotate(40deg);
+    padding-block: 0.45rem;
+    border-top: 1px solid var(--line);
   }
 
   /* Responsive --------------------------------------------------------- */
@@ -1307,9 +1226,7 @@
     .home-map__trips li:nth-child(n + 4) {
       display: none;
     }
-    .home-map__stats dd {
-      font-size: 1.35rem;
-    }
+
     .home-latest__row {
       grid-auto-columns: minmax(15rem, 72vw);
     }

@@ -428,14 +428,13 @@
     padding-inline: 0.2rem;
     border-bottom: 1px solid var(--line);
     color: var(--ink);
-    font-family: var(--font-label);
     font-size: 1rem;
-    letter-spacing: 0.03em;
+    font-weight: 700;
     text-decoration: none;
   }
 
   .mobile-menu__panel nav a::after {
-    content: "→";
+    content: none;
     color: var(--ink-faint);
     font-size: 0.85rem;
   }
@@ -453,10 +452,9 @@
 
   .mobile-menu__sub p {
     margin-bottom: 0.45rem;
-    color: var(--accent);
-    font-family: var(--font-label);
-    font-size: 0.62rem;
-    letter-spacing: 0.16em;
+    color: var(--ink-soft);
+    font-size: var(--step-tiny);
+    font-weight: 700;
   }
 
   .mobile-menu__sub a {
@@ -472,7 +470,7 @@
   }
 
   .mobile-menu__sub a::after {
-    content: "→";
+    content: none;
     color: var(--ink-faint);
   }
 
@@ -649,10 +647,6 @@
     border-top: 1px solid var(--line);
     font-size: var(--step-small);
     text-decoration: none;
-  }
-
-  .header-search__all::after {
-    content: " →";
   }
 
   /* Breadcrumbs ----------------------------------------------------- */
