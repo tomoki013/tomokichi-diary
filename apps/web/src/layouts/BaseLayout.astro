@@ -35,13 +35,13 @@ const debugHostname = process.env.PUBLIC_GA_DEBUG_HOSTNAME;
 const debugMeasurementId = process.env.PUBLIC_GA_DEBUG_MEASUREMENT_ID;
 
 const primaryNav = [
-  { href: "/", label: "Home" },
-  { href: "/posts", label: "Blog" },
-  { href: "/notes", label: "Travel Notes" },
-  { href: "/destination", label: "Destinations" },
-  { href: "/gallery", label: "Gallery" },
-  { href: "/collections", label: "Collections" },
-  { href: "/about", label: "About" },
+  { href: "/", label: "ホーム", footerLabel: "Home" },
+  { href: "/posts", label: "記事", footerLabel: "Blog" },
+  { href: "/notes", label: "一言日記", footerLabel: "Travel Notes" },
+  { href: "/destination", label: "旅先", footerLabel: "Destinations" },
+  { href: "/gallery", label: "写真", footerLabel: "Gallery" },
+  { href: "/collections", label: "旅のまとまり", footerLabel: "Collections" },
+  { href: "/about", label: "このブログについて", footerLabel: "About" },
 ];
 
 const footerNav = [
@@ -55,7 +55,12 @@ const footerNav = [
   { href: "/legal/affiliates", label: "アフィリエイトポリシー" },
 ];
 const footerGroups = [
-  { title: "旅を読む", links: primaryNav.filter((item) => item.href !== "/about") },
+  {
+    title: "旅を読む",
+    links: primaryNav
+      .filter((item) => item.href !== "/about")
+      .map((item) => ({ href: item.href, label: item.footerLabel })),
+  },
   {
     title: "このブログ",
     links: [
@@ -181,10 +186,7 @@ const socialLinks = [
         <div class="wrap site-header__bar">
           <a class="site-header__brand" href="/">
             <span>
-              <strong>
-                {seoConfig.siteName}
-                <em>｜Travel Diary</em>
-              </strong>
+              <strong>{seoConfig.siteName}</strong>
               <small>一生モノの体験を、もっと身近に。</small>
             </span>
           </a>
@@ -259,16 +261,16 @@ const socialLinks = [
             ))}
           </nav>
           <div class="mobile-menu__sub mobile-menu__mine">
-            <p>MY TRIPS</p>
+            <p>保存した記事</p>
             <a href="/posts?liked=1">
               <span>
-                <span aria-hidden="true">♡</span> いいねした旅
+                いいねした旅
                 <small data-shelf-count="liked"></small>
               </span>
             </a>
           </div>
           <div class="mobile-menu__sub" aria-label="ご案内・お問い合わせ">
-            <p>GUIDE &amp; SUPPORT</p>
+            <p>ご案内</p>
             <a href="/faq">よくある質問</a>
             <a href="/contact">お問い合わせ</a>
           </div>
@@ -289,10 +291,7 @@ const socialLinks = [
           aria-labelledby="header-search-title"
         >
           <header>
-            <div>
-              <small>ブログ内検索</small>
-              <h2 id="header-search-title">次の旅のヒントを探す</h2>
-            </div>
+            <h2 id="header-search-title">記事を検索</h2>
             <button type="button" data-search-close aria-label="検索を閉じる">
               <XIcon />
             </button>

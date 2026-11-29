@@ -310,7 +310,7 @@ const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
         {(view.categories.length + view.tags.length > 0 || extraLocationLinks.length > 0) && (
           <div class="article-taxonomy">
             {extraLocationLinks.map((location) => (
-              <a href={location.path}>⌖ {location.name}</a>
+              <a href={location.path}>{location.name}</a>
             ))}
             {view.categories.map((category) => (
               <span>{category.name}</span>
@@ -438,7 +438,6 @@ const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
       <div class="article-sidebar">
         <ArticleToc />
         <aside class="article-facts">
-          <p class="eyebrow">TRIP NOTES</p>
           {article.experienceTags.length > 0 && (
             <div>
               <small>この旅は</small>
@@ -451,7 +450,7 @@ const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
               <strong>{travel.replaceAll("-", ".")}</strong>
             </div>
           )}
-          {locationLinks[0] && <a href={locationLinks[0].path}>この旅先の記事を見る →</a>}
+          {locationLinks[0] && <a href={locationLinks[0].path}>この旅先の記事を見る</a>}
         </aside>
       </div>
     </div>

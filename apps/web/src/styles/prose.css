@@ -165,25 +165,18 @@
   /* Internal link cards injected into the body ---------------------- */
   .internal-link-card {
     margin-block: var(--space-lg);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
-    transition:
-      box-shadow var(--speed) var(--ease),
-      border-color var(--speed) var(--ease);
+    padding-block: var(--space-sm);
+    border-block: 1px solid var(--line);
   }
 
-  .internal-link-card:hover {
-    border-color: var(--accent-line);
-    box-shadow: var(--shadow);
+  .internal-link-card:hover strong {
+    text-decoration: underline;
   }
 
   .internal-link-card > a {
     display: grid;
     grid-template-columns: minmax(0, 0.38fr) minmax(0, 1fr);
-    overflow: hidden;
-    border-radius: inherit;
+    gap: var(--space-sm);
     color: var(--ink);
     text-decoration: none;
   }
@@ -195,6 +188,7 @@
     position: relative;
     display: block;
     overflow: hidden;
+    border-radius: var(--radius-sm);
     background: var(--surface-alt);
   }
 
@@ -207,20 +201,12 @@
     transition: transform 420ms var(--ease);
   }
 
-  .internal-link-card:hover .internal-link-card__media img {
-    transform: scale(1.04);
-  }
-
   .internal-link-card__media--empty {
     display: grid;
     place-items: center;
     min-height: 9rem;
-    background: var(--surface-dark);
-    color: var(--accent-on-dark);
-    font-family: var(--font-label);
-    font-size: 0.62rem;
-    letter-spacing: 0.16em;
-    text-align: center;
+    background: var(--surface-alt);
+    color: transparent;
   }
 
   .internal-link-card__copy {
@@ -228,14 +214,12 @@
     align-content: center;
     gap: 0.4rem;
     min-width: 0;
-    padding: var(--space-md);
   }
 
   .internal-link-card__copy small {
-    color: var(--accent);
-    font-family: var(--font-label);
-    font-size: 0.62rem;
-    letter-spacing: 0.16em;
+    color: var(--ink-soft);
+    font-size: var(--step-tiny);
+    font-weight: 700;
   }
 
   .internal-link-card__copy strong {
