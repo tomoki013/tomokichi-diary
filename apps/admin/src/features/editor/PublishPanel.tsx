@@ -6,6 +6,7 @@ import { articleState, phaseOf } from "../../lib/article-state";
 import { isoToJstLocal, jstLocalToIso } from "../../lib/labels";
 import { publishProblem } from "../../lib/publish-messages";
 import { Badge, Button, Panel, TextInput, confirmed } from "../../ui/parts";
+import { FixAdsButton } from "./AdsPanel";
 
 const touches = ["article", "note", "publication", "home"];
 
@@ -33,6 +34,7 @@ export function PublishPanel({
   const phase = phaseOf(article);
   const id = article.id;
   const problems = check.data?.problems ?? [];
+  const adProblem = !note && problems.some((problem) => problem.code === "MONETIZATION_INVALID");
 
   async function publish() {
     if (unsaved && !(await onSaveFirst())) return;
@@ -87,6 +89,17 @@ export function PublishPanel({
             <li key={`${problem.code}-${problem.message}`}>{publishProblem(problem.message)}</li>
           ))}
         </ul>
+      )}
+      {adProblem && (
+        <div className="inline">
+          <FixAdsButton
+            article={article}
+            unsaved={unsaved}
+            onSaveFirst={onSaveFirst}
+            kind="primary"
+          />
+          <span className="muted">広告の位置を公開ルールに合わせて下書き保存します</span>
+        </div>
       )}
       <div className="inline">
         {phase !== "archived" && (phase !== "live" || unsaved) && (

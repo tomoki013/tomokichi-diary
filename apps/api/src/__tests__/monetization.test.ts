@@ -216,3 +216,55 @@ it("rejects unsafe URLs, unsupported statuses and cross-article or missing refer
       .status,
   ).toBe(400);
 });
+it("fixes a misplaced body ad on an unpublished draft so it can be published", async () => {
+  const story = `導入文。\n\n## 見どころ\n\n${"体験した内容を説明する文章。".repeat(80)}`;
+  const misplaced = `${story}\n\n{{monetization:body-ad}}\n\n![旅の写真](https://example.com/a.jpg)\n\n${"続きの文章を書いています。".repeat(40)}\n\n${"さらに続きの文章です。".repeat(40)}`;
+  // The ad fitted when it was placed; a photo added later sits right after it.
+  const first = await updateArticleDraft(
+    ctx,
+    id,
+    {
+      title: "体験したおすすめメニューの紹介",
+      summary: "実際に訪ねた体験をもとにまとめた記事です。",
+      bodyMarkdown: `${story}\n\n{{monetization:body-ad}}\n\n${"続きの文章を書いています。".repeat(40)}`,
+    },
+    authorId,
+  );
+  expect(first.ok).toBe(true);
+  const config = {
+    ...defaultArticleMonetization(),
+    placements: [
+      ...defaultArticleMonetization().placements,
+      {
+        key: "body-ad",
+        kind: "adsense",
+        position: "marker",
+        status: "ready",
+        adUnit: "7152502134",
+        offerId: null,
+      },
+    ],
+  };
+  expect((await request(`/articles/${id}`, config)).status).toBe(200);
+  const saved = await updateArticleDraft(
+    ctx,
+    id,
+    {
+      title: "体験したおすすめメニューの紹介",
+      summary: "実際に訪ねた体験をもとにまとめた記事です。",
+      bodyMarkdown: misplaced,
+    },
+    authorId,
+  );
+  expect(saved.ok).toBe(true);
+  expect((await publishArticle(ctx, id)).ok).toBe(false);
+
+  const fixed = await op("ads.setLayout", { articleId: id, layout: "standard" });
+  expect(fixed.status).toBe(200);
+  const result = await publishArticle(ctx, id);
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  const article = await ctx.repos.articles.findById(id);
+  const revision = await ctx.repos.revisions.findById(article!.currentRevisionId!);
+  expect(revision!.bodyMarkdown).toContain("![旅の写真](https://example.com/a.jpg)");
+  expect(revision!.bodyMarkdown).not.toMatch(/\{\{monetization:body-ad\}\}\n\n!\[/);
+});
