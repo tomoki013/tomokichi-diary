@@ -88,7 +88,7 @@ export const monetizationOperations = {
       ),
     }),
     description:
-      "公開中の記事の広告を標準配置または広告なしに揃えて下書き保存します。標準配置は本文に置ける段落があれば本文中と末尾に表示します。記事単位での変更の公開には publish_article を使います。",
+      "記事の今の版（下書き・未公開の変更があっても可）の広告を標準配置または広告なしに揃えて下書き保存します。公開ルールに合わない本文中の広告マーカーは外し、置ける段落があれば本文中と末尾に表示します。公開チェックで広告が理由で止まった記事もこれで公開できる状態になります。公開には publish_article を使います。",
     tool: { name: "set_ad_layout", title: "Set ad layout", destructive: true },
     target,
   }),

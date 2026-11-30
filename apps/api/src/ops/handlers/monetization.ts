@@ -91,10 +91,11 @@ async function overview(ctx: AppContext): Promise<MonetizationOverviewDto> {
 }
 
 /**
- * The article as an ad change needs it: live, with nothing unpublished, so
- * publishing the ad change never publishes someone's unrelated edits with it.
+ * The article as an ad change needs it: its current version, published or
+ * not, so a draft the publish check refuses for its ads can be fixed before
+ * it is published.
  */
-async function liveArticle(
+async function editableArticle(
   ctx: AppContext,
   articleId: string,
 ): Promise<{ article: Article; revision: ArticleRevision; draft: ArticleMonetization }> {
@@ -104,8 +105,7 @@ async function liveArticle(
   const revision = article.currentRevisionId
     ? await ctx.repos.revisions.findById(article.currentRevisionId)
     : null;
-  if (!revision || !isPubliclyVisible(article, ctx.clock.now()) || hasUnpublishedChanges(article))
-    throw refuse("公開中の最新版ではありません。記事編集で確認してください");
+  if (!revision) throw notFound("ARTICLE_NOT_FOUND", `記事 ${articleId} に本文がありません`);
   const monetization = await articleMonetization(ctx, article.id);
   if (!monetization) throw notFound("ARTICLE_NOT_FOUND", `記事 ${articleId} が見つかりません`);
   return { article, revision, draft: monetization.draft };
@@ -215,11 +215,13 @@ export const monetizationHandlers: Handlers<Names> = {
   }),
 
   /*
-   * Brings one live article to a layout and leaves it ready to publish. A
-   * body with no qualifying paragraph gets the end ad only.
+   * Brings one article's current version to a layout and leaves it ready to
+   * publish: misplaced body markers are removed and the body ad goes to a
+   * paragraph the publish check accepts. A body with no qualifying paragraph
+   * gets the end ad only.
    */
   "ads.setLayout": async ({ ctx, env }, { articleId, layout }) => {
-    const { article, revision, draft } = await liveArticle(ctx, articleId);
+    const { article, revision, draft } = await editableArticle(ctx, articleId);
     const experiment =
       (await ctx.repos.monetization.experiments()).find(
         (e) => e.articleId === article.id && e.status === "running",
@@ -234,7 +236,8 @@ export const monetizationHandlers: Handlers<Names> = {
       plan.changes =
         rest.length || !draft.updatedAt ? [...rest, "本文に置ける段落がないため末尾のみ"] : [];
     }
-    if (plan.changes.length === 0) return { changes: [], hasUnpublishedChanges: false };
+    if (plan.changes.length === 0)
+      return { changes: [], hasUnpublishedChanges: hasUnpublishedChanges(article) };
     // Body, then configuration, then the test: a failure part-way leaves an
     // unpublished draft to finish in the editor, never a half-ended test.
     if (plan.body !== body)

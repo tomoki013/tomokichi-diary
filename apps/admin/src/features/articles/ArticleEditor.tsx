@@ -254,7 +254,13 @@ function Editor({
         <MediaPanel article={article} />
         <RelationsPanel article={article} />
         {!page && (
-          <AdsPanel article={article} preview={adPreview} body={draft.bodyMarkdown} dirty={dirty} />
+          <AdsPanel
+            article={article}
+            preview={adPreview}
+            body={draft.bodyMarkdown}
+            dirty={dirty}
+            onSaveFirst={save}
+          />
         )}
         {!page && <KnowledgePanel article={article} />}
         <a className="muted" href={href.activity("article", article.id)}>
