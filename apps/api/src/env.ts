@@ -12,7 +12,7 @@ export interface Env {
   /** Private management entrypoint for listing and revoking OAuth grants. */
   MCP_CONNECTIONS?: { fetch(request: Request): Promise<Response> };
   MEDIA: R2Like;
-  /** Shared secret for the admin API. Set with `wrangler secret put ADMIN_TOKEN --name tomokichi-diary-api`. */
+  /** Shared secret for the admin API. Set with `cf workers secrets update ADMIN_TOKEN --worker tomokichi-diary-api --type secret_text`. */
   ADMIN_TOKEN?: string;
   /** Dedicated bearer identity for the local stdio Operator MCP process. */
   LOCAL_OPERATOR_TOKEN?: string;

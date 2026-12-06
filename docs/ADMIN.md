@@ -111,7 +111,7 @@ GitHubの細粒度トークンを、対象リポジトリ `tomoki013/tomokichi-d
 発行した値をAPIのsecret `GITHUB_PUBLISH_TOKEN` に登録します（チャットやGitには貼らない）。
 
 ```bash
-pnpm --filter @tomokichi/api exec wrangler secret put GITHUB_PUBLISH_TOKEN --name tomokichi-diary-api
+pnpm --filter @tomokichi/api exec cf workers secrets update GITHUB_PUBLISH_TOKEN --worker tomokichi-diary-api --type secret_text
 ```
 
 トークン期限切れや権限不足は管理画面で失敗として表示されます。更新後に「その他 → サイト反映」の「サイトに反映する」を押します。未設定の間はDBに公開版が保存されても、サイトの自動反映は行われず、その旨を表示します。

@@ -15,7 +15,7 @@ export default defineConfig({
     domains: ["api.tomokichidiary.com"],
     // Audit retention runs in GitHub Actions to stay within the account's
     // Workers Free cron trigger limit.
-    // ADMIN_TOKEN is a secret: `wrangler secret put ADMIN_TOKEN --name tomokichi-diary-api`.
+    // ADMIN_TOKEN is a secret: `cf workers secrets update ADMIN_TOKEN --worker tomokichi-diary-api --type secret_text`.
     // It is never committed, and a missing value closes the admin API.
     env: {
       // Where the contact form redirects back to after a submission.

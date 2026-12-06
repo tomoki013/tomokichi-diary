@@ -374,7 +374,7 @@ Register the domain-scoped Resend key on the Diary API Worker as well as
 the repository):
 
 ```bash
-pnpm --filter @tomokichi/api exec wrangler secret put MAIL_API_KEY_TOMOKICHI_DIARY --name tomokichi-diary-api
+pnpm --filter @tomokichi/api exec cf workers secrets update MAIL_API_KEY_TOMOKICHI_DIARY --worker tomokichi-diary-api --type secret_text
 ```
 
 The public site key (widget `tomokichi-diary-contact`) is built in from
@@ -500,7 +500,7 @@ Admin access is granted two ways, and either is enough:
 2. **Bearer token** — `ADMIN_TOKEN`, compared in constant time.
 
 Configuring Access does not disable the token. Delete `ADMIN_TOKEN`
-(`wrangler secret delete ADMIN_TOKEN --name tomokichi-diary-api`) to make Access the only way in.
+(`cf workers secrets delete ADMIN_TOKEN --worker tomokichi-diary-api`) to make Access the only way in.
 
 A missing secret closes the admin API — it never opens it.
 
@@ -526,7 +526,7 @@ summary, body length, a canonical route, and a cover image with alt text.
 
 `GET https://api.tomokichidiary.com/internal/status-probe` は、共通ステータス基盤（tomokichi-status）が 10 分おきに読む、お問い合わせ経路の読み取り専用の状態。契約は tomokichi-status の `docs/adr/0001-product-status-probe.md`。
 
-- `STATUS_PROBE_TOKEN` が未設定、またはトークンが違うときは、存在しないルートと同じ 404 を返す。設定は `wrangler secret put STATUS_PROBE_TOKEN --name tomokichi-diary-api`。同じ値を tomokichi-status の Netlify 環境変数 `STATUS_PROBE_TOKEN_DIARY` に入れる。入れ替えるときは両方を同時に更新する（その間、ステータスは「確認できません」になる）。
+- `STATUS_PROBE_TOKEN` が未設定、またはトークンが違うときは、存在しないルートと同じ 404 を返す。設定は `cf workers secrets update STATUS_PROBE_TOKEN --worker tomokichi-diary-api --type secret_text`。同じ値を tomokichi-status の Netlify 環境変数 `STATUS_PROBE_TOKEN_DIARY` に入れる。入れ替えるときは両方を同時に更新する（その間、ステータスは「確認できません」になる）。
 - 読むもの: `INQUIRY_OPERATOR` の `project()`（Core との疎通）と、`TURNSTILE_SECRET_KEY` の有無。チケット・メール・D1 には書き込まない。
 - `mail_delivery` は常に `UNKNOWN`。この初期プローブでは配送キューの集計を実装していないため、Core 疎通だけで配信正常とは判定しない。SDK は現在 v0.12.0。
 - レート制限は `STATUS_PROBE_RATE_LIMITER`（namespace 3003、毎分 6 回。既存のいいね制限 3002 と分離）。
@@ -546,7 +546,7 @@ summary, body length, a canonical route, and a cover image with alt text.
 - 返信画面の「名乗り」で「ともきちの旅行日記を運営しております、髙木です。」「ともきちの旅行日記を運営しております、ともきちです。」を切り替えられる。回答本文を保持して冒頭だけを置き換える。
 - 一次受付メールの実際の Message-ID を `In-Reply-To` と `References` に付け、管理画面の回答を同じ会話の返信として送る。送信 API が返す transport ID と、受信側のメールに付く Message-ID は別の識別子。仮の ID を実際の配信 ID として使わない。
 - Resend の Webhook：URL `https://api.tomokichidiary.com/webhooks/resend`、イベント `email.sent`。Signing secret は Diary API の `RESEND_WEBHOOK_SECRET` に登録する。API キーとは別の値であり、チャットや Git へ貼らない。
-- 署名鍵の登録：`pnpm --filter @tomokichi/api exec wrangler secret put RESEND_WEBHOOK_SECRET --name tomokichi-diary-api`。登録の有無は secret list で名前だけ確認する。
+- 署名鍵の登録：`pnpm --filter @tomokichi/api exec cf workers secrets update RESEND_WEBHOOK_SECRET --worker tomokichi-diary-api --type secret_text`。登録の有無は `cf workers secrets list --worker tomokichi-diary-api` で名前だけ確認する。
 - Webhook は Svix の ID・時刻・署名を未加工の本文と照合し、5 分以上のずれ、不正な署名、64 KiB 超の本文を拒否する。Core へは transport ID と Message-ID だけを渡す。宛先や件名、本文を転送しない。他プロジェクトと noreply の配信通知は取り込まない。
 - Core は確認済みの配信 ID が届くまで返信を保留する。`受付メールの送信情報を確認中です` が出たときは、Webhook の配信状況・署名鍵を確認する。新規メールに切り替えて送らない。
 - 署名鍵が未設定の Webhook は 404。Webhook が送信記録より先に到着した場合は 503 を返し、Resend の再配信を待つ。同じ配信の再通知は冪等に処理する。

@@ -4,14 +4,14 @@
 
 ## Requirements
 
-| もの     | 版                           | 出所                                                        |
-| -------- | ---------------------------- | ----------------------------------------------------------- |
-| Node     | **26.12.1**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）       |
-| pnpm     | **11.11.0**                  | `mise.toml` / `package.json` `packageManager`               |
-| mise     | 任意だが推奨                 | `mise install` で上の 2 つが揃う。CI も `jdx/mise-action`   |
-| Chrome   | Lighthouse 用（`pnpm perf`） | ローカルの `Google Chrome.app`。headless で起動             |
-| cf       | 各アプリの devDependency     | deploy / D1 の操作。手元で使う人だけ `cf auth login`        |
-| wrangler | 各アプリの devDependency     | cf のビルド実装と、secret / R2 / rollback。`wrangler login` |
+| もの     | 版                           | 出所                                                                                                                 |
+| -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Node     | **26.12.1**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）                                                                |
+| pnpm     | **11.11.0**                  | `mise.toml` / `package.json` `packageManager`                                                                        |
+| mise     | 任意だが推奨                 | `mise install` で上の 2 つが揃う。CI も `jdx/mise-action`                                                            |
+| Chrome   | Lighthouse 用（`pnpm perf`） | ローカルの `Google Chrome.app`。headless で起動                                                                      |
+| cf       | 各アプリの devDependency     | deploy / D1 / secret / rollback。手元で使う人だけ `cf auth login`                                                    |
+| wrangler | 各アプリの devDependency     | cf のビルド実装（`cf-wrangler`）と、R2 の Cache-Control 付きアップロード（`media:sync`）、chagee の Astro アダプター |
 
 ## Setup
 
@@ -29,18 +29,18 @@ pnpm run ci           # 全部通れば環境は正しい（約 3.5 分、Lighth
 
 `.env.example` が一覧。公開サイトはビルド時に読む（`PUBLIC_*`）、Admin は `VITE_API_URL`、API は Worker の vars / secrets。
 
-| 変数                        | 既定                                             | 用途                                                                                                                                                                                                        |
-| --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_SITE_URL`           | `https://tomokichidiary.com`                     | canonical / sitemap / OG                                                                                                                                                                                    |
-| `PUBLIC_INDEXABLE`          | `true`                                           | `false` で全ページ noindex + robots 全拒否（プレビュー用）                                                                                                                                                  |
-| `PUBLIC_MEDIA_URL`          | `https://media.tomokichidiary.com`               | R2 のメディアドメイン                                                                                                                                                                                       |
-| `PUBLIC_BUILD_TIME`         | 未設定                                           | 固定すると同一コミットのビルドが byte 同一                                                                                                                                                                  |
-| `PUBLIC_API_URL`            | `https://api.tomokichidiary.com`                 | お問い合わせフォームの POST 先                                                                                                                                                                              |
-| `PUBLIC_TURNSTILE_SITE_KEY` | 未設定                                           | 未設定ならフォームを描画しない。dev では試験キー                                                                                                                                                            |
-| `VITE_API_URL`              | `http://localhost:8787`                          | Admin → API。本番ビルドは `https://api.tomokichidiary.com`                                                                                                                                                  |
-| API secrets                 | `wrangler secret put --name tomokichi-diary-api` | `ADMIN_TOKEN`, `LOCAL_OPERATOR_TOKEN`, `TURNSTILE_SECRET_KEY`, `IP_HASH_SALT`, `LIKE_HASH_SALT`, `MAIL_API_KEY_TOMOKICHI_DIARY`（`apps/api/src/env.ts`）。ローカルは `apps/api/.dev.vars`（gitignore 済み） |
-| API vars                    | `apps/api/cloudflare.config.ts`                  | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `MCP_CONSENT_ACCESS_AUD`, `ALLOWED_ORIGINS`, `TURNSTILE_EXPECTED_HOSTNAME`, `CONTACT_MAIL_FROM`, `CONTACT_MAIL_TO`                                                      |
-| Audit retention             | GitHub Actions `production` environment          | `AUDIT_RETENTION_DAYS` (optional, minimum and default 180)                                                                                                                                                  |
+| 変数                        | 既定                                                                               | 用途                                                                                                                                                                                                        |
+| --------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_SITE_URL`           | `https://tomokichidiary.com`                                                       | canonical / sitemap / OG                                                                                                                                                                                    |
+| `PUBLIC_INDEXABLE`          | `true`                                                                             | `false` で全ページ noindex + robots 全拒否（プレビュー用）                                                                                                                                                  |
+| `PUBLIC_MEDIA_URL`          | `https://media.tomokichidiary.com`                                                 | R2 のメディアドメイン                                                                                                                                                                                       |
+| `PUBLIC_BUILD_TIME`         | 未設定                                                                             | 固定すると同一コミットのビルドが byte 同一                                                                                                                                                                  |
+| `PUBLIC_API_URL`            | `https://api.tomokichidiary.com`                                                   | お問い合わせフォームの POST 先                                                                                                                                                                              |
+| `PUBLIC_TURNSTILE_SITE_KEY` | 未設定                                                                             | 未設定ならフォームを描画しない。dev では試験キー                                                                                                                                                            |
+| `VITE_API_URL`              | `http://localhost:8787`                                                            | Admin → API。本番ビルドは `https://api.tomokichidiary.com`                                                                                                                                                  |
+| API secrets                 | `cf workers secrets update <NAME> --worker tomokichi-diary-api --type secret_text` | `ADMIN_TOKEN`, `LOCAL_OPERATOR_TOKEN`, `TURNSTILE_SECRET_KEY`, `IP_HASH_SALT`, `LIKE_HASH_SALT`, `MAIL_API_KEY_TOMOKICHI_DIARY`（`apps/api/src/env.ts`）。ローカルは `apps/api/.dev.vars`（gitignore 済み） |
+| API vars                    | `apps/api/cloudflare.config.ts`                                                    | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `MCP_CONSENT_ACCESS_AUD`, `ALLOWED_ORIGINS`, `TURNSTILE_EXPECTED_HOSTNAME`, `CONTACT_MAIL_FROM`, `CONTACT_MAIL_TO`                                                      |
+| Audit retention             | GitHub Actions `production` environment                                            | `AUDIT_RETENTION_DAYS` (optional, minimum and default 180)                                                                                                                                                  |
 
 ## Install / Development server
 
@@ -71,16 +71,16 @@ pnpm media:build                             # media/** → .cache/images（AVIF
 
 Worker の設定は各アプリの `cloudflare.config.ts`（cf の形式）。`wrangler.toml` は無い。Wrangler 固有の設定（静的アセットのディレクトリ、HTML の text import）だけ `wrangler.config.ts` に残る。
 
-| 操作                | コマンド                                                      | 備考                                                                                                                                  |
-| ------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| deploy              | `pnpm deploy:*` → `cf-wrangler build && cf deploy --prebuilt` | `cf-wrangler` は cf が Wrangler に委ねるときと同じビルド実装。`--prebuilt` で cf に Vite / Astro をフレームワークとして再検出させない |
-| dev（api）          | `cf dev`                                                      | ローカル状態は `apps/api/.wrangler/state`                                                                                             |
-| D1 migration / seed | `pnpm db:migrate` / `pnpm db:seed`                            | cf の D1 コマンドは DB 名ではなく ID を取る                                                                                           |
-| secret              | `wrangler secret put <NAME> --name tomokichi-diary-api`       | `cf workers secrets update` は値を引数で渡すのでシェル履歴に残る                                                                      |
-| R2 へのメディア送信 | `pnpm media:sync`（wrangler）                                 | `cf r2 objects put` は Cache-Control を付けられない                                                                                   |
-| rollback            | `wrangler rollback --name <Worker 名>`                        | cf に相当する一発のコマンドが無い                                                                                                     |
+| 操作                | コマンド                                                                                                                                                                                                | 備考                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| deploy              | `pnpm deploy:*` → `cf-wrangler build && cf deploy --prebuilt`                                                                                                                                           | `cf-wrangler` は cf が Wrangler に委ねるときと同じビルド実装。`--prebuilt` で cf に Vite / Astro をフレームワークとして再検出させない |
+| dev（api）          | `cf dev`                                                                                                                                                                                                | ローカル状態は `apps/api/.wrangler/state`                                                                                             |
+| D1 migration / seed | `pnpm db:migrate` / `pnpm db:seed`                                                                                                                                                                      | cf の D1 コマンドは DB 名ではなく ID を取る                                                                                           |
+| secret              | `cf workers secrets update <NAME> --worker tomokichi-diary-api --type secret_text`                                                                                                                      | `--text` を付けなければ値は対話プロンプトで入れるので、シェル履歴に残らない。確認は `cf workers secrets list --worker …`              |
+| R2 へのメディア送信 | `pnpm media:sync`（wrangler）                                                                                                                                                                           | `cf r2 objects put` は Cache-Control を付けられない                                                                                   |
+| rollback            | `cf workers versions list --worker <Worker 名>` で前の version を見て、`cf workers deployments create --worker <Worker 名> --strategy percentage --versions '[{"version_id":"<id>","percentage":100}]'` | 前の version に 100% を向ける（wrangler rollback と同じ）                                                                             |
 
-cf は beta（`1.0.0-beta.*` を exact で固定）。Vite / Astro を cf のフレームワーク連携で直接ビルドするには `@cloudflare/vite-plugin` v2 と Astro の Cloudflare adapter（Astro 7.4 以上）が要るので、それまでは上の `--prebuilt` で運用する。
+cf は release candidate（`1.0.0-rc.*` を exact で固定。cf は wrangler 4.163 以上を要する）。Vite / Astro を cf のフレームワーク連携で直接ビルドするには `@cloudflare/vite-plugin` v2 と Astro の Cloudflare adapter（Astro 7.4 以上）が要るので、それまでは上の `--prebuilt` で運用する。
 
 ## Debug
 
