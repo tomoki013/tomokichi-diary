@@ -9,10 +9,10 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "vitest run",
-    "db:migrate:local": "wrangler d1 migrations apply chagee-guide --local",
-    "db:migrate": "wrangler d1 migrations apply chagee-guide --remote",
-    "db:seed:local": "tsx scripts/build-seed.ts && wrangler d1 execute chagee-guide --local --file .seed/seed.sql",
-    "db:seed": "tsx scripts/build-seed.ts && wrangler d1 execute chagee-guide --remote --file .seed/seed.sql",
+    "db:migrate:local": "cf d1 migrations apply 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --dir migrations --local --persist-to .wrangler/state",
+    "db:migrate": "cf d1 migrations apply 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --dir migrations",
+    "db:seed:local": "tsx scripts/build-seed.ts && cf d1 raw 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --local --persist-to .wrangler/state --batch @.seed/seed.json",
+    "db:seed": "tsx scripts/build-seed.ts && cf d1 raw 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --batch @.seed/seed.json",
     "media:sync:local": "tsx scripts/sync-media.ts --local",
     "media:sync": "tsx scripts/sync-media.ts --remote",
     "deploy": "astro build && wrangler deploy"
@@ -25,6 +25,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.5",
     "@cloudflare/workers-types": "^5.20260925.1",
-    "wrangler": "^4.151.3"
+    "cf": "1.0.0-rc.7",
+    "wrangler": "^4.171.0"
   }
 }

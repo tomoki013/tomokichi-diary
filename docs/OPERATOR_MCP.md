@@ -108,7 +108,7 @@ Workerも移行前へ戻す場合は、管理画面、MCPの初回先行バー�
 
 | 目的                                 | 方法                                                                                                                                                                  |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| すぐに全部止める（既存トークン含む） | `pnpm exec wrangler secret delete OPERATOR_OWNER_SUBJECT --name tomokichi-diary-mcp`。許可画面もツール呼び出しも 403 になります。分析用 MCP には影響しません。        |
+| すぐに全部止める（既存トークン含む） | `pnpm exec cf workers secrets delete OPERATOR_OWNER_SUBJECT --worker tomokichi-diary-mcp`。許可画面もツール呼び出しも 403 になります。分析用 MCP には影響しません。   |
 | 発行済みの接続を消す                 | 管理画面の「MCP接続」でGrantを失効します。緊急時は旧接続を含め `OPERATOR_OWNER_SUBJECT` を削除します。KV手動削除では旧 `operator:` と新 `operator-v2:` を区別します。 |
 | API 側の入口も閉じる                 | MCP Worker の `OPERATOR_API` バインドを外してデプロイすると `/operator/mcp` は 503 になります。                                                                       |
 

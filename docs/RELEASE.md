@@ -32,13 +32,13 @@
 
 ## Rollback
 
-| 対象                     | 方法                                                                                                 |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Web / Admin / MCP Worker | `wrangler rollback --name <Worker 名>`（前の version）か、前のコミットで `deploy:*`                  |
-| API                      | 同上。ただし **migration が contract 済みなら旧 API は動かない** — contract は次のリリースで、を守る |
-| D1                       | Time Travel（30 日）。expand のみの migration なら戻す必要は無い                                     |
-| コンテンツ               | D1 の Time Travel。最後の手段として `export/` の前のコミットを `pnpm db:seed` で戻す                 |
-| メディア                 | R2 は追記のみ（`media:sync` は既存を上書きしない）                                                   |
+| 対象                     | 方法                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Web / Admin / MCP Worker | `cf workers deployments create`で前の version に 100%（`DEVELOPMENT.md` の Cloudflare CLI）か、前のコミットで `deploy:*` |
+| API                      | 同上。ただし **migration が contract 済みなら旧 API は動かない** — contract は次のリリースで、を守る                     |
+| D1                       | Time Travel（30 日）。expand のみの migration なら戻す必要は無い                                                         |
+| コンテンツ               | D1 の Time Travel。最後の手段として `export/` の前のコミットを `pnpm db:seed` で戻す                                     |
+| メディア                 | R2 は追記のみ（`media:sync` は既存を上書きしない）                                                                       |
 
 ## Hotfix
 

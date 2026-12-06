@@ -7,7 +7,7 @@ import { mkdir, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const target = process.argv.includes("--remote") ? "--remote" : "--local";
+const remote = process.argv.includes("--remote");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const out = `${root}.seed/photos`;
 const BUCKET = "chagee-guide-media";
@@ -28,19 +28,23 @@ for (const file of files) {
       "pnpm",
       [
         "exec",
-        "wrangler",
+        "cf",
         "r2",
-        "object",
+        "objects",
         "put",
-        `${BUCKET}/photos/${name}-${width}.webp`,
+        `photos/${name}-${width}.webp`,
+        "--bucket-name",
+        BUCKET,
         "--file",
         path,
         "--content-type",
         "image/webp",
-        target,
+        // Local R2 lives beside the D1 state that `astro dev` (the Cloudflare
+        // Vite plugin) reads.
+        ...(remote ? [] : ["--local", "--persist-to", ".wrangler/state"]),
       ],
       { cwd: root, stdio: "inherit" },
     );
   }
 }
-console.log(`media: ${files.length} photos → ${BUCKET} (${target})`);
+console.log(`media: ${files.length} photos → ${BUCKET} (${remote ? "remote" : "local"})`);
