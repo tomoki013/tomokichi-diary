@@ -111,3 +111,29 @@ describe("signed Resend delivery IDs", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+it("relays signed external delivery events with only expected receipt fields", async () => {
+  const { fetch, env } = setup(204);
+  const at = new Date().toISOString();
+  const payload = {
+    ...event,
+    type: "email.bounced",
+    created_at: at,
+    data: {
+      ...event.data,
+      tags: { external_mail_send: transportId },
+      bounce: { type: "Permanent" },
+    },
+  };
+  expect((await resendWebhook(await signed(JSON.stringify(payload)), env)).status).toBe(204);
+  const request = (fetch.mock.calls as unknown as [Request][])[0]?.[0];
+  expect(new URL(request!.url).pathname).toMatch(/mail-delivery-events$/);
+  expect(await request?.json()).toEqual({
+    eventId: "msg_test_event",
+    type: "bounced",
+    transportId,
+    messageId,
+    at,
+    recipients: ["private@example.com"],
+  });
+});

@@ -39,3 +39,25 @@ it("serves the app, not MCP consent, at the old consent paths", async () => {
     expect(await response.text()).toBe("SPA");
   }
 });
+
+it("routes external mail through the dedicated Gateway and preserves the Access assertion", async () => {
+  const forwarded = new Request("https://admin.example/api/external-mail/project-1/imports", {
+    headers: { "cf-access-jwt-assertion": "verified-by-gateway" },
+  });
+  const base = {
+    API: { fetch: async () => new Response("wrong API", { status: 500 }) },
+    ASSETS: { fetch: async () => new Response("wrong SPA", { status: 500 }) },
+  };
+  expect((await worker.fetch(forwarded, base)).status).toBe(404);
+  const response = await worker.fetch(forwarded, {
+    ...base,
+    EXTERNAL_MAIL_GATEWAY: {
+      fetch: async (request) => {
+        expect(request.url).toBe(forwarded.url);
+        expect(request.headers.get("cf-access-jwt-assertion")).toBe("verified-by-gateway");
+        return new Response(null, { status: 204 });
+      },
+    },
+  });
+  expect(response.status).toBe(204);
+});

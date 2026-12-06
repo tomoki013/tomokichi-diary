@@ -943,3 +943,33 @@ th.num {
 .message__header {
   display: block;
 }
+
+.external-mail-workspace form {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 52rem;
+  margin-block: 1rem;
+}
+
+.external-mail-workspace form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.external-mail-workspace form label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.external-mail-workspace button {
+  justify-self: start;
+}
+
+.mail-plain-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow-y: auto;
+  font: inherit;
+}

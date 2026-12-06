@@ -24,6 +24,7 @@ export type Route =
   | { name: "inquiries" }
   | { name: "inquiry"; id: string }
   | { name: "inquiry-settings" }
+  | { name: "external-mail" }
   | { name: "site" }
   | { name: "connections" }
   | { name: "activity"; targetType?: string; targetId?: string }
@@ -53,6 +54,7 @@ export function parseRoute(hash: string): Route {
     case "rankings":
       return second ? { name: "ranking", id: second } : { name: "rankings" };
     case "inquiries":
+      if (second === "mail") return { name: "external-mail" };
       if (second === "settings") return { name: "inquiry-settings" };
       return second ? { name: "inquiry", id: second } : { name: "inquiries" };
     case "activity":
@@ -95,6 +97,7 @@ export const href = {
   analytics: () => "#/analytics",
   inquiries: () => "#/inquiries",
   inquiry: (id: string) => `#/inquiries/${enc(id)}`,
+  externalMail: () => "#/inquiries/mail",
   inquirySettings: () => "#/inquiries/settings",
   site: () => "#/site",
   connections: () => "#/connections",

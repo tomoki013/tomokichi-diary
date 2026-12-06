@@ -67,19 +67,32 @@ export async function verifyResendWebhook(
   return false;
 }
 
-/** Only provider IDs cross Intake; recipients, subjects and bodies are discarded. */
+/** Pass minimal receipt data over the granted Intake binding after signature verification. */
 export async function resendWebhook(request: Request, env: Env): Promise<Response> {
   const secret = env.RESEND_WEBHOOK_SECRET?.trim();
   if (!secret) return json(404, "NOT_FOUND");
   const body = await boundedBody(request);
   if (body === null) return json(413, "TOO_LARGE");
   if (!(await verifyResendWebhook(request, body, secret))) return json(401, "INVALID_SIGNATURE");
-  let event: { type?: string; data?: { email_id?: unknown; message_id?: unknown; from?: unknown } };
+  let event: {
+    type?: string;
+    created_at?: unknown;
+    data?: {
+      email_id?: unknown;
+      message_id?: unknown;
+      from?: unknown;
+      to?: unknown;
+      tags?: unknown;
+      bounce?: { type?: unknown };
+    };
+  };
   try {
     event = JSON.parse(body);
   } catch {
     return json(400, "INVALID_EVENT");
   }
+  if (event && taggedExternalDelivery(event.data?.tags))
+    return recordExternalDelivery(request, env, event);
   if (!event || event.type !== "email.sent") return new Response(null, { status: 204 });
   const from = event.data?.from;
   if (typeof from !== "string") return json(400, "INVALID_EVENT");
@@ -109,6 +122,78 @@ export async function resendWebhook(request: Request, env: Env): Promise<Respons
     // It may arrive before Core finishes recording the send. Resend will retry.
     if (response.status === 404) return json(503, "SEND_NOT_RECORDED_YET");
     if (response.status === 409) return json(409, "CONFLICT");
+    return response.ok ? new Response(null, { status: 204 }) : json(503, "UNAVAILABLE");
+  } catch {
+    return json(503, "UNAVAILABLE");
+  }
+}
+
+const deliveryTypes = new Set([
+  "sent",
+  "delivered",
+  "delivery_delayed",
+  "failed",
+  "bounced",
+  "complained",
+  "suppressed",
+]);
+function taggedExternalDelivery(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object" || !Object.hasOwn(raw, "external_mail_send")) return false;
+  const value = (raw as Record<string, unknown>).external_mail_send;
+  return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
+}
+
+async function recordExternalDelivery(
+  request: Request,
+  env: Env,
+  event: {
+    type?: string;
+    created_at?: unknown;
+    data?: { email_id?: unknown; message_id?: unknown; to?: unknown; bounce?: { type?: unknown } };
+  },
+): Promise<Response> {
+  let type = event.type?.startsWith("email.") ? event.type.slice("email.".length) : "";
+  if (!deliveryTypes.has(type)) return new Response(null, { status: 204 });
+  if (!env.INQUIRY) return json(503, "UNAVAILABLE");
+  const eventId = request.headers.get("svix-id");
+  const transportId = event.data?.email_id;
+  if (
+    !eventId ||
+    typeof transportId !== "string" ||
+    !/^[0-9a-f-]{36}$/i.test(transportId) ||
+    typeof event.created_at !== "string" ||
+    !Number.isFinite(Date.parse(event.created_at))
+  )
+    return json(400, "INVALID_EVENT");
+  if (type === "bounced" && event.data?.bounce?.type === "Temporary") type = "delivery_delayed";
+  const messageId = typeof event.data?.message_id === "string" ? event.data.message_id : undefined;
+  const recipients = Array.isArray(event.data?.to)
+    ? event.data.to
+        .filter(
+          (entry): entry is string =>
+            typeof entry === "string" && /^[^\s@<>,]+@[^\s@<>,]+$/.test(entry),
+        )
+        .slice(0, 75)
+    : [];
+  try {
+    const response = await env.INQUIRY.fetch(
+      new Request(
+        `https://internal/internal/projects/${INQUIRY_PROJECT_SLUG}/mail-delivery-events`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eventId,
+            type,
+            transportId,
+            messageId,
+            recipients,
+            at: new Date(event.created_at).toISOString(),
+          }),
+        },
+      ),
+    );
+    if (response.status === 404) return json(503, "SEND_NOT_RECORDED_YET");
     return response.ok ? new Response(null, { status: 204 }) : json(503, "UNAVAILABLE");
   } catch {
     return json(503, "UNAVAILABLE");
