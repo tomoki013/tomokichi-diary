@@ -100,15 +100,15 @@ beforeEach(async () => {
 });
 
 describe("POST /v1/contact", () => {
-  it("mails a valid submission, files a copy and redirects back with ?sent=1", async () => {
+  it("files a valid submission, leaves the alert to the platform and redirects back with ?sent=1", async () => {
     const app = appWith(async (secret, token) => secret === "secret" && token === "token-ok");
     const response = await app.request("/v1/contact", form(valid), configured());
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
 
-    expect(mailed).toHaveLength(1);
+    // The platform sends the "new ticket" mail; the blog sends none of its own.
+    expect(mailed).toHaveLength(0);
     expect(filed).toHaveLength(1);
-    expect(mailed[0]).toEqual({ filing: filed[0], filed: { ticketNumber: "TK-000001" } });
     expect(filed[0]).toMatchObject({
       email: "reader@example.com",
       subject: "記事について",
@@ -242,32 +242,18 @@ describe("POST /v1/contact", () => {
     expect(unbound.headers.get("location")).toBe(`${SITE}/contact?error=unavailable`);
   });
 
-  it("answers once the copy is filed and mails after the response", async () => {
+  it("answers once the copy is filed without mailing or leaving work behind", async () => {
     const app = appWith(async () => true);
-    const mail = Promise.withResolvers<boolean>();
-    ctx = {
-      ...ctx,
-      contactMail: {
-        send: (filing, ticket) => {
-          mailed.push({ filing, filed: ticket });
-          return mail.promise;
-        },
-      },
-    };
     const pending: Promise<unknown>[] = [];
     const execution = {
       waitUntil: (task: Promise<unknown>) => pending.push(task),
       passThroughOnException: () => {},
       props: {},
     };
-
     const response = await app.request("/v1/contact", form(valid), configured(), execution);
     expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-    // The mail was started but not waited for; the runtime is told to finish it.
-    expect(mailed).toHaveLength(1);
-    expect(pending).toHaveLength(1);
-    mail.resolve(true);
-    await Promise.all(pending);
+    expect(mailed).toHaveLength(0);
+    expect(pending).toHaveLength(0);
   });
 
   it("waits for the mail when the copy could not be filed", async () => {
