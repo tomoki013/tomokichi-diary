@@ -34,7 +34,12 @@ export function Inbox() {
     <Page
       title="問い合わせ"
       back={{ href: href.more(), label: "その他" }}
-      actions={<LinkButton href={href.inquirySettings()}>返信の設定</LinkButton>}
+      actions={
+        <>
+          {status.data?.projectId && <LinkButton href={href.externalMail()}>対外メール</LinkButton>}
+          <LinkButton href={href.inquirySettings()}>返信の設定</LinkButton>
+        </>
+      }
     >
       {status.data && !status.data.mailConfigured && (
         <p className="error-box">返信メールの送信が未設定です。</p>

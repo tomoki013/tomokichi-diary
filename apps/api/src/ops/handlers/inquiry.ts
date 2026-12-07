@@ -288,6 +288,7 @@ export const inquiryHandlers: Handlers<Names> = {
     return {
       configured: true,
       registered: project.ok,
+      ...(project.ok ? { projectId: project.value.id } : {}),
       mailConfigured: project.ok && project.value.mailConfigured,
       lanes: LANES,
     };

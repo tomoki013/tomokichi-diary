@@ -15,6 +15,7 @@ import { Faq } from "../features/curation/Faq";
 import { Ads } from "../features/ads/Ads";
 import { KnowledgeReview } from "../features/knowledge/KnowledgeReview";
 import { Analytics } from "../features/analytics/Analytics";
+import { ExternalMail } from "../features/inquiries/ExternalMail";
 import { Inbox } from "../features/inquiries/Inbox";
 import { Ticket } from "../features/inquiries/Ticket";
 import { InquirySettings } from "../features/inquiries/InquirySettings";
@@ -69,6 +70,8 @@ function screen(route: Route): ReactNode {
       return <Inbox />;
     case "inquiry":
       return <Ticket key={route.id} id={route.id} />;
+    case "external-mail":
+      return <ExternalMail />;
     case "inquiry-settings":
       return <InquirySettings />;
     case "site":

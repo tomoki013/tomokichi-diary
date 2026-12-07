@@ -352,6 +352,7 @@ export interface ArticleKnowledgeBundleDto {
 
 /** Whether the admin can reach the platform, and why not when it cannot. */
 export interface InquiryStatusDto {
+  readonly projectId?: string;
   /** The API has an origin and a service token for the platform. */
   readonly configured: boolean;
   /** This site is registered as a project on the platform. */
