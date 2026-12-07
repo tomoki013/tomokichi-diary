@@ -2,7 +2,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { createTestContext } from "@tomokichi/infra-d1/testing-context";
 import { openInMemoryDatabase } from "@tomokichi/infra-d1/testing";
-import { analyticsReplacement, createAnalyticsStore, fromD1 } from "@tomokichi/infra-d1";
+import {
+  ANALYTICS_BUILDS_PER_DAY,
+  analyticsReplacement,
+  createAnalyticsStore,
+  fromD1,
+} from "@tomokichi/infra-d1";
 import { analyticsView, type AnalyticsDay } from "@tomokichi/application";
 import { createApp } from "../app.js";
 import type { Env } from "../env.js";
@@ -12,6 +17,7 @@ async function fixture() {
   db.exec(readFileSync("migrations/0016_analytics_period_counts.sql", "utf8"));
   db.exec(readFileSync("migrations/0031_analytics_facts.sql", "utf8"));
   db.exec(readFileSync("migrations/0038_analytics_view_cache.sql", "utf8"));
+  db.exec(readFileSync("migrations/0039_analytics_read_budget.sql", "utf8"));
   // What the view reads to name articles and tell affiliate clicks apart.
   db.exec(readFileSync("migrations/0001_initial.sql", "utf8"));
   db.exec("CREATE TABLE publication_metadata(revision_id TEXT PRIMARY KEY,metadata TEXT)");
@@ -320,8 +326,10 @@ describe("private analytics HTTP boundary", () => {
         "notes",
         "previousRange",
         "queries",
+        "querySummary",
         "range",
         "scope",
+        "sections",
         "sources",
         "themes",
         "totals",
@@ -333,12 +341,29 @@ describe("private analytics HTTP boundary", () => {
     expect(full.totals.current.pageViews).toBe(700);
     expect(full.totals.current.searchClicks).toBeNull();
 
-    // Old callers that still send sections get the same answer.
+    // sections fills in only the parts asked for; sources and totals always come.
     const next = (await op("analytics.dashboard", { ...week, sections: ["queries"], offset: 20 }))
       .body.dashboard;
     expect(next.queries.rows.map((q: any) => q.query)).toEqual(
       Array.from({ length: 10 }, (_, i) => `query ${20 + i}`),
     );
+    expect(next.sections).toEqual(["queries"]);
+    expect(next.totals).toEqual(full.totals);
+    expect([next.articles.rows, next.daily, next.themes, next.querySummary]).toEqual([
+      [],
+      [],
+      [],
+      null,
+    ]);
+    const overview = (await op("analytics.dashboard", { ...week, sections: [] })).body.dashboard;
+    expect(overview.sections).toEqual([]);
+    expect(overview.queries).toMatchObject({ total: 0, rows: [], builtAt: null });
+    expect(overview.sources).toEqual(full.sources);
+    // Names from the old tool definition still mean the same parts.
+    const legacy = (
+      await op("analytics.dashboard", { ...week, sections: ["pages", "experiments"] })
+    ).body.dashboard;
+    expect(legacy.sections).toEqual(["articles", "anchorTest"]);
 
     const list = (await op("analytics.savedReports", {})).body;
     expect(list.items).toEqual([
@@ -545,7 +570,7 @@ describe("reading only what a request needs", () => {
       ...narrowed,
       read: (range: { start: string; end: string }) => narrowed.read(range),
     };
-    return { narrowed, whole };
+    return { narrowed, whole, db };
   }
   const week = { start: "2026-10-05", end: "2026-10-11" };
 
@@ -568,5 +593,165 @@ describe("reading only what a request needs", () => {
       expect(await analyticsView(narrowed, week, articleId)).toEqual(
         await analyticsView(whole, week, articleId),
       );
+  });
+
+  it("reads the summary kept with each collected day, and answers the same", async () => {
+    const { narrowed, whole, db } = await stores();
+    const expected = await analyticsView(whole, week);
+    const stored = db.prepare("SELECT payload FROM analytics_days").all() as { payload: string }[];
+    for (const { payload } of stored) {
+      const day = JSON.parse(payload) as AnalyticsDay;
+      for (const { sql, params } of analyticsReplacement(
+        day.source,
+        { start: day.date, end: day.date },
+        [day],
+        "2026-10-20T00:00:00.000Z",
+      ))
+        db.prepare(sql).run(...(params as never[]));
+    }
+    // Only the collection status differs from a hand-written day.
+    db.exec("DELETE FROM analytics_status");
+    const summaries = db
+      .prepare("SELECT source,summary FROM analytics_days WHERE source='gsc_url'")
+      .all() as { summary: string }[];
+    expect(summaries).toHaveLength(7);
+    // The search queries are not in the summary the dashboard reads.
+    expect(summaries.every((row) => JSON.parse(row.summary).rows.length === 0)).toBe(true);
+    expect(await analyticsView(narrowed, week)).toEqual(expected);
+  });
+});
+
+describe("protecting D1's daily allowance", () => {
+  const week = { start: "2026-10-05", end: "2026-10-11" };
+  const key = "2026-10-05..2026-10-11/2026-09-28..2026-10-04";
+  async function setup() {
+    const { app, env, db } = await fixture();
+    seed(db);
+    const executed: string[] = [];
+    const prepare = (env.DB as unknown as { prepare: (sql: string) => unknown }).prepare;
+    (env.DB as unknown as { prepare: (sql: string) => unknown }).prepare = (sql: string) => {
+      executed.push(sql);
+      return prepare(sql);
+    };
+    // The one statement that walks every search query of both periods.
+    const builds = () => executed.filter((sql) => sql.includes("'$.grain')='query'")).length;
+    const ask = async (input: Record<string, unknown>) => {
+      const res = await app.request(
+        "/v1/admin/ops/analytics.dashboard",
+        {
+          method: "POST",
+          headers: { authorization: "Bearer test", "content-type": "application/json" },
+          body: JSON.stringify({ ...week, ...input }),
+        },
+        env,
+      );
+      return { res, body: (await res.json()) as Record<string, any> };
+    };
+    const recollect = (at: string) =>
+      db
+        .prepare(
+          "UPDATE analytics_days SET payload=json_set(payload,'$.retrievedAt',?) WHERE source='gsc_url' AND date='2026-10-05'",
+        )
+        .run(at);
+    return { db, ask, builds, recollect, executed };
+  }
+
+  it("works the search list out once per collection and pages, filters and summarises from it", async () => {
+    const { ask, builds, recollect } = await setup();
+    const first = (await ask({})).body.dashboard;
+    expect(first.queries).toMatchObject({ total: 30, returned: 20, stale: false });
+    expect(first.queries.builtAt).toEqual(expect.any(String));
+    expect(builds()).toBe(1);
+
+    const pages = [];
+    for (const offset of [20, 25, 29, 3300]) pages.push((await ask({ offset })).body.dashboard);
+    expect(pages.map((p) => p.queries.returned)).toEqual([10, 5, 1, 0]);
+    expect(pages.map((p) => p.queries.total)).toEqual([30, 30, 30, 30]);
+    expect(pages[0].queries.rows[0]).toMatchObject({
+      query: "query 20",
+      clicks: 70,
+      impressions: 700,
+      position: 4,
+      clicksPrevious: null,
+      impressionsPrevious: null,
+      positionPrevious: null,
+    });
+    const scoped = (await ask({ articleId: "none", sections: ["queries", "querySummary"] })).body
+      .dashboard;
+    expect(scoped.queries.total).toBe(0);
+    const summary = (await ask({ sections: ["querySummary"] })).body.dashboard.querySummary;
+    expect(summary.rows).toEqual({ current: 30, previous: 0 });
+    expect(summary.intents.find((i: any) => i.intent === "unknown").current.clicks).toBe(7 * 465);
+    expect(summary.visibleClicks).toMatchObject({ current: 7 * 465, previous: 0 });
+    expect(builds()).toBe(1);
+
+    // A recollection gives the days a new retrieval time: the list is worked out again, once.
+    recollect("2026-10-21T00:00:00.000Z");
+    expect((await ask({ offset: 1 })).body.dashboard.queries.stale).toBe(false);
+    expect((await ask({ offset: 2 })).body.dashboard.queries.returned).toBe(20);
+    expect(builds()).toBe(2);
+  });
+
+  it("returns the last list marked stale once the day's builds are used, and refuses without one", async () => {
+    const { db, ask, builds, recollect } = await setup();
+    await ask({});
+    const today = new Date().toISOString().slice(0, 10);
+    db.prepare("INSERT OR REPLACE INTO analytics_guard(key,count,expires_at) VALUES(?,?,?)").run(
+      `builds:${today}`,
+      ANALYTICS_BUILDS_PER_DAY,
+      "2999-01-01T00:00:00.000Z",
+    );
+    recollect("2026-10-22T00:00:00.000Z");
+    const stale = (await ask({ offset: 5 })).body.dashboard.queries;
+    expect(stale).toMatchObject({ stale: true, total: 30, returned: 20 });
+    expect(builds()).toBe(1);
+
+    db.exec("DELETE FROM analytics_query_snapshots");
+    const refused = await ask({ offset: 6 });
+    expect(refused.res.status).toBe(429);
+    expect(refused.body).toMatchObject({ error: { code: "ANALYTICS_BUDGET_EXCEEDED" } });
+    expect(Number(refused.res.headers.get("retry-after"))).toBeGreaterThan(0);
+    // Without the search list nothing heavy is needed, so it still answers.
+    expect((await ask({ offset: 6, sections: ["articles", "daily"] })).res.status).toBe(200);
+    expect(builds()).toBe(1);
+  });
+
+  it("lets one request build a list at a time", async () => {
+    const { db, ask, builds } = await setup();
+    db.prepare("INSERT INTO analytics_guard(key,count,expires_at) VALUES(?,?,?)").run(
+      `lock:${key}`,
+      1,
+      "2999-01-01T00:00:00.000Z",
+    );
+    const busy = await ask({});
+    expect(busy.res.status).toBe(503);
+    expect(busy.body).toMatchObject({ error: { code: "ANALYTICS_BUSY" } });
+    expect(busy.res.headers.get("retry-after")).toBe("15");
+    // An expired lock is taken over.
+    db.exec("UPDATE analytics_guard SET expires_at='2000-01-01T00:00:00.000Z'");
+    expect((await ask({})).res.status).toBe(200);
+    expect(builds()).toBe(1);
+    expect(db.prepare("SELECT key FROM analytics_guard WHERE key LIKE 'lock:%'").all()).toEqual([]);
+  });
+
+  it("stops at once, with Retry-After, when D1's daily allowance is spent", async () => {
+    const { app, env } = await fixture();
+    (env.DB as unknown as { prepare: () => never }).prepare = () => {
+      throw new Error(
+        "D1_ERROR: Your account has exceeded D1's free tier daily row read limit. (7500)",
+      );
+    };
+    const res = await app.request(
+      "/v1/admin/ops/analytics.dashboard",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer test", "content-type": "application/json" },
+        body: JSON.stringify(week),
+      },
+      env,
+    );
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ error: { code: "ANALYTICS_D1_LIMIT" } });
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
   });
 });

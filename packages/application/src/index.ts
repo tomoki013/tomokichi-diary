@@ -29,6 +29,7 @@ export * from "./use-cases/articles/publish-due-articles.js";
 export * from "./analytics/model.js";
 export * from "./analytics/view.js";
 export * from "./analytics/classify.js";
+export * from "./analytics/queries.js";
 export { anchorTestSummary } from "./analytics/experience.js";
 export * from "./analytics/acquisition.js";
 export * from "./analytics/trend.js";

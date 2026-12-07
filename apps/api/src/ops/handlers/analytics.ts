@@ -1,4 +1,5 @@
 import {
+  AnalyticsBusyError,
   analyticsTrend,
   analyticsView,
   bucketStart,
@@ -12,7 +13,14 @@ import {
   analyticsArticleLabels,
   cachedAnalyticsView,
   createAnalyticsStore,
+  isD1LimitError,
+  secondsToUtcMidnight,
 } from "@tomokichi/infra-d1";
+import {
+  analyticsSections,
+  type AnalyticsSectionDto,
+  type LEGACY_ANALYTICS_SECTIONS,
+} from "@tomokichi/contracts";
 import { OpError, type Handlers, type OpScope } from "../scope.js";
 
 type Names =
@@ -41,6 +49,40 @@ function rangeOf(start: string, end: string, maxDays: number, message: string) {
 interface Paging {
   limit?: number | undefined;
   offset?: number | undefined;
+  sections?: readonly (AnalyticsSectionDto | keyof typeof LEGACY_ANALYTICS_SECTIONS)[] | undefined;
+}
+
+const BUSY_MESSAGES = {
+  ANALYTICS_BUSY: "同じ集計を作成中です。少し待ってから読み直してください",
+  ANALYTICS_BUDGET_EXCEEDED:
+    "今日の集計回数の上限に達しました。検索語の一覧は日本時間9時以降に作り直せます。sections から queries と querySummary を外せば今すぐ読めます",
+  ANALYTICS_D1_LIMIT:
+    "データベースの1日の読み取り上限に達しています。日本時間9時以降に読み直してください。続けて呼び出さないでください",
+} as const;
+
+/** Refusals that protect D1 become 429/503 with Retry-After, so callers wait instead of retrying at once. */
+async function guarded<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof AnalyticsBusyError)
+      throw new OpError(
+        error.code,
+        BUSY_MESSAGES[error.code],
+        error.code === "ANALYTICS_BUSY" ? 503 : 429,
+        undefined,
+        error.retryAfter,
+      );
+    if (isD1LimitError(error))
+      throw new OpError(
+        "ANALYTICS_D1_LIMIT",
+        BUSY_MESSAGES.ANALYTICS_D1_LIMIT,
+        503,
+        undefined,
+        secondsToUtcMidnight(),
+      );
+    throw error;
+  }
 }
 
 /** The one view, with articles named and affiliate clicks told apart; the same for the admin and ChatGPT. */
@@ -48,24 +90,29 @@ function view(
   scope: OpScope,
   range: ReturnType<typeof dateRange>,
   articleId: string | undefined,
-  { limit, offset }: Paging,
+  { limit, offset, sections: asked }: Paging,
 ) {
   const db = scope.db();
+  const sections = asked ? analyticsSections(asked) : undefined;
   const key = JSON.stringify([
-    "view/1",
+    "view/2",
     range.start,
     range.end,
     articleId ?? null,
     limit ?? null,
     offset ?? null,
+    sections ?? null,
   ]);
-  return cachedAnalyticsView(db, key, () =>
-    analyticsView(createAnalyticsStore(db), range, articleId, {
-      labels: (ids) => analyticsArticleLabels(db, ids),
-      affiliateHosts: () => analyticsAffiliateHosts(db),
-      ...(limit !== undefined ? { limit } : {}),
-      ...(offset !== undefined ? { offset } : {}),
-    }),
+  return guarded(() =>
+    cachedAnalyticsView(db, key, () =>
+      analyticsView(createAnalyticsStore(db), range, articleId, {
+        labels: (ids) => analyticsArticleLabels(db, ids),
+        affiliateHosts: () => analyticsAffiliateHosts(db),
+        sections,
+        ...(limit !== undefined ? { limit } : {}),
+        ...(offset !== undefined ? { offset } : {}),
+      }),
+    ),
   );
 }
 
@@ -136,14 +183,16 @@ export const analyticsHandlers: Handlers<Names> = {
       TREND_MAX_DAYS,
       `期間は実在する日付で${TREND_MAX_DAYS}日以内にしてください`,
     );
-    const trend = await analyticsTrend(createAnalyticsStore(scope.db()), range, {
-      bucket,
-      by,
-      ...(rest.key !== undefined ? { key: rest.key } : {}),
-      ...(rest.sort !== undefined ? { sort: rest.sort } : {}),
-      ...(rest.limit !== undefined ? { limit: rest.limit } : {}),
-      ...(rest.offset !== undefined ? { offset: rest.offset } : {}),
-    });
+    const trend = await guarded(() =>
+      analyticsTrend(createAnalyticsStore(scope.db()), range, {
+        bucket,
+        by,
+        ...(rest.key !== undefined ? { key: rest.key } : {}),
+        ...(rest.sort !== undefined ? { sort: rest.sort } : {}),
+        ...(rest.limit !== undefined ? { limit: rest.limit } : {}),
+        ...(rest.offset !== undefined ? { offset: rest.offset } : {}),
+      }),
+    );
     const labels =
       by === "article"
         ? await analyticsArticleLabels(

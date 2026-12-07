@@ -268,6 +268,7 @@ it("completes owner consent → PKCE → authenticated read-only tools, rejects 
     "0015_analytics",
     "0016_analytics_period_counts",
     "0038_analytics_view_cache",
+    "0039_analytics_read_budget",
     "0001_initial",
   ])
     db.exec(readFileSync("migrations/" + migration + ".sql", "utf8"));
@@ -335,8 +336,12 @@ it("completes owner consent → PKCE → authenticated read-only tools, rejects 
     inputSchema: { properties: Record<string, any>; required: string[] };
   }[];
   for (const [name, fields, required] of [
-    ["get_analytics_report", ["period", "start", "limit", "offset"], ["period"]],
-    ["get_analytics_dashboard", ["start", "end", "articleId", "limit", "offset"], ["start", "end"]],
+    ["get_analytics_report", ["period", "start", "limit", "offset", "sections"], ["period"]],
+    [
+      "get_analytics_dashboard",
+      ["start", "end", "articleId", "limit", "offset", "sections"],
+      ["start", "end"],
+    ],
   ] as const) {
     const schema = listed.find((t) => t.name === name)!.inputSchema;
     expect(Object.keys(schema.properties).toSorted()).toEqual([...fields].toSorted());

@@ -86,18 +86,69 @@ export interface FactTotalRow {
   earlierPageViews: number | null;
   earlierClicks: number | null;
 }
+/** Clicks, impressions and the impression-weighted position sum of one search row. */
+export interface SearchSums {
+  clicks: number | null;
+  impressions: number | null;
+  positionSum: number | null;
+}
+/** One URL × search query, in this period and the one before (null: not seen then). */
+export interface QueryEntry {
+  path: string | null;
+  term: string;
+  articleId: string | null;
+  current: SearchSums | null;
+  previous: SearchSums | null;
+}
+export interface QueryListRequest {
+  articleId?: string | undefined;
+  limit: number;
+  offset: number;
+  /** Also every row of both periods (for the intent summary). */
+  everything?: boolean;
+}
+export interface QueryList {
+  /** URL × query rows seen in the current period (in scope). */
+  total: number;
+  /** The requested page of current-period rows, most clicks first. */
+  rows: QueryEntry[];
+  /** With `everything`: every row in scope, including those only seen before. */
+  all?: QueryEntry[];
+  builtAt: string | null;
+  /** True when a newer collection exists but the list could not be rebuilt yet. */
+  stale: boolean;
+}
+/** Grains the dashboard reads from each day: search queries, countries and events are left out. */
+export const VIEW_GRAINS = [
+  "site",
+  "page",
+  "experience",
+  "outbound",
+  "device",
+  "entry",
+  "search_type",
+] as const satisfies readonly AnalyticsGrain[];
+/** The day as the dashboard reads it; kept beside the full day when it is written. */
+export function viewSummary(day: AnalyticsDay): AnalyticsDay {
+  const grains: readonly string[] = VIEW_GRAINS;
+  return { ...day, rows: day.rows.filter((row) => grains.includes(row.grain)) };
+}
+/** Heavy work refused to keep D1 within its daily allowance; try again after `retryAfter` seconds. */
+export class AnalyticsBusyError extends Error {
+  constructor(
+    readonly code: "ANALYTICS_BUSY" | "ANALYTICS_BUDGET_EXCEEDED" | "ANALYTICS_D1_LIMIT",
+    readonly retryAfter: number,
+  ) {
+    super(code);
+  }
+}
 export interface AnalyticsStore {
-  queryPage?(
+  /** URL × search query for one period, from a list worked out once per collection. */
+  queryList?(
     current: DateRange,
     previous: DateRange,
-    articleId: string | undefined,
-    limit: number,
-    offset: number,
-  ): Promise<{
-    rows: AnalyticsRow[];
-    previous: AnalyticsRow[];
-    total: number;
-  }>;
+    request: QueryListRequest,
+  ): Promise<QueryList>;
   /** Bucketed sums for one grain; `keys` narrows to those lines. */
   factSeries?(
     grain: TrendGrain,

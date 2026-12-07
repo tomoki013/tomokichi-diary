@@ -70,4 +70,6 @@ export interface Env {
   STATUS_PROBE_TOKEN?: string;
   /** Six probes a minute; the status platform asks every ten minutes. */
   STATUS_PROBE_RATE_LIMITER?: RateLimit;
+  /** Analytics reads per minute (admin and ChatGPT), to protect D1's daily allowance. */
+  ANALYTICS_RATE_LIMITER?: RateLimit;
 }

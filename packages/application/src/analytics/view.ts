@@ -3,14 +3,16 @@ import type {
   AnalyticsArticleRowDto,
   AnalyticsCountRowDto,
   AnalyticsDailyDto,
-  AnalyticsQueryRowDto,
+  AnalyticsSectionDto,
   AnalyticsSourceStateDto,
   AnalyticsThemeDto,
   AnalyticsThemeRowDto,
   AnalyticsTotalsDto,
   AnalyticsViewDto,
 } from "@tomokichi/contracts";
-import { articleTheme, queryIntent } from "./classify.js";
+import { ANALYTICS_SECTIONS } from "@tomokichi/contracts";
+import { articleTheme } from "./classify.js";
+import { queryRow, querySummary } from "./queries.js";
 import { anchorTestSummary, experienceKey } from "./experience.js";
 import { classifyChannel, entryKey } from "./acquisition.js";
 import {
@@ -22,6 +24,8 @@ import {
   type AnalyticsRow,
   type AnalyticsStore,
   type DateRange,
+  type QueryList,
+  VIEW_GRAINS,
 } from "./model.js";
 
 export type { AnalyticsArticleLabel };
@@ -38,6 +42,8 @@ export interface ViewOptions {
   /** Title, path, publication time and tags of the given articles. */
   readonly labels?: (ids: string[]) => Promise<Map<string, AnalyticsArticleLabel>>;
   readonly affiliateHosts?: () => Promise<readonly AffiliateHost[]>;
+  /** The parts to fill in besides sources and totals; all when omitted. */
+  readonly sections?: readonly AnalyticsSectionDto[] | undefined;
 }
 
 const NOTES = [
@@ -48,6 +54,8 @@ const NOTES = [
   "AdSenseの記事別はGoogleのページURL別推定。サイト合計との差は記事へ按分しない。アフィリエイトのクリックはGA4の外部リンククリックのうち登録案件のホスト宛て、報酬はASPレポートを取り込んだ日だけ。",
   "テーマの分類不明は、サイトPVからCHAGEE・非CHAGEE記事のPVを引いた残り（記事以外のページを含む）。検索意図の unknown を非CHAGEEに含めない。",
   "訪問（entrances）は訪問の始まりを開始ページで1回数えたもの。breakdowns.entryDays が0の期間は流入経路・参照元・入口が未取得。記事の devices はreader-v1計測の端末別。日別（daily）の人数は持たない。検索語と読者行動・流入元は個人単位で結合していない。",
+  "queries は期間ごとに1回だけ集計した URL×検索語（builtAt）。stale が true なら新しい収集がまだ反映されていない。検索意図の比較は querySummary（両期間の全行から集計、増減の大きい行つき）を使い、queries を全ページ読まない。visibleClicks とサイト合計（gsc_site）の差は匿名化などで行にならない検索。",
+  "sections に入れなかった部分は空で返る（未取得ではない）。sources と totals はいつも入る。",
 ];
 
 const add = (a: number | null, b: number | null | undefined) => (b == null ? a : (a ?? 0) + b);
@@ -219,6 +227,15 @@ function periodOf(
   };
 }
 
+const emptyBreakdowns = (entryDays: number) => ({
+  devices: [],
+  channels: [],
+  referrers: [],
+  landings: [],
+  searchTypes: [],
+  entryDays,
+});
+
 /** This period's counts beside the previous period's, largest first. */
 function countRows(
   now: Map<string, number>,
@@ -274,23 +291,24 @@ export async function analyticsView(
   const limit = options.limit ?? 20;
   const offset = options.offset ?? 0;
   const previous = previousRange(range);
-  const [days, statuses, counts, queryPage, hostList] = await Promise.all([
-    store.read({ start: previous.start, end: range.end }, [
-      "site",
-      "page",
-      "experience",
-      "outbound",
-      "device",
-      "entry",
-      "search_type",
-    ]),
+  const sections = ANALYTICS_SECTIONS.filter((s) => options.sections?.includes(s) ?? true);
+  const wants = (section: AnalyticsSectionDto) => sections.includes(section);
+  const searchRows = wants("queries") || wants("querySummary");
+  const emptyList: QueryList = { total: 0, rows: [], builtAt: null, stale: false };
+  const [days, statuses, counts, queryList, hostList] = await Promise.all([
+    store.read({ start: previous.start, end: range.end }, VIEW_GRAINS),
     store.statuses(),
     articleId
       ? Promise.resolve([])
       : (store.readCounts?.([range, previous]) ?? Promise.resolve([])),
-    store.queryPage
-      ? store.queryPage(range, previous, articleId, limit, offset)
-      : Promise.resolve({ rows: [], previous: [], total: 0 }),
+    searchRows && store.queryList
+      ? store.queryList(range, previous, {
+          articleId,
+          limit: wants("queries") ? limit : 0,
+          offset,
+          everything: wants("querySummary"),
+        })
+      : Promise.resolve(emptyList),
     options.affiliateHosts?.() ?? Promise.resolve([]),
   ]);
   const hosts = new Map(hostList.map((h) => [h.host.toLowerCase(), h.provider]));
@@ -310,7 +328,10 @@ export async function analyticsView(
   };
 
   const ids = [...new Set([...now.articles.keys(), ...before.articles.keys()])];
-  const labels = (await options.labels?.(ids)) ?? new Map<string, AnalyticsArticleLabel>();
+  const named = ["themes", "articles", "breakdowns", "daily"] as const;
+  const labels =
+    (named.some(wants) ? await options.labels?.(ids) : undefined) ??
+    new Map<string, AnalyticsArticleLabel>();
   const rows: AnalyticsArticleRowDto[] = [];
   for (const [id, r] of now.articles) {
     const p = before.articles.get(id);
@@ -365,7 +386,7 @@ export async function analyticsView(
   );
 
   const themes: AnalyticsThemeRowDto[] = [];
-  if (!articleId) {
+  if (!articleId && wants("themes")) {
     const sum = (p: Period, theme: AnalyticsThemeDto, pick: (r: Reading) => number | null) => {
       let total: number | null = null;
       for (const [id, r] of p.articles)
@@ -399,19 +420,7 @@ export async function analyticsView(
     }
   }
 
-  const earlierQueries = new Map(queryPage.previous.map((q) => [`${q.path}\u0000${q.key}`, q]));
-  const queries: AnalyticsQueryRowDto[] = queryPage.rows.map((q) => ({
-    query: q.key,
-    intent: queryIntent(q.key),
-    path: q.path,
-    articleId: q.articleId,
-    clicks: q.metrics["clicks"] ?? null,
-    impressions: q.metrics["impressions"] ?? null,
-    ctr: q.metrics["ctr"] ?? null,
-    position: q.metrics["position"] ?? null,
-    clicksPrevious: earlierQueries.get(`${q.path}\u0000${q.key}`)?.metrics["clicks"] ?? null,
-  }));
-
+  const queries = queryList.rows.map(queryRow);
   const landings = countRows(now.counts.landings, before.counts.landings, 20).map((row) => ({
     ...row,
     title: labels.get(row.key)?.title ?? null,
@@ -424,7 +433,7 @@ export async function analyticsView(
     searchTypes: countRows(now.counts.searchTypes, before.counts.searchTypes),
     entryDays: now.entryDays,
   };
-  const daily: AnalyticsDailyDto[] = dates(range).map((date) => {
+  const daily: AnalyticsDailyDto[] = (wants("daily") ? dates(range) : []).map((date) => {
     const p = periodOf(
       days.filter((d) => d.date === date),
       { start: date, end: date },
@@ -468,22 +477,41 @@ export async function analyticsView(
       error: status?.error ?? null,
     };
   });
-  const articlePage = rows.slice(offset, offset + limit);
+  const articlePage = wants("articles") ? rows.slice(offset, offset + limit) : [];
+  const current = totals(now, articleId, articleId ? null : usersOf(now, range));
+  const earlier = totals(before, articleId, articleId ? null : usersOf(before, previous));
   return {
     range,
     previousRange: previous,
     scope: articleId ? "article" : "site",
     sources,
-    totals: {
-      current: totals(now, articleId, articleId ? null : usersOf(now, range)),
-      previous: totals(before, articleId, articleId ? null : usersOf(before, previous)),
-    },
+    totals: { current, previous: earlier },
     themes,
-    articles: { total: rows.length, offset, returned: articlePage.length, rows: articlePage },
-    queries: { total: queryPage.total, offset, returned: queries.length, rows: queries },
-    breakdowns,
+    articles: {
+      total: wants("articles") ? rows.length : 0,
+      offset,
+      returned: articlePage.length,
+      rows: articlePage,
+    },
+    queries: {
+      total: wants("queries") ? queryList.total : 0,
+      offset,
+      returned: queries.length,
+      rows: queries,
+      builtAt: queryList.builtAt,
+      stale: queryList.stale,
+    },
+    querySummary:
+      wants("querySummary") && queryList.all
+        ? querySummary(queryList.all, {
+            current: current.searchClicks,
+            previous: earlier.searchClicks,
+          })
+        : null,
+    breakdowns: wants("breakdowns") ? breakdowns : emptyBreakdowns(now.entryDays),
     daily,
-    anchorTest: anchorTestSummary(days, range, articleId),
+    anchorTest: wants("anchorTest") ? anchorTestSummary(days, range, articleId) : [],
+    sections,
     notes: NOTES,
   };
 }
