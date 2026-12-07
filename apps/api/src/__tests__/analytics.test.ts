@@ -11,6 +11,7 @@ async function fixture() {
   db.exec(readFileSync("migrations/0015_analytics.sql", "utf8"));
   db.exec(readFileSync("migrations/0016_analytics_period_counts.sql", "utf8"));
   db.exec(readFileSync("migrations/0031_analytics_facts.sql", "utf8"));
+  db.exec(readFileSync("migrations/0038_analytics_view_cache.sql", "utf8"));
   // What the view reads to name articles and tell affiliate clicks apart.
   db.exec(readFileSync("migrations/0001_initial.sql", "utf8"));
   db.exec("CREATE TABLE publication_metadata(revision_id TEXT PRIMARY KEY,metadata TEXT)");
@@ -18,6 +19,16 @@ async function fixture() {
     "CREATE TABLE affiliate_offers(id TEXT PRIMARY KEY,status TEXT,payload TEXT,updated_at TEXT)",
   );
   const DB = {
+    batch: async (statements: { run: () => Promise<unknown> }[]) => {
+      db.exec("BEGIN");
+      try {
+        for (const statement of statements) await statement.run();
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
     prepare: (sql: string) => {
       let params: never[] = [];
       const statement = {
@@ -89,6 +100,41 @@ function seed(db: Awaited<ReturnType<typeof fixture>>["db"]) {
     JSON.stringify({ big: "x".repeat(1000) }),
   );
 }
+it("answers the same dashboard again from the cache until a collection runs", async () => {
+  const { app, env, db } = await fixture();
+  seed(db);
+  const ask = async (input: Record<string, unknown>) =>
+    (
+      (await (
+        await app.request(
+          "/v1/admin/ops/analytics.dashboard",
+          {
+            method: "POST",
+            headers: { authorization: "Bearer test", "content-type": "application/json" },
+            body: JSON.stringify(input),
+          },
+          env,
+        )
+      ).json()) as { dashboard: { totals: { current: { pageViews: number | null } } } }
+    ).dashboard;
+  const week = { start: "2026-10-05", end: "2026-10-11" };
+  expect((await ask(week)).totals.current.pageViews).toBe(700);
+  expect(db.prepare("SELECT COUNT(*) AS n FROM analytics_view_cache").get()).toEqual({ n: 1 });
+
+  // The days are gone, but nothing was collected since: the stored answer is reused.
+  db.exec("DELETE FROM analytics_days");
+  expect((await ask(week)).totals.current.pageViews).toBe(700);
+  // A different question is worked out afresh.
+  expect((await ask({ ...week, offset: 20 })).totals.current.pageViews).toBeNull();
+
+  // A collection run changes the status, so the answer is worked out again.
+  db.prepare("INSERT INTO analytics_status(source,attempted_at) VALUES (?,?)").run(
+    "ga4",
+    "2026-10-20T00:00:00.000Z",
+  );
+  expect((await ask(week)).totals.current.pageViews).toBeNull();
+});
+
 it("keeps URL × query ties distinct in D1 and matches only the shown prior row", async () => {
   const { db, env } = await fixture();
   for (const [date, names] of [
