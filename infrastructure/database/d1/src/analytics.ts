@@ -82,6 +82,55 @@ export async function analyticsAffiliateHosts(db: SqlDatabase) {
   return [...hosts].map(([host, provider]) => ({ host, provider }));
 }
 
+/** How long a finished answer is reused although no source changed (titles, offers, period counts). */
+export const ANALYTICS_VIEW_TTL_MS = 60 * 60 * 1000;
+/** Larger answers are worked out each time rather than stored. */
+const VIEW_CACHE_MAX_CHARS = 512 * 1024;
+
+/**
+ * Reuses a finished answer while no collection has run since and it is under
+ * an hour old. A hit reads the status rows and one cache row instead of every
+ * day's search rows. Saving is best effort: a failure still answers.
+ */
+export async function cachedAnalyticsView<T>(
+  db: SqlDatabase,
+  key: string,
+  compute: () => Promise<T>,
+  now = new Date(),
+): Promise<T> {
+  // Any collection, revenue import or failure changes a status row.
+  const { version } = (await db
+    .prepare(
+      `SELECT COALESCE(group_concat(source||'|'||COALESCE(attempted_at,'')||'|'||COALESCE(succeeded_at,'')||'|'||COALESCE(error,''),';'),'') AS version
+       FROM (SELECT * FROM analytics_status ORDER BY source)`,
+    )
+    .first<{ version: string }>()) ?? { version: "" };
+  const fresh = new Date(now.getTime() - ANALYTICS_VIEW_TTL_MS).toISOString();
+  const hit = await db
+    .prepare("SELECT payload FROM analytics_view_cache WHERE key=? AND version=? AND created_at>?")
+    .bind(key, version, fresh)
+    .first<{ payload: string }>();
+  if (hit) return JSON.parse(hit.payload) as T;
+  const value = await compute();
+  const payload = JSON.stringify(value);
+  if (payload.length <= VIEW_CACHE_MAX_CHARS) {
+    try {
+      await db.batch([
+        db.prepare("DELETE FROM analytics_view_cache WHERE created_at<=?").bind(fresh),
+        db
+          .prepare(
+            `INSERT INTO analytics_view_cache(key,version,payload,created_at) VALUES(?,?,?,?)
+             ON CONFLICT(key) DO UPDATE SET version=excluded.version,payload=excluded.payload,created_at=excluded.created_at`,
+          )
+          .bind(key, version, payload, now.toISOString()),
+      ]);
+    } catch {
+      // The answer is right without the copy.
+    }
+  }
+  return value;
+}
+
 export function createAnalyticsStore(db: SqlDatabase): AnalyticsStore {
   return {
     queryPage: async (current, previous, articleId, limit, offset) => {
@@ -89,7 +138,8 @@ export function createAnalyticsStore(db: SqlDatabase): AnalyticsStore {
       // The total survives even an offset beyond the last row.
       const rows = await db
         .prepare(
-          `WITH grouped AS (
+          // MATERIALIZED: worked out once, not again for the total and the prior period.
+          `WITH grouped AS MATERIALIZED (
         SELECT d.date >= ? AS recent, json_extract(j.value,'$.path') AS path,
           json_extract(j.value,'$.key') AS term, MIN(json_extract(j.value,'$.articleId')) AS articleId,
           SUM(json_extract(j.value,'$.metrics.clicks')) AS clicks,

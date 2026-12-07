@@ -10,6 +10,7 @@ import {
 import {
   analyticsAffiliateHosts,
   analyticsArticleLabels,
+  cachedAnalyticsView,
   createAnalyticsStore,
 } from "@tomokichi/infra-d1";
 import { OpError, type Handlers, type OpScope } from "../scope.js";
@@ -50,12 +51,22 @@ function view(
   { limit, offset }: Paging,
 ) {
   const db = scope.db();
-  return analyticsView(createAnalyticsStore(db), range, articleId, {
-    labels: (ids) => analyticsArticleLabels(db, ids),
-    affiliateHosts: () => analyticsAffiliateHosts(db),
-    ...(limit !== undefined ? { limit } : {}),
-    ...(offset !== undefined ? { offset } : {}),
-  });
+  const key = JSON.stringify([
+    "view/1",
+    range.start,
+    range.end,
+    articleId ?? null,
+    limit ?? null,
+    offset ?? null,
+  ]);
+  return cachedAnalyticsView(db, key, () =>
+    analyticsView(createAnalyticsStore(db), range, articleId, {
+      labels: (ids) => analyticsArticleLabels(db, ids),
+      affiliateHosts: () => analyticsAffiliateHosts(db),
+      ...(limit !== undefined ? { limit } : {}),
+      ...(offset !== undefined ? { offset } : {}),
+    }),
+  );
 }
 
 /** A completed week (Monday–Sunday) or month starting on `start`, or the latest one. */

@@ -47,3 +47,12 @@ suffix/day partitionのbounded query。通常直近7日、backfill max31日。jo
 - 直近の未公開日を毎回 `ANALYTICS_INCOMPLETE_EXPORT` にしていた誤警報を止めた（取得状況の画面とMCPの `statuses` で本当の欠けが見えるようにするため）。
 
 変えていないもの：GA4のエクスポート設定・テーブルの保存期間・D1の日次ペイロード（GA4は1日約190KB。管理画面・MCPは必要な粒度だけSQLiteで取り出しているため、Workerが全量を解析することはない）。
+
+## D1 読み取り（2026-12-07）
+
+2026-12-05〜06 にアカウント共有の D1 無料枠（1日500万行読み取り）を使い切った。主因は ChatGPT の `get_analytics_dashboard` の連続呼び出し（10分で23回など）。1回あたり約20万行を読んでいた。内訳は `queryPage` の gsc_url 全行の `json_each` で、同じ CTE を3回評価していた。さらに `read(grains)` も週ごとに全行を走査していた。
+
+対策は2つ。
+
+- `queryPage` の CTE を `MATERIALIZED` にして、評価を1回にした。
+- 完成した dashboard の答えを `analytics_view_cache` に保存し、同じ質問には再利用する。キーは期間・記事・limit・offset。`analytics_status` が変わるか1時間経つまで使い回す。ヒット時の読み取りは status 数行とキャッシュ1行で済む。保存に失敗しても答えは返す。512KB を超える答えは保存しない。

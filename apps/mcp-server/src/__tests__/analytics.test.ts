@@ -264,7 +264,12 @@ it("completes owner consent → PKCE → authenticated read-only tools, rejects 
   const tokens = (await exchange.json()) as { access_token: string; refresh_token: string };
   expect(tokens.refresh_token).toBeTruthy();
   const db = openInMemoryDatabase();
-  for (const migration of ["0015_analytics", "0016_analytics_period_counts", "0001_initial"])
+  for (const migration of [
+    "0015_analytics",
+    "0016_analytics_period_counts",
+    "0038_analytics_view_cache",
+    "0001_initial",
+  ])
     db.exec(readFileSync("migrations/" + migration + ".sql", "utf8"));
   db.exec("CREATE TABLE publication_metadata(revision_id TEXT PRIMARY KEY,metadata TEXT)");
   db.exec(
