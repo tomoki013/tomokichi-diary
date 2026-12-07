@@ -114,8 +114,8 @@ function useAction() {
     setPending(true);
     try {
       await work();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "操作に失敗しました。");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "操作に失敗しました。");
     } finally {
       setPending(false);
     }
@@ -614,7 +614,7 @@ function Review({
             });
           return (
             <section>
-              <p role="status">会話に取り込みました。</p>
+              <output>会話に取り込みました。</output>
               <LinkButton href={href.inquiry(accepted.threadId)}>会話を開く</LinkButton>
               <Button onClick={() => start(false)}>返信</Button>
               <Button onClick={() => start(true)}>全員に返信</Button>
@@ -654,7 +654,10 @@ function Review({
                 元メール
                 <select value={index} onChange={(event) => setIndex(Number(event.target.value))}>
                   {item.candidates.map((candidate, n) => (
-                    <option key={`${candidate.messageId ?? candidate.subject}-${n}`} value={n}>
+                    <option
+                      key={`${candidate.messageId ?? candidate.subject}-${candidate.from?.address ?? ""}-${candidate.sentAt ?? ""}`}
+                      value={n}
+                    >
                       {candidate.subject || "件名なし"}
                     </option>
                   ))}
