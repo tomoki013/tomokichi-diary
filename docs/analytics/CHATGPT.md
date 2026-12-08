@@ -23,10 +23,16 @@ Issuerは `https://mcp.tomokichidiary.com`、Analytics Resourceは `/analytics/m
 
 ## ツール（2026-11-27 に作り直し）
 
-`get_analytics_report` と `get_analytics_dashboard` は**いつも同じ形**を返す。どの部分を返すかを選ぶ引数（旧 `sections`・`includeSnapshot`）は廃止した。古い定義のまま送られても無視され、同じ答えが返る。管理画面・ChatGPT・保存レポートはすべて同じ計算（`packages/application/src/analytics/view.ts`）を使う。
+`get_analytics_report` と `get_analytics_dashboard` は**いつも同じ形**を返す。`sections`（2026-12-07 に復活）を渡すと、入れた部分だけを埋め、ほかは空で返す（`sources` と `totals` はいつも入る）。省略時は全部。`includeSnapshot` など古い引数は無視される。管理画面・ChatGPT・保存レポートはすべて同じ計算（`packages/application/src/analytics/view.ts`）を使う。
 
-- `get_analytics_report({period:"weekly"|"monthly", start?, limit?, offset?})`：JSTで完了した週（月〜日）または月。`start` で過去の週（月曜日）・月（1日）を選ぶ。`snapshot` には、期間が終わったときに保存されたかどうかと保存日時だけが入る。
-- `get_analytics_dashboard({start, end, articleId?, limit?, offset?})`：両日を含む93日以内。`articleId` を指定するとその記事だけになる（`scope: "article"`）。
+**D1 の読み取りを使い切らないための読み方**（2026-12-07）：
+
+- 検索意図（ブランド単独・具体的なニーズ・非CHAGEE・unknown）を比べるときは `sections: ["querySummary"]` を1回読む。`queries` を全ページ読まない。
+- `queries` の一覧は期間ごとに1回だけ集計され（`builtAt`）、続きのページ・記事指定・`querySummary` はその結果から返る。新しい収集があっても、その日の作り直しの上限（8回）を使い切っていれば前の一覧を `stale: true` で返す。
+- `ANALYTICS_RATE_LIMITED`（429、1分に30回まで）・`ANALYTICS_BUSY`（503、同じ集計を作成中）・`ANALYTICS_BUDGET_EXCEEDED`（429、今日の作り直しの上限）・`ANALYTICS_D1_LIMIT`（503、D1 の1日の上限）のときは `Retry-After` の秒数まで待つ。同じ呼び出しを続けて繰り返さない。
+
+- `get_analytics_report({period:"weekly"|"monthly", start?, limit?, offset?, sections?})`：JSTで完了した週（月〜日）または月。`start` で過去の週（月曜日）・月（1日）を選ぶ。`snapshot` には、期間が終わったときに保存されたかどうかと保存日時だけが入る。
+- `get_analytics_dashboard({start, end, articleId?, limit?, offset?, sections?})`：両日を含む93日以内。`articleId` を指定するとその記事だけになる（`scope: "article"`）。
 - `get_analytics_trend({start,end,bucket?,by?,key?,sort?,limit?,offset?})`：最長800日の週・月の推移（全体・流入経路・記事・検索種別）。流入経路別はここで読む。
 - `list_analytics_reports`：保存済みの週次・月次の期間と保存日時。
 
@@ -38,7 +44,8 @@ Issuerは `https://mcp.tomokichidiary.com`、Analytics Resourceは `/analytics/m
 | `totals.current` / `.previous` | PV、期間ユーザー（日別の合計ではない）、検索クリック・表示・CTR・順位、AdSense（サイト合計と記事別に判明した分）、アフィリエイトのクリックと確定報酬                                                                                      |
 | `themes`                       | CHAGEE／非CHAGEE／分類不明のPV・前期・構成比・検索クリック・AdSense。分類不明はサイトPVから両者を引いた残り                                                                                                                               |
 | `articles`                     | 記事ごと1行：PV、訪問の入口数と流入経路、検索クリック・表示・順位、計測表示、本文75%到達率・末尾到達率・次記事回遊率（前期つき）、回遊した導線の内訳、端末別の計測表示・末尾到達・回遊、可視秒、AdSense、アフィリクリック、CHAGEEかどうか |
-| `queries`                      | URL×検索語：検索意図（`brand`／`chagee_specific`／`non_chagee`／`unknown`）、クリック・前期、表示、CTR、順位                                                                                                                              |
+| `queries`                      | URL×検索語：検索意図（`brand`／`chagee_specific`／`non_chagee`／`unknown`）、クリック・表示・CTR・順位と前期のクリック・表示・順位。`builtAt`（集計日時）と `stale`                                                                       |
+| `querySummary`                 | 両期間の全URL×検索語から：検索意図別のクリック・表示・CTR・順位（前期つき）、完全一致 `chagee`（大小・全半角を畳む、元の表記つき）、記事別の意図別クリックとブランド単独への依存度、増減の大きい検索語、行で見えるクリックとサイト合計    |
 | `breakdowns`                   | 端末別PV、流入経路・参照元（上位20）・入口記事（上位20）の訪問数、検索の種類別クリック。すべて前期つき。`entryDays` が0なら流入は未取得                                                                                                   |
 | `daily`                        | 日別のPV・CHAGEE記事PV・検索クリック・AdSense・末尾到達率・回遊率・暫定                                                                                                                                                                   |
 | `anchorTest`                   | アンカー広告A（なし）／B（あり）の全体と端末別                                                                                                                                                                                            |
@@ -51,13 +58,14 @@ Issuerは `https://mcp.tomokichidiary.com`、Analytics Resourceは `/analytics/m
 ```json
 {"name":"get_analytics_report","arguments":{"period":"weekly"}}
 {"name":"get_analytics_report","arguments":{"period":"monthly","start":"2026-10-01"}}
-{"name":"get_analytics_dashboard","arguments":{"start":"2026-11-16","end":"2026-11-22","limit":100,"offset":100}}
+{"name":"get_analytics_dashboard","arguments":{"start":"2026-11-16","end":"2026-11-22","limit":100,"offset":100,"sections":["queries"]}}
+{"name":"get_analytics_report","arguments":{"period":"monthly","start":"2026-11-01","sections":["querySummary"]}}
 {"name":"get_analytics_dashboard","arguments":{"start":"2026-11-16","end":"2026-11-22","articleId":"ea3bf3bc-ffb6-84ed-8147-188ed74d7a50"}}
 ```
 
 ## 分析プロンプト
 
-> Tomokichi Diary Analyticsの get_analytics_report を period=weekly で読み、日本語で分析してください。最初に sources の取得日数と暫定値を確認し、足りない取得元があればその増減は欠けを含むと書いてください。totals で当期と前期を比べ、themes で CHAGEE・非CHAGEE・分類不明のPVと構成比を比べてください。articles で変化の大きい記事について、末尾到達率と次記事回遊率を分けて評価し、回遊の導線の内訳も見てください。回遊率の低下だけでUXの悪化と決めないでください。queries は検索意図ごとに見て、unknown を非CHAGEEに含めないでください。AdSenseはサイト合計と記事別に判明した分を分けて書き、差を記事に配分しないでください。アフィリエイトは取得していなければ未取得と書き、クリックから報酬を推定しないでください。anchorTest は勝者を自動で決めず、計測日数と表示数を添えてください。改善案は最大3つ、根拠・期待効果・悪化を検知する指標・次回確認日を示し、自動で設定や記事を変更しないでください。データ不足なら結論を保留してください。
+> Tomokichi Diary Analyticsの get_analytics_report を period=weekly で読み、日本語で分析してください。最初に sources の取得日数と暫定値を確認し、足りない取得元があればその増減は欠けを含むと書いてください。totals で当期と前期を比べ、themes で CHAGEE・非CHAGEE・分類不明のPVと構成比を比べてください。articles で変化の大きい記事について、末尾到達率と次記事回遊率を分けて評価し、回遊の導線の内訳も見てください。回遊率の低下だけでUXの悪化と決めないでください。検索意図は querySummary で見て（queries を全ページ読まない）、unknown を非CHAGEEに含めないでください。AdSenseはサイト合計と記事別に判明した分を分けて書き、差を記事に配分しないでください。アフィリエイトは取得していなければ未取得と書き、クリックから報酬を推定しないでください。anchorTest は勝者を自動で決めず、計測日数と表示数を添えてください。改善案は最大3つ、根拠・期待効果・悪化を検知する指標・次回確認日を示し、自動で設定や記事を変更しないでください。データ不足なら結論を保留してください。
 
 月次は period=monthly。日次集計の予定は15:47 JSTだが、GitHubの定時実行は2026-11時点で8〜11時間遅れて翌0〜3時 JSTに始まる。AdSense取得と完了した週・月のレポート保存は、同じジョブの中で収集のあとに実行される。ChatGPTの定期分析は**火曜9:00 ／ 月初の翌日9:00 JST**が適切。ChatGPTのスケジュール画面からこの読み取り接続を使い、完了時に通知する。**接続を作っただけでは定期実行が成立したことにならない**。設定を保存し、実際のツール呼び出しと初回実行結果をChatGPTで確認する。再接続が必要なら取得失敗を知らせ、過去の数値を最新として報告しない。
 

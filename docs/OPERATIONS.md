@@ -536,6 +536,17 @@ summary, body length, a canonical route, and a cover image with alt text.
 
 非公開集計の認証、期間検証、sourceごとの失敗復旧は [analytics/OPERATIONS.md](analytics/OPERATIONS.md) と [analytics/SECURITY.md](analytics/SECURITY.md)。失敗時も旧成功集計とBQ履歴を保持する。GA4/GSC exportや記事公開処理を停止しない。
 
+## ANALYTICS_RATE_LIMITED / ANALYTICS_BUSY / ANALYTICS_BUDGET_EXCEEDED / ANALYTICS_D1_LIMIT
+
+D1 の1日の読み取り枠（アカウント全体で500万行、09:00 JST に戻る）を分析が使い切らないための拒否。どれも `Retry-After` 付き。
+
+- `ANALYTICS_RATE_LIMITED`（429）：分析の読み取りが1分30回を超えた（`ANALYTICS_RATE_LIMITER`、namespace 3004）。呼び出し元（ChatGPT の定期分析など）が同じ呼び出しを繰り返していないか見る。
+- `ANALYTICS_BUSY`（503）：同じ期間の検索語一覧を別の呼び出しが作成中。15秒後に読み直す。ロックは2分で切れる。
+- `ANALYTICS_BUDGET_EXCEEDED`（429）：一覧の作り直しが今日8回に達し、前の一覧も無い。`sections` から `queries`・`querySummary` を外せば読める。翌 09:00 JST に戻る。
+- `ANALYTICS_D1_LIMIT`（503）：D1 自体が上限（エラー 7500）。分析だけでなくサイト・問い合わせの D1 も止まっている。`cf d1 insights queries --since ... --order-by rows_read` で何が読んだかを見る。
+
+使用量は `analytics_guard` の `builds:YYYY-MM-DD` 行で見られる。仕組みは [analytics/COST_REVIEW.md](analytics/COST_REVIEW.md#続き同日0039)。
+
 ## MONETIZATION_INVALID
 
 収益化設定の公開前検証・参照・状態遷移に問題があります。重複／消失マーカー、見出しと本文600字未満、画像・カード隣接、1枠上限、未登録ユニット、別記事の実験・未登録案件の参照を確認してください。実施済み実験の条件書換え・再開はできません。DBを直接修正せず、管理画面から修正・保存後、公開チェックを再実行します。切り戻しと機能フラグは [収益化Phase 2](features/monetization-phase2.md#切り戻し) を参照してください。0017はexpandのみで、旧版へコードを戻す際にもdropは不要です。

@@ -2,13 +2,17 @@
 
 `migrations/0015_analytics.sql` と `0016_analytics_period_counts.sql` は追記だけのexpand migration。既存記事・画像・routesに変更なし。
 
-| Table                   | Key                   | 内容                                                                  |
-| ----------------------- | --------------------- | --------------------------------------------------------------------- |
-| analytics_days          | source,date           | 取得済み日付の集計JSON。最大800KB/日                                  |
-| analytics_status        | source                | attempted/succeeded/latest日付、要求期間、sanitizeされたerror code    |
-| analytics_period_counts | start,end             | GA4の期間distinct人数/session、取得日数、取得時刻。個人IDを保存しない |
-| analytics_reports       | period,start,end      | 週次/月次の集計事実と前期間比較。AI無効状態を記録                     |
-| analytics_facts         | grain,key,source,date | 長期推移用の1日1行。全体・流入経路・記事・検索種別の足せる数字だけ    |
+| Table                     | Key                   | 内容                                                                            |
+| ------------------------- | --------------------- | ------------------------------------------------------------------------------- |
+| analytics_days            | source,date           | 取得済み日付の集計JSON。最大800KB/日                                            |
+| analytics_status          | source                | attempted/succeeded/latest日付、要求期間、sanitizeされたerror code              |
+| analytics_period_counts   | start,end             | GA4の期間distinct人数/session、取得日数、取得時刻。個人IDを保存しない           |
+| analytics_reports         | period,start,end      | 週次/月次の集計事実と前期間比較。AI無効状態を記録                               |
+| analytics_facts           | grain,key,source,date | 長期推移用の1日1行。全体・流入経路・記事・検索種別の足せる数字だけ              |
+| analytics_query_snapshots | key,part              | 期間ごとのURL×検索語（両期間）。400行ずつ。part -1 は件数。版は収集日の取得時刻 |
+| analytics_guard           | key                   | 一覧の作り直しの1日の回数（`builds:日付`）と作成中のロック（`lock:期間`）       |
+
+`analytics_days.summary`（0039）は、その日をダッシュボードが読む grain だけに絞った写し。保存のたびに `analyticsReplacement` が同じ行に書く。検索語（query）・国・イベントなどは入らない。NULL の行（0039 より前の形）は読むときに絞る。
 
 Source: ga4 / gsc_site / gsc_url / adsense / affiliate。Dayはdate、retrievedAt、provisional、rows。Rowはgrain、key、観測path、articleId、数値またはnullのmetrics。個人ID、GA session ID、生イベント、メール/IPは出力しない。検索語は非匿名の集計だけ（非公開）。
 

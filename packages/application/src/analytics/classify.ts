@@ -4,7 +4,9 @@ import type {
   AnalyticsThemeDto,
 } from "@tomokichi/contracts";
 
-const normalize = (text: string) => text.normalize("NFKC").toLowerCase().trim();
+/** Width, case and surrounding space folded; the original query is kept beside it. */
+export const normalizeQuery = (text: string) => text.normalize("NFKC").toLowerCase().trim();
+const normalize = normalizeQuery;
 const BRAND =
   /chagee|チャジー|ちゃじー|チャギー|ちゃぎー|チャゲー|チャージー|[霸覇]王\s*茶\s*[姬姫]/u;
 // Close to the brand but not it: never counted on either side.

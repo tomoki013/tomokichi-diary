@@ -1,8 +1,15 @@
-import { addMetrics, dateRange, factsOf, shiftDate, TREND_MAX_DAYS } from "@tomokichi/application";
+import {
+  AnalyticsBusyError,
+  dateRange,
+  factsOf,
+  shiftDate,
+  TREND_MAX_DAYS,
+  VIEW_GRAINS,
+  viewSummary,
+} from "@tomokichi/application";
 import type {
   AnalyticsArticleLabel,
   AnalyticsDay,
-  AnalyticsRow,
   AnalyticsPeriodCounts,
   AnalyticsSource,
   AnalyticsStatus,
@@ -10,6 +17,10 @@ import type {
   DateRange,
   FactSeriesRow,
   FactTotalRow,
+  QueryEntry,
+  QueryList,
+  QueryListRequest,
+  SearchSums,
 } from "@tomokichi/application";
 import type { SqlDatabase } from "./sql.js";
 
@@ -17,24 +28,6 @@ const part = (column: string) => `SUM(CASE WHEN date BETWEEN ? AND ? THEN ${colu
 const FACT_SUMS = `SUM(page_views) AS pageViews,SUM(entrances) AS entrances,SUM(engaged_entrances) AS engagedEntrances,
   SUM(new_entrances) AS newEntrances,SUM(clicks) AS clicks,SUM(impressions) AS impressions,
   SUM(position_sum) AS positionSum,SUM(earnings_jpy) AS earningsJPY`;
-
-const metricRow = (
-  path: string | null,
-  key: string,
-  articleId: string | null,
-  clicks: number | null,
-  impressions: number | null,
-  positionSum: number | null,
-): AnalyticsRow => {
-  const row: AnalyticsRow = {
-    grain: "query",
-    key,
-    path,
-    articleId,
-    metrics: { clicks, impressions, positionSum },
-  };
-  return { ...row, metrics: addMetrics([row]) };
-};
 
 /** Published title, canonical path, first publication and tag names, for naming and classifying articles. */
 export async function analyticsArticleLabels(db: SqlDatabase, ids: readonly string[]) {
@@ -131,83 +124,16 @@ export async function cachedAnalyticsView<T>(
   return value;
 }
 
+/** A day with only the rows of the given grains, picked out in SQLite (for days without a summary). */
+const narrowed = (list: readonly string[]) =>
+  `json_object('source',d.source,'date',d.date,'retrievedAt',json_extract(d.payload,'$.retrievedAt'),
+         'provisional',json(CASE WHEN json_extract(d.payload,'$.provisional') THEN 'true' ELSE 'false' END),
+         'rows',(SELECT json_group_array(json(j.value)) FROM json_each(d.payload,'$.rows') j
+                 WHERE json_extract(j.value,'$.grain') IN (${list.map(() => "?").join(",")})))`;
+
 export function createAnalyticsStore(db: SqlDatabase): AnalyticsStore {
   return {
-    queryPage: async (current, previous, articleId, limit, offset) => {
-      // Page URL × query on the server before transferring results to the Worker.
-      // The total survives even an offset beyond the last row.
-      const rows = await db
-        .prepare(
-          // MATERIALIZED: worked out once, not again for the total and the prior period.
-          `WITH grouped AS MATERIALIZED (
-        SELECT d.date >= ? AS recent, json_extract(j.value,'$.path') AS path,
-          json_extract(j.value,'$.key') AS term, MIN(json_extract(j.value,'$.articleId')) AS articleId,
-          SUM(json_extract(j.value,'$.metrics.clicks')) AS clicks,
-          SUM(json_extract(j.value,'$.metrics.impressions')) AS impressions,
-          SUM(json_extract(j.value,'$.metrics.positionSum')) AS positionSum
-        FROM analytics_days d, json_each(d.payload,'$.rows') j
-        WHERE d.source='gsc_url' AND d.date BETWEEN ? AND ? AND json_extract(j.value,'$.grain')='query'
-          ${articleId ? "AND json_extract(j.value,'$.articleId')=?" : ""}
-        GROUP BY recent,json_extract(j.value,'$.path'),term
-      ), ranked AS (
-        SELECT * FROM grouped WHERE recent=1 ORDER BY clicks DESC,path,term LIMIT ? OFFSET ?
-      )
-      SELECT t.total, r.path,r.term,r.articleId,r.clicks,r.impressions,r.positionSum,
-        p.term AS previousTerm,p.articleId AS previousId,p.clicks AS previousClicks,p.impressions AS previousImpressions,p.positionSum AS previousPosition
-      FROM (SELECT COUNT(*) AS total FROM grouped WHERE recent=1) t LEFT JOIN ranked r ON true
-      LEFT JOIN grouped p ON p.recent=0 AND p.path IS r.path AND p.term=r.term
-      ORDER BY r.clicks DESC,r.path,r.term`,
-        )
-        .bind(
-          current.start,
-          previous.start,
-          current.end,
-          ...(articleId ? [articleId] : []),
-          limit,
-          offset,
-        )
-        .all<{
-          total: number;
-          path: string | null;
-          term: string | null;
-          articleId: string | null;
-          clicks: number | null;
-          impressions: number | null;
-          positionSum: number | null;
-          previousTerm: string | null;
-          previousId: string | null;
-          previousClicks: number | null;
-          previousImpressions: number | null;
-          previousPosition: number | null;
-        }>();
-      const page: AnalyticsRow[] = [],
-        matched: AnalyticsRow[] = [];
-      for (const row of rows) {
-        if (row.term !== null)
-          page.push(
-            metricRow(
-              row.path,
-              row.term,
-              row.articleId,
-              row.clicks,
-              row.impressions,
-              row.positionSum,
-            ),
-          );
-        if (row.previousTerm !== null)
-          matched.push(
-            metricRow(
-              row.path,
-              row.previousTerm,
-              row.previousId,
-              row.previousClicks,
-              row.previousImpressions,
-              row.previousPosition,
-            ),
-          );
-      }
-      return { rows: page, previous: matched, total: rows[0]?.total ?? 0 };
-    },
+    queryList: (current, previous, request) => queryList(db, current, previous, request),
     factSeries: async (grain, range, bucket, keys) => {
       dateRange(range.start, range.end, TREND_MAX_DAYS);
       if (keys && !keys.length) return [];
@@ -259,25 +185,34 @@ export function createAnalyticsStore(db: SqlDatabase): AnalyticsStore {
     read: async (range, grains) => {
       dateRange(range.start, range.end, 186);
       const days: AnalyticsDay[] = [];
-      // Asked for some grains only: SQLite picks those rows out of each day,
-      // so the Worker never parses the rest (search queries and reader
-      // measurements are most of a day, and most reads do not need them).
-      const select = grains
-        ? `SELECT json_object('source',d.source,'date',d.date,'retrievedAt',json_extract(d.payload,'$.retrievedAt'),
-             'provisional',json(CASE WHEN json_extract(d.payload,'$.provisional') THEN 'true' ELSE 'false' END),
-             'rows',(SELECT json_group_array(json(j.value)) FROM json_each(d.payload,'$.rows') j
-                     WHERE json_extract(j.value,'$.grain') IN (${grains.map(() => "?").join(",")}))) AS payload
-           FROM analytics_days d WHERE d.date BETWEEN ? AND ? ORDER BY d.date`
-        : "SELECT payload FROM analytics_days WHERE date BETWEEN ? AND ? ORDER BY date";
+      const viewGrains: readonly string[] = VIEW_GRAINS;
+      // The dashboard's grains are kept narrowed beside each day (summary), so
+      // reading them touches one row per day instead of every search query in
+      // it (D1 counts each json_each element as a row read). A day written
+      // before the summary existed is narrowed here, as before.
+      const summarized = grains?.every((g) => viewGrains.includes(g)) ?? false;
+      const select = summarized
+        ? `SELECT COALESCE(d.summary,${narrowed(VIEW_GRAINS)}) AS payload FROM analytics_days d WHERE d.date BETWEEN ? AND ? ORDER BY d.date`
+        : grains
+          ? `SELECT ${narrowed(grains)} AS payload FROM analytics_days d WHERE d.date BETWEEN ? AND ? ORDER BY d.date`
+          : "SELECT payload FROM analytics_days WHERE date BETWEEN ? AND ? ORDER BY date";
+      const params = summarized ? VIEW_GRAINS : (grains ?? []);
       // Bound each D1 result to a week of summaries instead of returning
       // months of search-query rows in one oversized database response.
       for (let start = range.start; start <= range.end; start = shiftDate(start, 7)) {
         const end = shiftDate(start, 6) < range.end ? shiftDate(start, 6) : range.end;
         const rows = await db
           .prepare(select)
-          .bind(...(grains ?? []), start, end)
+          .bind(...params, start, end)
           .all<{ payload: string }>();
-        days.push(...rows.map((row) => JSON.parse(row.payload) as AnalyticsDay));
+        for (const row of rows) {
+          const day = JSON.parse(row.payload) as AnalyticsDay;
+          days.push(
+            summarized && grains!.length < VIEW_GRAINS.length
+              ? { ...day, rows: day.rows.filter((r) => grains!.includes(r.grain)) }
+              : day,
+          );
+        }
       }
       return days;
     },
@@ -324,8 +259,8 @@ export function analyticsReplacement(
       params: [source, day.date],
     })),
     ...days.map((day) => ({
-      sql: "INSERT INTO analytics_days(source,date,payload) VALUES (?,?,?)",
-      params: [source, day.date, JSON.stringify(day)],
+      sql: "INSERT INTO analytics_days(source,date,payload,summary) VALUES (?,?,?,?)",
+      params: [source, day.date, JSON.stringify(day), JSON.stringify(viewSummary(day))],
     })),
     // The same day again as compact lines for the long-range trend.
     ...days.map((day) => ({
@@ -352,4 +287,279 @@ export function analyticsReplacement(
       ],
     },
   ];
+}
+
+/** URL × query rows per stored part: a page of the list reads one or two parts. */
+const SNAPSHOT_PART_ROWS = 400;
+/** Lists worked out from the daily rows per UTC day. Each reads every search row of two periods (≈190k rows for a month beside the one before), so 8 stay under a third of the account's 5M. */
+export const ANALYTICS_BUILDS_PER_DAY = 8;
+/** How long one build holds its lock before another request may take over. */
+const BUILD_LOCK_MS = 2 * 60 * 1000;
+/** Lists not rebuilt for this long are removed when another is saved. */
+const SNAPSHOT_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
+
+type Sums = [number | null, number | null, number | null];
+type Stored = [string | null, string, string | null, Sums | null, Sums | null];
+interface SnapshotMeta {
+  total: number;
+  rows: number;
+  parts: number;
+}
+
+const toSums = (s: SearchSums | null): Sums | null =>
+  s ? [s.clicks, s.impressions, s.positionSum] : null;
+const fromSums = (s: Sums | null): SearchSums | null =>
+  s ? { clicks: s[0], impressions: s[1], positionSum: s[2] } : null;
+const stored = (e: QueryEntry): Stored => [
+  e.path,
+  e.term,
+  e.articleId,
+  toSums(e.current),
+  toSums(e.previous),
+];
+const entry = (s: Stored): QueryEntry => ({
+  path: s[0],
+  term: s[1],
+  articleId: s[2],
+  current: fromSums(s[3]),
+  previous: fromSums(s[4]),
+});
+
+/** Seconds until D1's daily allowance starts again (00:00 UTC). */
+export function secondsToUtcMidnight(now = new Date()) {
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return Math.max(60, Math.ceil((next - now.getTime()) / 1000));
+}
+
+/** D1 refuses reads for the rest of the UTC day once the account's free allowance is used up. */
+export function isD1LimitError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return /exceeded D1|row (read|write) limit|\b7500\b/i.test(message);
+}
+
+async function digestHex(text: string) {
+  const bytes = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+  );
+  return Array.from(bytes.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Which collected search days the list stands on: one row per day, no search rows walked. */
+async function searchVersion(db: SqlDatabase, range: DateRange) {
+  const row = await db
+    .prepare(
+      `SELECT COALESCE(group_concat(date||'@'||COALESCE(json_extract(COALESCE(summary,payload),'$.retrievedAt'),''),','),'') AS days
+       FROM (SELECT date,summary,payload FROM analytics_days WHERE source='gsc_url' AND date BETWEEN ? AND ? ORDER BY date)`,
+    )
+    .bind(range.start, range.end)
+    .first<{ days: string }>();
+  return digestHex(row?.days ?? "");
+}
+
+/** Takes a lock or a unit of the day's budget; null when it is not available. */
+async function claim(db: SqlDatabase, key: string, limit: number, expiresAt: string, now: string) {
+  const row = await db
+    .prepare(
+      `INSERT INTO analytics_guard(key,count,expires_at) VALUES(?,1,?)
+       ON CONFLICT(key) DO UPDATE SET
+         count=CASE WHEN analytics_guard.expires_at<=? THEN 1 ELSE analytics_guard.count+1 END,
+         expires_at=CASE WHEN analytics_guard.expires_at<=? THEN excluded.expires_at ELSE analytics_guard.expires_at END
+       WHERE analytics_guard.expires_at<=? OR analytics_guard.count<?
+       RETURNING count`,
+    )
+    .bind(key, expiresAt, now, now, now, limit)
+    .first<{ count: number }>();
+  return row?.count ?? null;
+}
+
+const rank = (s: SearchSums | null) => s?.clicks ?? 0;
+const order = (a: QueryEntry, b: QueryEntry) =>
+  (a.path ?? "").localeCompare(b.path ?? "") || a.term.localeCompare(b.term);
+
+/** Every URL × query of both periods, grouped once from the daily rows: the only heavy read. */
+async function buildEntries(db: SqlDatabase, current: DateRange, previous: DateRange) {
+  const grouped = await db
+    .prepare(
+      `SELECT d.date >= ? AS recent, json_extract(j.value,'$.path') AS path,
+         json_extract(j.value,'$.key') AS term, MIN(json_extract(j.value,'$.articleId')) AS articleId,
+         SUM(json_extract(j.value,'$.metrics.clicks')) AS clicks,
+         SUM(json_extract(j.value,'$.metrics.impressions')) AS impressions,
+         SUM(json_extract(j.value,'$.metrics.positionSum')) AS positionSum
+       FROM analytics_days d, json_each(d.payload,'$.rows') j
+       WHERE d.source='gsc_url' AND d.date BETWEEN ? AND ? AND json_extract(j.value,'$.grain')='query'
+       GROUP BY recent,json_extract(j.value,'$.path'),term`,
+    )
+    .bind(current.start, previous.start, current.end)
+    .all<{
+      recent: number;
+      path: string | null;
+      term: string | null;
+      articleId: string | null;
+      clicks: number | null;
+      impressions: number | null;
+      positionSum: number | null;
+    }>();
+  const byKey = new Map<string, QueryEntry>();
+  for (const row of grouped) {
+    if (row.term === null) continue;
+    const key = `${row.path ?? ""}\u0000${row.term}`;
+    let found = byKey.get(key);
+    if (!found)
+      byKey.set(
+        key,
+        (found = {
+          path: row.path,
+          term: row.term,
+          articleId: row.articleId,
+          current: null,
+          previous: null,
+        }),
+      );
+    const sums = { clicks: row.clicks, impressions: row.impressions, positionSum: row.positionSum };
+    if (row.recent) {
+      found.current = sums;
+      // The current period names the article, as the list always did.
+      found.articleId = row.articleId;
+    } else found.previous = sums;
+  }
+  const all = [...byKey.values()];
+  // Current rows first, most clicks first, in a fixed order so pages never overlap;
+  // rows only seen in the previous period after them.
+  return [
+    ...all
+      .filter((e) => e.current)
+      .toSorted((a, b) => rank(b.current) - rank(a.current) || order(a, b)),
+    ...all
+      .filter((e) => !e.current)
+      .toSorted((a, b) => rank(b.previous) - rank(a.previous) || order(a, b)),
+  ];
+}
+
+/**
+ * The URL × query list for a period beside the previous one. It is worked out
+ * once per set of collected days and kept in parts; every later page, article
+ * or intent summary reads the parts instead of every day's search rows. A
+ * rebuild is capped per UTC day and locked so concurrent requests do not
+ * repeat it; while refused, the last list is returned marked stale.
+ */
+async function queryList(
+  db: SqlDatabase,
+  current: DateRange,
+  previous: DateRange,
+  request: QueryListRequest,
+  now = new Date(),
+): Promise<QueryList> {
+  const key = `${current.start}..${current.end}/${previous.start}..${previous.end}`;
+  const version = await searchVersion(db, { start: previous.start, end: current.end });
+  const meta = await db
+    .prepare(
+      "SELECT version,payload,created_at AS createdAt FROM analytics_query_snapshots WHERE key=? AND part=-1",
+    )
+    .bind(key)
+    .first<{ version: string; payload: string; createdAt: string }>();
+
+  let entries: QueryEntry[] | null = null;
+  let builtAt = meta?.createdAt ?? null;
+  let stale = false;
+  if (!meta || meta.version !== version) {
+    const at = now.toISOString();
+    const refuse = (error: AnalyticsBusyError) => {
+      if (!meta) throw error;
+      stale = true;
+    };
+    const lock = `lock:${key}`;
+    if (!(await claim(db, lock, 1, new Date(now.getTime() + BUILD_LOCK_MS).toISOString(), at)))
+      refuse(new AnalyticsBusyError("ANALYTICS_BUSY", 15));
+    else if (
+      !(await claim(
+        db,
+        `builds:${at.slice(0, 10)}`,
+        ANALYTICS_BUILDS_PER_DAY,
+        new Date(now.getTime() + secondsToUtcMidnight(now) * 1000).toISOString(),
+        at,
+      ))
+    ) {
+      await db.prepare("DELETE FROM analytics_guard WHERE key=?").bind(lock).run();
+      refuse(new AnalyticsBusyError("ANALYTICS_BUDGET_EXCEEDED", secondsToUtcMidnight(now)));
+    } else {
+      try {
+        entries = await buildEntries(db, current, previous);
+      } finally {
+        if (!entries)
+          await db
+            .prepare("DELETE FROM analytics_guard WHERE key=?")
+            .bind(lock)
+            .run()
+            .catch(() => undefined);
+      }
+      builtAt = at;
+      const total = entries.filter((e) => e.current).length;
+      const parts: Stored[][] = [];
+      for (let i = 0; i < entries.length; i += SNAPSHOT_PART_ROWS)
+        parts.push(entries.slice(i, i + SNAPSHOT_PART_ROWS).map(stored));
+      const insert = (index: number, payload: unknown) =>
+        db
+          .prepare(
+            "INSERT INTO analytics_query_snapshots(key,part,version,payload,created_at) VALUES(?,?,?,?,?)",
+          )
+          .bind(key, index, version, JSON.stringify(payload), at);
+      try {
+        await db.batch([
+          db.prepare("DELETE FROM analytics_query_snapshots WHERE key=?").bind(key),
+          db
+            .prepare("DELETE FROM analytics_query_snapshots WHERE created_at<?")
+            .bind(new Date(now.getTime() - SNAPSHOT_KEEP_MS).toISOString()),
+          ...parts.map((rows, index) => insert(index, rows)),
+          insert(-1, { total, rows: entries.length, parts: parts.length } satisfies SnapshotMeta),
+          db.prepare("DELETE FROM analytics_guard WHERE key=? OR expires_at<=?").bind(lock, at),
+        ]);
+      } catch {
+        // The answer is right without the copy; the lock expires on its own.
+      }
+    }
+  }
+
+  if (!entries) {
+    const info = JSON.parse(meta!.payload) as SnapshotMeta;
+    const whole = request.articleId !== undefined || request.everything;
+    const first = whole ? 0 : Math.floor(request.offset / SNAPSHOT_PART_ROWS);
+    const last = whole
+      ? info.parts - 1
+      : Math.min(
+          info.parts - 1,
+          Math.floor((request.offset + Math.max(request.limit, 1) - 1) / SNAPSHOT_PART_ROWS),
+        );
+    const rows =
+      request.limit === 0 && !whole
+        ? []
+        : await db
+            .prepare(
+              "SELECT part,payload FROM analytics_query_snapshots WHERE key=? AND part BETWEEN ? AND ? ORDER BY part",
+            )
+            .bind(key, first, last)
+            .all<{ part: number; payload: string }>();
+    const loaded = rows.flatMap((row) => (JSON.parse(row.payload) as Stored[]).map(entry));
+    if (!whole) {
+      const start = request.offset - first * SNAPSHOT_PART_ROWS;
+      return {
+        total: info.total,
+        rows: loaded.slice(start, start + request.limit).filter((e) => e.current),
+        builtAt,
+        stale,
+      };
+    }
+    entries = loaded;
+  }
+  const scoped =
+    request.articleId === undefined
+      ? entries
+      : entries.filter((e) => e.articleId === request.articleId);
+  const currentRows = scoped.filter((e) => e.current);
+  return {
+    total: currentRows.length,
+    rows: currentRows.slice(request.offset, request.offset + request.limit),
+    ...(request.everything ? { all: scoped } : {}),
+    builtAt,
+    stale,
+  };
 }

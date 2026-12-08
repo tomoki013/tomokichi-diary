@@ -213,12 +213,87 @@ export interface AnalyticsQueryRowDto {
   ctr: number | null;
   position: number | null;
   clicksPrevious: number | null;
+  impressionsPrevious: number | null;
+  positionPrevious: number | null;
+}
+/** Search sums with CTR and impression-weighted position worked out from them. */
+export interface AnalyticsSearchSumsDto {
+  clicks: number;
+  impressions: number;
+  ctr: number | null;
+  position: number | null;
+}
+/** What one period and the one before say, side by side. */
+export interface AnalyticsComparedSumsDto {
+  current: AnalyticsSearchSumsDto;
+  previous: AnalyticsSearchSumsDto;
+}
+/**
+ * Search intent over every URL × query row of both periods, so the brand-only
+ * and specific-need searches can be compared without paging the whole list.
+ */
+export interface AnalyticsQuerySummaryDto {
+  /** URL × query rows Search Console returned; anonymised queries are not among them. */
+  rows: { current: number; previous: number };
+  /** Clicks in those rows against the site total (gsc_site); the rest is anonymised or below the row limit. */
+  visibleClicks: {
+    current: number;
+    previous: number;
+    siteCurrent: number | null;
+    sitePrevious: number | null;
+  };
+  intents: (AnalyticsComparedSumsDto & {
+    intent: AnalyticsQueryIntentDto;
+    queries: { current: number; previous: number };
+  })[];
+  /** The bare name typed as "chagee" (case and width folded) apart from other spellings of the brand. */
+  exactBrand: AnalyticsComparedSumsDto & { spellings: string[] };
+  /** Articles with the most search clicks in either period: clicks by intent and the bare brand's share. */
+  articles: {
+    articleId: string | null;
+    path: string | null;
+    clicks: { current: number; previous: number };
+    byIntent: Record<AnalyticsQueryIntentDto, { current: number; previous: number }>;
+    brandShare: number | null;
+    brandSharePrevious: number | null;
+  }[];
+  /** The URL × query rows whose clicks fell or rose the most against the previous period. */
+  movers: { falls: AnalyticsQueryRowDto[]; rises: AnalyticsQueryRowDto[] };
 }
 /** How much of one list came back; `total` above `offset + returned` means there is more. */
 export interface AnalyticsListPageDto {
   total: number;
   offset: number;
   returned: number;
+}
+export const ANALYTICS_SECTIONS = [
+  "themes",
+  "articles",
+  "queries",
+  "querySummary",
+  "breakdowns",
+  "daily",
+  "anchorTest",
+] as const;
+export type AnalyticsSectionDto = (typeof ANALYTICS_SECTIONS)[number];
+/** Names from the 2026-11-11 tool definition, which ChatGPT may still hold, and what they mean now. */
+export const LEGACY_ANALYTICS_SECTIONS = {
+  pages: "articles",
+  experience: "articles",
+  experiments: "anchorTest",
+} as const satisfies Record<string, AnalyticsSectionDto>;
+/** The sections asked for, with old names read as their current parts. */
+export function analyticsSections(
+  names: readonly (AnalyticsSectionDto | keyof typeof LEGACY_ANALYTICS_SECTIONS)[],
+): AnalyticsSectionDto[] {
+  const wanted = new Set(
+    names.map((name) =>
+      name in LEGACY_ANALYTICS_SECTIONS
+        ? LEGACY_ANALYTICS_SECTIONS[name as keyof typeof LEGACY_ANALYTICS_SECTIONS]
+        : (name as AnalyticsSectionDto),
+    ),
+  );
+  return ANALYTICS_SECTIONS.filter((section) => wanted.has(section));
 }
 /**
  * The whole analytics answer, the same for the admin and ChatGPT: always the
@@ -233,7 +308,17 @@ export interface AnalyticsViewDto {
   totals: { current: AnalyticsTotalsDto; previous: AnalyticsTotalsDto };
   themes: AnalyticsThemeRowDto[];
   articles: AnalyticsListPageDto & { rows: AnalyticsArticleRowDto[] };
-  queries: AnalyticsListPageDto & { rows: AnalyticsQueryRowDto[] };
+  queries: AnalyticsListPageDto & {
+    rows: AnalyticsQueryRowDto[];
+    /** When the URL × query list was worked out; null when it was not asked for. */
+    builtAt: string | null;
+    /** A newer collection exists but the list could not be rebuilt yet (daily allowance). */
+    stale: boolean;
+  };
+  /** Search intent over the whole URL × query list; null unless asked for or when nothing was collected. */
+  querySummary: AnalyticsQuerySummaryDto | null;
+  /** The parts filled in; the others are empty. */
+  sections: AnalyticsSectionDto[];
   breakdowns: AnalyticsBreakdownsDto;
   daily: AnalyticsDailyDto[];
   anchorTest: AnchorTestCohort[];

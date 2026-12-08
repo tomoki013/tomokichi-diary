@@ -1,4 +1,9 @@
-import { type AnalyticsListPageDto, type AnalyticsViewDto } from "../analytics.js";
+import {
+  ANALYTICS_SECTIONS,
+  LEGACY_ANALYTICS_SECTIONS,
+  type AnalyticsListPageDto,
+  type AnalyticsViewDto,
+} from "../analytics.js";
 import { v } from "../validation.js";
 import { plainDate } from "./fields.js";
 import { operation } from "./spec.js";
@@ -85,6 +90,18 @@ const shape = {
     v.maybe(v.number({ min: 0, max: 100000, integer: true })),
     "一覧の何件目から返すか（次のページを読むとき）。省略時は0",
   ),
+  sections: v.describe(
+    v.maybe(
+      v.array(
+        v.literalUnion([
+          ...ANALYTICS_SECTIONS,
+          ...(Object.keys(LEGACY_ANALYTICS_SECTIONS) as (keyof typeof LEGACY_ANALYTICS_SECTIONS)[]),
+        ]),
+        { max: 20 },
+      ),
+    ),
+    "返す部分。sources と totals はいつも入る。省略時は全部。[] は取得状況と全体だけ。queries は URL×検索語の一覧、querySummary は検索意図別・記事別の集計と増減の大きい検索語（全件を読まずに検索意図を比べるとき）。入れなかった部分は空で返り、その分の読み取りはしない",
+  ),
 };
 
 export const analyticsOperations = {
@@ -114,7 +131,7 @@ export const analyticsOperations = {
       ...shape,
     }),
     description:
-      "期間・記事を指定して調べるときに使います。両日を含む93日以内の期間について、いつも同じ形で返します：sources（取得元ごとの取得日数・暫定・エラー）、totals（PV・期間ユーザー・検索クリック/表示/CTR/順位・AdSense・アフィリエイトのクリックと報酬、当期と前期）、themes（CHAGEE/非CHAGEE/分類不明のPVと構成比）、articles（記事別のPV・検索・末尾到達率・次記事回遊率と導線・AdSense・アフィリクリック、前期つき）、queries（URL×検索語、検索意図つき）、breakdowns（端末・流入経路・参照元・入口記事・検索種別、前期つき）、daily（日別）、anchorTest（アンカー広告A/Bの全体と端末別）、notes。記事行には端末別の読了・回遊、本文75%到達、可視秒、訪問の入口数も入ります。null は未取得で0ではありません。一覧は limit/offset で続きを読みます。articleId を指定するとその記事だけになります。生の訪問者ID、秘密、問い合わせは返しません。",
+      "期間・記事を指定して調べるときに使います。両日を含む93日以内の期間について、いつも同じ形で返します（sections で部分を絞れます）：sources（取得元ごとの取得日数・暫定・エラー）、totals（PV・期間ユーザー・検索クリック/表示/CTR/順位・AdSense・アフィリエイトのクリックと報酬、当期と前期）、themes（CHAGEE/非CHAGEE/分類不明のPVと構成比）、articles（記事別のPV・検索・末尾到達率・次記事回遊率と導線・AdSense・アフィリクリック、前期つき）、queries（URL×検索語、検索意図・前期のクリック/表示/順位つき）、querySummary（検索意図別・ブランド単独 chagee・記事別の依存度・増減の大きい検索語）、breakdowns（端末・流入経路・参照元・入口記事・検索種別、前期つき）、daily（日別）、anchorTest（アンカー広告A/Bの全体と端末別）、notes。記事行には端末別の読了・回遊、本文75%到達、可視秒、訪問の入口数も入ります。null は未取得で0ではありません。一覧は limit/offset で続きを読みます（一覧は期間ごとに1回だけ集計され、続きのページは安く読めます）。検索意図の比較は querySummary を使い、queries を全ページ読まないでください。articleId を指定するとその記事だけになります。生の訪問者ID、秘密、問い合わせは返しません。",
     tool: { name: "get_analytics_dashboard", title: "期間・記事別の非公開集計" },
     target,
   }),

@@ -86,6 +86,21 @@ export function operationRoutes(options: OperationRouteOptions) {
       );
     }
 
+    // Analytics reads are capped per minute apart from the site's other limits,
+    // so a client asking again and again cannot spend D1's daily allowance.
+    if (spec.surface === "analytics" && spec.kind === "read") {
+      const limiter = c.env.ANALYTICS_RATE_LIMITER;
+      if (limiter && !(await limiter.limit({ key: `analytics:${channel}` })).success) {
+        c.header("Retry-After", "60");
+        return errorResponse(
+          c,
+          "ANALYTICS_RATE_LIMITED",
+          "分析の呼び出しが多すぎます。1分待ってから、まとめて読むようにしてください",
+          429,
+        );
+      }
+    }
+
     let raw: unknown;
     let upload: OpScope["upload"];
     if (c.req.header("content-type")?.startsWith("multipart/form-data")) {
@@ -183,6 +198,7 @@ export function operationRoutes(options: OperationRouteOptions) {
       response = c.json(output ?? null, 200, { "cache-control": "private, no-store" });
     } catch (error) {
       if (error instanceof OpError) {
+        if (error.retryAfter) c.header("Retry-After", String(error.retryAfter));
         response = errorResponse(c, error.code, error.message, error.status, error.issues);
       } else {
         thrown = error;

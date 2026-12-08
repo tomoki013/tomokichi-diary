@@ -23,6 +23,8 @@ export class OpError extends Error {
     message: string,
     readonly status: OpStatus,
     readonly issues?: readonly ValidationIssue[],
+    /** Seconds the caller should wait before trying again (sent as Retry-After). */
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
