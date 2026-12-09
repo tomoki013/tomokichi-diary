@@ -17,11 +17,16 @@ import {
   secondsToUtcMidnight,
 } from "@tomokichi/infra-d1";
 import {
+  type AnalyticsDashboardResultDto,
+  type AnalyticsReportResultDto,
+  type AnalyticsTrendResultDto,
+  type AnalyticsViewDto,
   analyticsSections,
   type AnalyticsSectionDto,
   type LEGACY_ANALYTICS_SECTIONS,
 } from "@tomokichi/contracts";
 import { OpError, type Handlers, type OpScope } from "../scope.js";
+import { call, remoteConfig, remoteSections, toLegacyView } from "./analytics-remote.js";
 
 type Names =
   | "analytics.report"
@@ -146,6 +151,34 @@ function reportRange(period: "weekly" | "monthly", start: string | undefined) {
 
 export const analyticsHandlers: Handlers<Names> = {
   "analytics.report": async (scope, { period, start, ...paging }) => {
+    const remote = remoteConfig(scope.env);
+    if (remote) {
+      const r = await call<{
+        period: string;
+        range: { start: string; end: string };
+        generatedAt: string;
+        snapshot: unknown;
+        analysis: unknown;
+        dashboard: Record<string, unknown>;
+      }>(remote, `reports/${period}`, {
+        query: {
+          start,
+          limit: paging.limit,
+          offset: paging.offset,
+          sections: remoteSections(paging.sections),
+        },
+      });
+      return {
+        period,
+        range: r.range,
+        timeZone: "Asia/Tokyo",
+        generatedAt: r.generatedAt,
+        snapshot: r.snapshot,
+        // The platform's computed findings (changes, anomalies, tests); interpretation is the reader's.
+        analysis: r.analysis,
+        dashboard: toLegacyView(r.dashboard, r.generatedAt) as unknown as AnalyticsViewDto,
+      } as AnalyticsReportResultDto & { analysis: unknown };
+    }
     const range = reportRange(period, start);
     const row = await scope
       .db()
@@ -165,127 +198,212 @@ export const analyticsHandlers: Handlers<Names> = {
     };
   },
 
-  "analytics.dashboard": async (scope, { start, end, articleId, ...paging }) => ({
-    generatedAt: new Date().toISOString(),
-    timeZone: "Asia/Tokyo",
-    dashboard: await view(
-      scope,
-      rangeOf(start, end, 93, "期間は実在する日付で93日以内にしてください"),
-      articleId,
-      paging,
-    ),
-  }),
+  "analytics.dashboard": async (scope, { start, end, articleId, ...paging }) => {
+    const remote = remoteConfig(scope.env);
+    if (!remote) return d1Dashboard(scope, { start, end, articleId, ...paging });
+    const r = await call<{ generatedAt: string; dashboard: Record<string, unknown> }>(
+      remote,
+      "dashboard",
+      {
+        query: {
+          start,
+          end,
+          articleId,
+          limit: paging.limit,
+          offset: paging.offset,
+          sections: remoteSections(paging.sections),
+        },
+      },
+    );
+    return {
+      generatedAt: r.generatedAt,
+      timeZone: "Asia/Tokyo",
+      dashboard: toLegacyView(r.dashboard, r.generatedAt) as unknown as AnalyticsViewDto,
+    } satisfies AnalyticsDashboardResultDto;
+  },
 
   "analytics.trend": async (scope, { start, end, bucket = "week", by = "site", ...rest }) => {
-    const range = rangeOf(
-      start,
-      end,
-      TREND_MAX_DAYS,
-      `期間は実在する日付で${TREND_MAX_DAYS}日以内にしてください`,
-    );
-    const trend = await guarded(() =>
-      analyticsTrend(createAnalyticsStore(scope.db()), range, {
-        bucket,
-        by,
-        ...(rest.key !== undefined ? { key: rest.key } : {}),
-        ...(rest.sort !== undefined ? { sort: rest.sort } : {}),
-        ...(rest.limit !== undefined ? { limit: rest.limit } : {}),
-        ...(rest.offset !== undefined ? { offset: rest.offset } : {}),
-      }),
-    );
-    const labels =
-      by === "article"
-        ? await analyticsArticleLabels(
-            scope.db(),
-            trend.series.map((line) => line.key),
-          )
-        : null;
-    let published: number[] | undefined;
-    if (by === "site") {
-      // How much was written is the first thing to hold against a fall.
-      const rows = await scope
-        .db()
-        .prepare(
-          "SELECT published_at FROM articles WHERE status='published' AND published_at IS NOT NULL",
-        )
-        .all<{ published_at: string }>();
-      const at = new Map(trend.buckets.map((b, i) => [b.start, i]));
-      published = trend.buckets.map(() => 0);
-      for (const row of rows) {
-        const time = Date.parse(row.published_at);
-        if (!Number.isFinite(time)) continue;
-        const day = new Date(time).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-        if (day < range.start || day > range.end) continue;
-        const slot = at.get(bucketStart(day, bucket));
-        if (slot !== undefined) published[slot]! += 1;
-      }
+    const remote = remoteConfig(scope.env);
+    if (remote) {
+      const trend = await call(remote, "trend", {
+        query: { start, end, bucket, by, ...rest },
+      });
+      delete trend["property"];
+      return trend as unknown as AnalyticsTrendResultDto;
     }
-    return {
-      generatedAt: new Date().toISOString(),
-      ...trend,
-      series: trend.series.map((line) => {
-        const label = labels?.get(line.key);
-        return label
-          ? { ...line, title: label.title, path: label.path, publishedAt: label.publishedAt }
-          : line;
-      }),
-      ...(published ? { published } : {}),
-      notes: TREND_NOTES,
-    };
+    return d1Trend(scope, { start, end, bucket, by, ...rest });
   },
 
   // Only which reports exist: their contents are read one at a time, by period.
   "analytics.savedReports": async (scope) => {
-    const rows = await scope
-      .db()
-      .prepare(
-        "SELECT period,start,end,generated_at FROM analytics_reports ORDER BY generated_at DESC LIMIT 12",
-      )
-      .all<{ period: "weekly" | "monthly"; start: string; end: string; generated_at: string }>();
+    const remote = remoteConfig(scope.env);
+    if (!remote) return d1SavedReports(scope);
+    const r = await call<{
+      items: { period: "weekly" | "monthly"; start: string; end: string; generatedAt: string }[];
+    }>(remote, "reports");
     return {
-      items: rows.map((row) => ({
-        period: row.period,
-        start: row.start,
-        end: row.end,
-        generatedAt: row.generated_at,
-      })),
+      items: r.items
+        .slice(0, 12)
+        .map(({ period, start, end, generatedAt }) => ({ period, start, end, generatedAt })),
     };
   },
 
-  // Runs in GitHub Actions: the collectors hold the credentials, not this Worker.
-  "analytics.recollect": async ({ env }, { start, end, scope: what }) => {
-    const countsOnly = what === "counts";
-    const range = rangeOf(
-      start,
-      end,
-      countsOnly ? 93 : 31,
-      countsOnly ? "期間人数は93日以内で指定してください" : "再集計は31日以内で指定してください",
-    );
-    const token = env.ANALYTICS_GITHUB_TOKEN?.trim();
-    if (!token) throw new OpError("ANALYTICS_UNCONFIGURED", "再集計の認証設定が未完了です", 503);
-    const workflow = countsOnly ? "analytics-periods.yml" : "analytics-collect.yml";
-    const base = "github.com/repos/tomoki013/tomokichi-diary/actions/workflows";
-    try {
-      const response = await fetch(`https://api.${base}/${workflow}/dispatches`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          accept: "application/vnd.github+json",
-          "content-type": "application/json",
-          "user-agent": "tomokichi-diary-api",
-        },
-        body: JSON.stringify({ ref: "main", inputs: { start: range.start, end: range.end } }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) throw new Error();
-    } catch {
-      throw new OpError("ANALYTICS_DISPATCH_FAILED", "GitHubの再集計起動に失敗しました", 502);
-    }
+  "analytics.recollect": async (scope, input) => {
+    const remote = remoteConfig(scope.env);
+    if (!remote) return d1Recollect(scope, input);
+    // The platform counts period users from GA4 directly, so "counts" is a plain re-run too.
+    const range = rangeOf(input.start, input.end, 31, "再集計は31日以内で指定してください");
+    await call(remote, "jobs/recollect", { method: "POST", body: range });
     return {
-      state: "queued",
+      state: "queued" as const,
       start: range.start,
       end: range.end,
-      url: `https://github.com/tomoki013/tomokichi-diary/actions/workflows/${workflow}`,
+      url: "https://console.cloud.google.com/run/jobs/details/us-central1/tomokichi-analytics-collector/executions?project=tomokichidiary-analytics",
     };
   },
+};
+
+/* The D1 implementation, kept as the rollback path until the cutover is confirmed. */
+
+type HandlerInput<N extends Names> = Parameters<Handlers<N>[N]>[1];
+
+const d1Dashboard = async (
+  scope: OpScope,
+  { start, end, articleId, ...paging }: HandlerInput<"analytics.dashboard">,
+) => ({
+  generatedAt: new Date().toISOString(),
+  timeZone: "Asia/Tokyo" as const,
+  dashboard: await view(
+    scope,
+    rangeOf(start, end, 93, "期間は実在する日付で93日以内にしてください"),
+    articleId,
+    paging,
+  ),
+});
+
+const d1Trend = async (
+  scope: OpScope,
+  {
+    start,
+    end,
+    bucket,
+    by,
+    ...rest
+  }: HandlerInput<"analytics.trend"> & {
+    bucket: NonNullable<HandlerInput<"analytics.trend">["bucket"]>;
+    by: NonNullable<HandlerInput<"analytics.trend">["by"]>;
+  },
+) => {
+  const range = rangeOf(
+    start,
+    end,
+    TREND_MAX_DAYS,
+    `期間は実在する日付で${TREND_MAX_DAYS}日以内にしてください`,
+  );
+  const trend = await guarded(() =>
+    analyticsTrend(createAnalyticsStore(scope.db()), range, {
+      bucket,
+      by,
+      ...(rest.key !== undefined ? { key: rest.key } : {}),
+      ...(rest.sort !== undefined ? { sort: rest.sort } : {}),
+      ...(rest.limit !== undefined ? { limit: rest.limit } : {}),
+      ...(rest.offset !== undefined ? { offset: rest.offset } : {}),
+    }),
+  );
+  const labels =
+    by === "article"
+      ? await analyticsArticleLabels(
+          scope.db(),
+          trend.series.map((line) => line.key),
+        )
+      : null;
+  let published: number[] | undefined;
+  if (by === "site") {
+    // How much was written is the first thing to hold against a fall.
+    const rows = await scope
+      .db()
+      .prepare(
+        "SELECT published_at FROM articles WHERE status='published' AND published_at IS NOT NULL",
+      )
+      .all<{ published_at: string }>();
+    const at = new Map(trend.buckets.map((b, i) => [b.start, i]));
+    published = trend.buckets.map(() => 0);
+    for (const row of rows) {
+      const time = Date.parse(row.published_at);
+      if (!Number.isFinite(time)) continue;
+      const day = new Date(time).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+      if (day < range.start || day > range.end) continue;
+      const slot = at.get(bucketStart(day, bucket));
+      if (slot !== undefined) published[slot]! += 1;
+    }
+  }
+  return {
+    generatedAt: new Date().toISOString(),
+    ...trend,
+    series: trend.series.map((line) => {
+      const label = labels?.get(line.key);
+      return label
+        ? { ...line, title: label.title, path: label.path, publishedAt: label.publishedAt }
+        : line;
+    }),
+    ...(published ? { published } : {}),
+    notes: TREND_NOTES,
+  };
+};
+
+const d1SavedReports = async (scope: OpScope) => {
+  const rows = await scope
+    .db()
+    .prepare(
+      "SELECT period,start,end,generated_at FROM analytics_reports ORDER BY generated_at DESC LIMIT 12",
+    )
+    .all<{ period: "weekly" | "monthly"; start: string; end: string; generated_at: string }>();
+  return {
+    items: rows.map((row) => ({
+      period: row.period,
+      start: row.start,
+      end: row.end,
+      generatedAt: row.generated_at,
+    })),
+  };
+};
+
+// Runs in GitHub Actions: the collectors hold the credentials, not this Worker.
+const d1Recollect = async (
+  { env }: OpScope,
+  { start, end, scope: what }: HandlerInput<"analytics.recollect">,
+) => {
+  const countsOnly = what === "counts";
+  const range = rangeOf(
+    start,
+    end,
+    countsOnly ? 93 : 31,
+    countsOnly ? "期間人数は93日以内で指定してください" : "再集計は31日以内で指定してください",
+  );
+  const token = env.ANALYTICS_GITHUB_TOKEN?.trim();
+  if (!token) throw new OpError("ANALYTICS_UNCONFIGURED", "再集計の認証設定が未完了です", 503);
+  const workflow = countsOnly ? "analytics-periods.yml" : "analytics-collect.yml";
+  const base = "github.com/repos/tomoki013/tomokichi-diary/actions/workflows";
+  try {
+    const response = await fetch(`https://api.${base}/${workflow}/dispatches`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: "application/vnd.github+json",
+        "content-type": "application/json",
+        "user-agent": "tomokichi-diary-api",
+      },
+      body: JSON.stringify({ ref: "main", inputs: { start: range.start, end: range.end } }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error();
+  } catch {
+    throw new OpError("ANALYTICS_DISPATCH_FAILED", "GitHubの再集計起動に失敗しました", 502);
+  }
+  return {
+    state: "queued" as const,
+    start: range.start,
+    end: range.end,
+    url: `https://github.com/tomoki013/tomokichi-diary/actions/workflows/${workflow}`,
+  };
 };

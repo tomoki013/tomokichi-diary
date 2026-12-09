@@ -197,6 +197,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           MCP_CONSENT_ACCESS_AUD: ${{ vars.MCP_CONSENT_ACCESS_AUD }}
+          # Empty keeps analytics on D1; https://analytics.tomokichidiary.com moves it
+          # to Tomokichi Analytics (docs/analytics/CUTOVER.md). Reverting is clearing it.
+          ANALYTICS_BACKEND_URL: ${{ vars.ANALYTICS_BACKEND_URL }}
         run: pnpm deploy:api
 
       # The API goes first so the clients below never call an endpoint that is
