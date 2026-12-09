@@ -431,6 +431,9 @@ export type InquiryTimelineItemDto =
       readonly sender: string | null;
       /** Who a mail went to: the person first, then every Cc, comma-separated. */
       readonly recipient: string | null;
+      /** Structured visible recipients from the original To and Cc headers. */
+      readonly to?: readonly string[];
+      readonly cc?: readonly string[];
       /** The mail's subject as sent or received; null for notes and older mail. */
       readonly subject: string | null;
       readonly body: string;

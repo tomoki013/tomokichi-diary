@@ -76,7 +76,12 @@ function TicketView({ ticket }: { ticket: InquiryTicketDetailDto }) {
                     · {formatDateTime(item.createdAt)}
                   </span>
                   {item.direction !== "note" && (
-                    <Recipients recipient={item.recipient} subject={item.subject} />
+                    <Recipients
+                      recipient={item.recipient}
+                      to={item.to}
+                      cc={item.cc}
+                      subject={item.subject}
+                    />
                   )}
                   {item.body}
                 </li>
@@ -270,18 +275,32 @@ function ReplyForm({
 }
 
 /** A mail's header as received or sent: who it went to (the person, then every Cc) and its subject. */
-function Recipients({ recipient, subject }: { recipient: string | null; subject: string | null }) {
-  const [first, ...copies] = (recipient ?? "")
+function Recipients({
+  recipient,
+  to,
+  cc,
+  subject,
+}: {
+  recipient: string | null;
+  to?: readonly string[];
+  cc?: readonly string[];
+  subject: string | null;
+}) {
+  const addresses = (recipient ?? "")
     .split(",")
     .map((address) => address.trim())
     .filter(Boolean);
-  if (!first && !subject) return null;
+  const structured = to !== undefined || cc !== undefined;
+  const recipients = structured
+    ? { to: to?.join(", ") || "なし", cc: cc?.join(", ") || "なし" }
+    : { to: addresses.join(", "), cc: "" };
+  if (!recipients.to && !subject) return null;
   return (
     <span className="message__meta">
-      {first && (
+      {recipients.to && (
         <span className="message__header">
-          宛先 {first}
-          {copies.length > 0 && <> · CC {copies.join(", ")}</>}
+          To {recipients.to}
+          {structured && <> · CC {recipients.cc}</>}
         </span>
       )}
       {subject && <span className="message__header">件名 {subject}</span>}

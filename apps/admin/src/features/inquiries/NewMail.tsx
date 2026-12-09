@@ -13,8 +13,8 @@ import {
   type Preview,
 } from "./ExternalMail";
 
-/** Replies from the admin always copy the support inbox; a new mail starts the same way. */
-const SUPPORT_CC = "contact@tomokichidiary.com";
+/* No default Cc: the platform files the sent mail on the ticket itself and refuses
+   the Project's own addresses (contact@) as recipients. */
 const MAX_RECIPIENTS = 20;
 
 /**
@@ -67,9 +67,7 @@ function Composer({ project, identities }: { project: string; identities: Identi
   const [revision, setRevision] = useState(0);
   const [from, setFrom] = useState(identities[0]?.address ?? "");
   const [to, setTo] = useState<string[]>([]);
-  const [cc, setCc] = useState<string[]>(
-    identities.some((identity) => identity.address === SUPPORT_CC) ? [SUPPORT_CC] : [],
-  );
+  const [cc, setCc] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [signature, setSignature] = useState(true);
