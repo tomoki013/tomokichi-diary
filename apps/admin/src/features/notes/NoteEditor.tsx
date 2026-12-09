@@ -8,6 +8,8 @@ import { Button, Chips, Loaded, Page, Panel, TextInput, confirmed } from "../../
 import { BodyPanel } from "../editor/BodyPanel";
 import { MediaPanel } from "../editor/MediaPanel";
 import { PublishPanel } from "../editor/PublishPanel";
+import { HistoryPanel } from "../editor/HistoryPanel";
+import { PublicLink } from "../../ui/PublicLink";
 
 export function NoteEditor({ id }: { id: string }) {
   const note = useOp("note.get", { noteId: id });
@@ -49,61 +51,67 @@ function Editor({ note }: { note: ArticleDetailDto }) {
     >
       <div className="editor__bar">
         <span className="muted">{dirty ? "未保存の変更があります" : "保存済み"}</span>
+        <PublicLink path={note.path} live={note.isLive} />
         <Button kind="primary" busy={busy === "save"} disabled={!dirty} onClick={() => void save()}>
           保存
         </Button>
       </div>
       <div className="editor">
-        <div className="panel">
-          <div className="panel__body" style={{ paddingTop: 12 }}>
-            <TextInput label="タイトル" value={title} onChange={setTitle} max={120} />
+        <div className="editor__main">
+          <div className="panel">
+            <div className="panel__body" style={{ paddingTop: 12 }}>
+              <TextInput label="タイトル" value={title} onChange={setTitle} max={120} />
+            </div>
           </div>
+          <BodyPanel body={body} onChange={setBody} />
         </div>
-        <BodyPanel body={body} onChange={setBody} />
-        <PublishPanel article={note} unsaved={dirty} onSaveFirst={save} />
-        <Panel title="投稿日" hint="空欄なら公開した日" collapsible>
-          <div className="inline">
-            <TextInput label="日付" type="date" value={date} onChange={setDate} />
+        <div className="editor__side">
+          <PublishPanel article={note} unsaved={dirty} onSaveFirst={save} />
+          <Panel title="投稿日" hint="空欄なら公開した日" collapsible>
+            <div className="inline">
+              <TextInput label="日付" type="date" value={date} onChange={setDate} />
+              <Button
+                busy={busy === "date"}
+                onClick={() =>
+                  void run(
+                    "date",
+                    () => op("note.setDate", { noteId: note.id, date: date || null }),
+                    {
+                      done: "投稿日を保存しました",
+                      touches: ["note"],
+                    },
+                  )
+                }
+              >
+                保存
+              </Button>
+            </div>
+          </Panel>
+          <RelatedPanel note={note} />
+          <MediaPanel article={note} />
+          <Panel title="削除" collapsible>
+            <p className="muted">日記を消します。元に戻せません。</p>
             <Button
-              busy={busy === "date"}
-              onClick={() =>
-                void run(
-                  "date",
-                  () => op("note.setDate", { noteId: note.id, date: date || null }),
+              kind="danger"
+              busy={busy === "delete"}
+              onClick={async () => {
+                if (!confirmed("この日記を削除します。元に戻せません。よろしいですか？")) return;
+                const done = await run(
+                  "delete",
+                  () => op("note.delete", { noteId: note.id, confirm: "delete" }),
                   {
-                    done: "投稿日を保存しました",
-                    touches: ["note"],
+                    done: "削除しました",
+                    touches: ["note", "home"],
                   },
-                )
-              }
+                );
+                if (done) go(href.notes());
+              }}
             >
-              保存
+              この日記を削除
             </Button>
-          </div>
-        </Panel>
-        <RelatedPanel note={note} />
-        <MediaPanel article={note} />
-        <Panel title="削除" collapsible>
-          <p className="muted">日記を消します。元に戻せません。</p>
-          <Button
-            kind="danger"
-            busy={busy === "delete"}
-            onClick={async () => {
-              if (!confirmed("この日記を削除します。元に戻せません。よろしいですか？")) return;
-              const done = await run(
-                "delete",
-                () => op("note.delete", { noteId: note.id, confirm: "delete" }),
-                {
-                  done: "削除しました",
-                  touches: ["note", "home"],
-                },
-              );
-              if (done) go(href.notes());
-            }}
-          >
-            この日記を削除
-          </Button>
-        </Panel>
+          </Panel>
+          <HistoryPanel kind="note" id={note.id} />
+        </div>
       </div>
     </Page>
   );

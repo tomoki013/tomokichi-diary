@@ -24,6 +24,8 @@ import { MediaPanel } from "../editor/MediaPanel";
 import { RelationsPanel } from "../editor/RelationsPanel";
 import { AdsPanel } from "../editor/AdsPanel";
 import { KnowledgePanel } from "../editor/KnowledgePanel";
+import { HistoryPanel } from "../editor/HistoryPanel";
+import { PublicLink } from "../../ui/PublicLink";
 
 const PARTS = [
   ["body", "本文"],
@@ -33,6 +35,7 @@ const PARTS = [
   ["relations", "分類"],
   ["ads", "広告"],
   ["knowledge", "旅の知識"],
+  ["history", "履歴"],
 ] as const;
 
 interface ArticleNavigation {
@@ -138,16 +141,7 @@ function Editor({
         <span className="muted">
           {dirty ? "未保存の変更があります" : `保存済み · ${formatRelative(article.updatedAt)}`}
         </span>
-        {article.path && article.isLive && (
-          <a
-            className="button button--quiet"
-            href={`https://tomokichidiary.com${article.path}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            サイトで見る
-          </a>
-        )}
+        <PublicLink path={article.path} live={article.isLive} />
         <Button kind="primary" busy={busy === "save"} disabled={!dirty} onClick={() => void save()}>
           保存
         </Button>
@@ -174,98 +168,100 @@ function Editor({
         </p>
       )}
       <div className="editor">
-        <div className="panel">
-          <div className="panel__body" style={{ paddingTop: 12 }}>
+        <div className="editor__main">
+          <div className="panel">
+            <div className="panel__body" style={{ paddingTop: 12 }}>
+              <TextInput
+                label="タイトル"
+                value={draft.title}
+                onChange={(title) => set({ title })}
+                max={120}
+              />
+              <TextArea
+                label="要約"
+                value={draft.summary}
+                onChange={(summary) => set({ summary })}
+                max={400}
+                rows={2}
+              />
+              {!page && (
+                <Field label="旅程" hint="記事を公開すると、選択した旅程のページに掲載されます。">
+                  {() => (
+                    <Loaded resource={taxonomy} lines={1}>
+                      {() => (
+                        <>
+                          <Chips
+                            options={(journeys ?? []).map((journey) => ({
+                              value: journey.id,
+                              label: journey.title,
+                            }))}
+                            selected={selectedJourneys}
+                            onToggle={(id) => {
+                              const next = selectedJourneys.includes(id)
+                                ? selectedJourneys.filter((value) => value !== id)
+                                : [...selectedJourneys, id];
+                              set({ journeyIds: next });
+                            }}
+                          />
+                          {draft.journeyIds === undefined && legacyJourneyIds.length > 0 && (
+                            <Button
+                              kind="quiet"
+                              onClick={() => set({ journeyIds: legacyJourneyIds })}
+                            >
+                              現在の旅程を記事に設定
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </Loaded>
+                  )}
+                </Field>
+              )}
+            </div>
+          </div>
+          <BodyPanel
+            body={draft.bodyMarkdown}
+            onChange={(bodyMarkdown) => set({ bodyMarkdown })}
+            adPreview={adPreview}
+          />
+        </div>
+        <div className="editor__side">
+          <PublishPanel article={article} unsaved={dirty} onSaveFirst={save} />
+          <Panel id="seo" title="SEO" hint="空欄ならタイトルと要約から作られます" collapsible>
             <TextInput
-              label="タイトル"
-              value={draft.title}
-              onChange={(title) => set({ title })}
+              label="検索結果のタイトル"
+              value={draft.seoTitleOverride ?? ""}
+              onChange={(seoTitleOverride) => set({ seoTitleOverride })}
               max={120}
             />
             <TextArea
-              label="要約"
-              value={draft.summary}
-              onChange={(summary) => set({ summary })}
+              label="検索結果の説明"
+              value={draft.seoDescriptionOverride ?? ""}
+              onChange={(seoDescriptionOverride) => set({ seoDescriptionOverride })}
               max={400}
-              rows={2}
+              rows={3}
             />
-            {!page && (
-              <Field label="旅程" hint="記事を公開すると、選択した旅程のページに掲載されます。">
-                {() => (
-                  <Loaded resource={taxonomy} lines={1}>
-                    {() => (
-                      <>
-                        <Chips
-                          options={(journeys ?? []).map((journey) => ({
-                            value: journey.id,
-                            label: journey.title,
-                          }))}
-                          selected={selectedJourneys}
-                          onToggle={(id) => {
-                            const next = selectedJourneys.includes(id)
-                              ? selectedJourneys.filter((value) => value !== id)
-                              : [...selectedJourneys, id];
-                            set({ journeyIds: next });
-                          }}
-                        />
-                        {draft.journeyIds === undefined && legacyJourneyIds.length > 0 && (
-                          <Button
-                            kind="quiet"
-                            onClick={() => set({ journeyIds: legacyJourneyIds })}
-                          >
-                            現在の旅程を記事に設定
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </Loaded>
-                )}
-              </Field>
-            )}
-          </div>
+            <TextInput
+              label="変更のメモ（履歴用・任意）"
+              value={draft.changeSummary ?? ""}
+              onChange={(changeSummary) => set({ changeSummary })}
+              max={400}
+            />
+          </Panel>
+          <MediaPanel article={article} />
+          <RelationsPanel article={article} />
+          {!page && (
+            <AdsPanel
+              article={article}
+              preview={adPreview}
+              body={draft.bodyMarkdown}
+              dirty={dirty}
+              onSaveFirst={save}
+            />
+          )}
+          {!page && <KnowledgePanel article={article} />}
+          <HistoryPanel kind="article" id={article.id} />
         </div>
-        <BodyPanel
-          body={draft.bodyMarkdown}
-          onChange={(bodyMarkdown) => set({ bodyMarkdown })}
-          adPreview={adPreview}
-        />
-        <PublishPanel article={article} unsaved={dirty} onSaveFirst={save} />
-        <Panel id="seo" title="SEO" hint="空欄ならタイトルと要約から作られます" collapsible>
-          <TextInput
-            label="検索結果のタイトル"
-            value={draft.seoTitleOverride ?? ""}
-            onChange={(seoTitleOverride) => set({ seoTitleOverride })}
-            max={120}
-          />
-          <TextArea
-            label="検索結果の説明"
-            value={draft.seoDescriptionOverride ?? ""}
-            onChange={(seoDescriptionOverride) => set({ seoDescriptionOverride })}
-            max={400}
-            rows={3}
-          />
-          <TextInput
-            label="変更のメモ（履歴用・任意）"
-            value={draft.changeSummary ?? ""}
-            onChange={(changeSummary) => set({ changeSummary })}
-            max={400}
-          />
-        </Panel>
-        <MediaPanel article={article} />
-        <RelationsPanel article={article} />
-        {!page && (
-          <AdsPanel
-            article={article}
-            preview={adPreview}
-            body={draft.bodyMarkdown}
-            dirty={dirty}
-            onSaveFirst={save}
-          />
-        )}
-        {!page && <KnowledgePanel article={article} />}
-        <a className="muted" href={href.activity("article", article.id)}>
-          この記事の操作ログ
-        </a>
       </div>
     </Page>
   );

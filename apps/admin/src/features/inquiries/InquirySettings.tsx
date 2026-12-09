@@ -91,20 +91,32 @@ function McpAccess({ access }: { access: InquiryMcpAccessDto }) {
     });
   return (
     <Panel
-      title="MCP からの閲覧"
-      hint={
-        access.allowed
-          ? "許可中：管理用の MCP につないだ AI が、問い合わせの一覧・やり取り・相手のアドレスを読めます（返信・状態の変更はできません）"
-          : "許可していません：MCP からは問い合わせを読めません"
+      title="AI・MCP への公開"
+      hint={access.allowed ? "許可中" : "許可していません"}
+      actions={
+        <Badge tone={access.allowed ? "warn" : "neutral"}>
+          {access.allowed ? "全件読める" : "読めない"}
+        </Badge>
       }
     >
-      <Button
-        kind={access.allowed ? "quiet" : "primary"}
-        busy={busy === "access"}
-        onClick={() => set(!access.allowed)}
-      >
-        {access.allowed ? "許可をやめる" : "MCP からの閲覧を許可する"}
-      </Button>
+      <p className="muted">
+        {access.allowed
+          ? "管理用 MCP につないだ AI が、問い合わせの一覧・やり取り・相手のアドレスを読めます。返信や状態の変更はできません。"
+          : "管理用 MCP からは問い合わせを読めません。返信テンプレートの編集はできます。"}
+      </p>
+      <p className="muted">
+        一部だけを AI に見せたいときは、全件を許可せずに、各問い合わせの「AI
+        への共有を準備」から見せる部分を選んでください。
+      </p>
+      <div className="inline">
+        <Button
+          kind={access.allowed ? "secondary" : "primary"}
+          busy={busy === "access"}
+          onClick={() => set(!access.allowed)}
+        >
+          {access.allowed ? "全件の閲覧をやめる" : "全件の閲覧を許可する"}
+        </Button>
+      </div>
     </Panel>
   );
 }

@@ -7,8 +7,8 @@ import { formatDateTime } from "../../lib/labels";
 import { Badge, Button, Empty, Loaded, Page, Panel, TextInput, confirmed } from "../../ui/parts";
 
 const issuerLabel: Record<ConnectionDto["issuer"], string> = {
-  operator: "管理",
-  analytics: "分析",
+  operator: "管理用 MCP",
+  analytics: "分析用 MCP",
 };
 
 /** Who is connected to the private MCP servers, and the way to cut one off. */
@@ -17,10 +17,21 @@ export function Connections() {
   const list = useOp("connection.list");
   return (
     <Page title="MCP 接続" back={{ href: href.more(), label: "その他" }}>
-      <p className="muted">
-        管理用 MCP
-        は管理画面と同じことができます（削除・問い合わせ・事実の確認・接続の失効を除く）。名前は接続先の自己申告なので、戻り先を見て確かめてから名前を付けてください。
-      </p>
+      <div className="muted stack">
+        <p>
+          管理用
+          MCP（mcp.tomokichidiary.com）は、管理画面とほぼ同じことができます。できないのは削除、問い合わせへの返信・状態の変更、旅の知識の確認、接続の失効です。問い合わせの中身は［問い合わせ
+          → 返信の設定］で許可したときだけ読めます。分析用
+          MCP（mcp.tomokichidiary.com/analytics/mcp）は、Tomokichi Analytics
+          の数字をこのサイト経由で読むだけです。
+        </p>
+        <p>
+          Tomokichi Analytics に直接つないだ
+          MCP（analytics.tomokichidiary.com/mcp）の接続はここには出ません。切るときは Cloudflare
+          Access の OAuth クライアントから行います。
+        </p>
+        <p>名前は接続先の自己申告です。戻り先を見て確かめてから名前を付けてください。</p>
+      </div>
       <Loaded resource={list}>
         {(data) =>
           data.items.length === 0 ? (
@@ -75,7 +86,7 @@ function Connection({ item }: { item: ConnectionDto }) {
         </Button>
       </div>
       <div className="inline">
-        <a href={href.activity()}>操作ログ</a>
+        <a href={href.activity()}>操作ログを見る</a>
         <Button
           kind="danger"
           busy={busy === "revoke"}

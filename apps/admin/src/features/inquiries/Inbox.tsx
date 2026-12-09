@@ -36,7 +36,14 @@ export function Inbox() {
       back={{ href: href.more(), label: "その他" }}
       actions={
         <>
-          {status.data?.projectId && <LinkButton href={href.externalMail()}>対外メール</LinkButton>}
+          {status.data?.projectId && (
+            <>
+              <LinkButton href={href.newMail()} kind="primary">
+                新規メール
+              </LinkButton>
+              <LinkButton href={href.externalMail()}>対外メール</LinkButton>
+            </>
+          )}
           <LinkButton href={href.inquirySettings()}>返信の設定</LinkButton>
         </>
       }

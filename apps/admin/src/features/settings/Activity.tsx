@@ -1,22 +1,22 @@
 import { useState } from "react";
-import { ACTIVITY_RESULTS, operations, type ActivityItemDto } from "@tomokichi/contracts";
+import { ACTIVITY_RESULTS, type ActivityItemDto } from "@tomokichi/contracts";
 import { useOp, useTitle } from "../../data/hooks";
 import { href } from "../../app/router";
+import { describeAction, describeSource, outcomeOf } from "../../lib/activity";
 import { formatDateTime } from "../../lib/labels";
-import { Badge, Button, Empty, Loaded, Page, Rows, Row, Select, TextInput } from "../../ui/parts";
+import {
+  Badge,
+  Button,
+  Check,
+  Empty,
+  Loaded,
+  Page,
+  Rows,
+  Row,
+  Select,
+  TextInput,
+} from "../../ui/parts";
 
-const sourceLabel: Record<string, string> = {
-  admin: "管理画面",
-  "remote-mcp": "MCP",
-  "local-mcp": "ローカル MCP",
-  system: "システム",
-};
-const resultTone = {
-  succeeded: "ok",
-  requested: "accent",
-  rejected: "warn",
-  failed: "danger",
-} as const;
 const resultLabel = {
   succeeded: "成功",
   requested: "依頼済み",
@@ -24,18 +24,14 @@ const resultLabel = {
   failed: "失敗",
 } as const;
 
-/** Every operation run, by whom and from where. Short descriptions come from the catalogue. */
-const describe = (action: string) => {
-  const spec = (operations as Record<string, { description: string } | undefined>)[action];
-  // The first sentence of the catalogue's Japanese description, e.g. 「記事の下書きを保存します」.
-  return spec ? (spec.description.split(/[。（(]/)[0] ?? action) : action;
-};
-
+/** Every operation run, by whom and from where. */
 export function Activity({ targetType, targetId }: { targetType?: string; targetId?: string }) {
   useTitle("操作ログ");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<"" | (typeof ACTIVITY_RESULTS)[number]>("");
   const [client, setClient] = useState("");
+  // Reads (an AI opening an article, list refreshes) outnumber changes many times over.
+  const [changesOnly, setChangesOnly] = useState(true);
   const activity = useOp("activity.list", {
     page,
     limit: 50,
@@ -43,6 +39,7 @@ export function Activity({ targetType, targetId }: { targetType?: string; target
     ...(client.trim() ? { client: client.trim() } : {}),
     ...(targetType ? { targetType } : {}),
     ...(targetId ? { targetId } : {}),
+    changesOnly,
   });
   return (
     <Page title="操作ログ" back={{ href: href.more(), label: "その他" }}>
@@ -70,6 +67,14 @@ export function Activity({ targetType, targetId }: { targetType?: string; target
           onChange={setClient}
           placeholder="名前・ID・unknown"
         />
+        <Check
+          label="変更だけ（閲覧を除く）"
+          checked={changesOnly}
+          onChange={(on) => {
+            setChangesOnly(on);
+            setPage(1);
+          }}
+        />
       </div>
       <Loaded resource={activity} lines={8}>
         {(data) =>
@@ -78,18 +83,25 @@ export function Activity({ targetType, targetId }: { targetType?: string; target
           ) : (
             <>
               <Rows>
-                {data.items.map((item: ActivityItemDto) => (
-                  <Row
-                    key={item.id}
-                    title={describe(item.action)}
-                    meta={`${formatDateTime(item.occurredAt)} · ${sourceLabel[item.source] ?? item.source}${item.clientName ? ` · ${item.clientName}` : ""}${item.mcpToolName ? ` · ${item.mcpToolName}` : ""}${item.targetId ? ` · ${item.targetType} ${item.targetId.slice(0, 8)}` : ""}`}
-                    aside={
-                      <Badge tone={resultTone[item.result as keyof typeof resultTone] ?? "neutral"}>
-                        {resultLabel[item.result as keyof typeof resultLabel] ?? item.result}
-                      </Badge>
-                    }
-                  />
-                ))}
+                {data.items.map((item: ActivityItemDto) => {
+                  const outcome = outcomeOf(item);
+                  return (
+                    <Row
+                      key={item.id}
+                      title={describeAction(item.action)}
+                      meta={[
+                        formatDateTime(item.occurredAt),
+                        describeSource(item),
+                        item.mcpToolName,
+                        item.targetId ? `${item.targetType} ${item.targetId.slice(0, 8)}` : null,
+                        outcome.detail,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      aside={<Badge tone={outcome.tone}>{outcome.label}</Badge>}
+                    />
+                  );
+                })}
               </Rows>
               <div className="spread">
                 <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>

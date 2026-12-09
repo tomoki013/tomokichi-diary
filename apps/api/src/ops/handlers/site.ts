@@ -1,5 +1,11 @@
 import { getLikeActivity, listArticlesForAdmin, listPendingFacts } from "@tomokichi/application";
-import type { ActivityItemDto, ConnectionDto, HomeTaskDto } from "@tomokichi/contracts";
+import {
+  operations,
+  type ActivityDeliveryDto,
+  type ActivityItemDto,
+  type ConnectionDto,
+  type HomeTaskDto,
+} from "@tomokichi/contracts";
 import { publicationStatus } from "../../publication.js";
 import { invalid, notFound, OpError, type Handlers, type OpScope } from "../scope.js";
 import { mcpAccess } from "./inquiry.js";
@@ -51,6 +57,59 @@ async function listConnections(scope: OpScope): Promise<ConnectionDto[]> {
 const HOME_LIST = 5;
 const href = (kind: string, id: string) => (kind === "note" ? `#/notes/${id}` : `#/articles/${id}`);
 const text = (value: unknown) => (typeof value === "string" ? value : null);
+
+/** Reads leave nothing behind; "changes only" hides them from the log. */
+const READ_ACTIONS = Object.entries(operations)
+  .filter(([, spec]) => spec.kind === "read")
+  .map(([name]) => name);
+
+/**
+ * A publish is logged as "requested" and its site build finishes later under
+ * the publication's own entry, so on its own a publish never reads as done.
+ * Builds coalesce requests: a publish is carried by the first build requested
+ * at or after it. Deployed wins over a failure that a later build put right.
+ */
+async function withDelivery(scope: OpScope, items: ActivityItemDto[]): Promise<ActivityItemDto[]> {
+  const waiting = items.filter((item) => item.publicationId && item.result === "requested");
+  if (waiting.length === 0) return items;
+  const since = waiting.reduce(
+    (min, item) => (item.occurredAt < min ? item.occurredAt : min),
+    waiting[0]!.occurredAt,
+  );
+  const builds = await scope
+    .db()
+    .prepare(
+      `SELECT requested_at,finished_at,state,build_url,error FROM publication_builds
+       WHERE requested_at >= ? ORDER BY requested_at LIMIT 500`,
+    )
+    .bind(since)
+    .all<{
+      requested_at: string;
+      finished_at: string | null;
+      state: string;
+      build_url: string | null;
+      error: string | null;
+    }>()
+    .catch(() => null);
+  if (!builds) return items;
+  return items.map((item) => {
+    if (!waiting.includes(item)) return item;
+    const after = builds.filter((build) => build.requested_at >= item.occurredAt);
+    const deployed = after.find((build) => build.state === "deployed");
+    const failed = after.find((build) => build.state === "failed");
+    const delivery: ActivityDeliveryDto = deployed
+      ? { state: "deployed", at: deployed.finished_at, buildUrl: deployed.build_url, error: null }
+      : failed && !after.some((build) => build.state === "building")
+        ? {
+            state: "failed",
+            at: failed.finished_at,
+            buildUrl: failed.build_url,
+            error: failed.error,
+          }
+        : { state: "pending", at: null, buildUrl: null, error: null };
+    return { ...item, delivery };
+  });
+}
 
 export const siteHandlers: Handlers<Names> = {
   /*
@@ -191,6 +250,10 @@ export const siteHandlers: Handlers<Names> = {
       clauses.push("e.result = ?");
       values.push(input.result);
     }
+    if (input.changesOnly) {
+      clauses.push(`e.action NOT IN (${READ_ACTIONS.map(() => "?").join(",")})`);
+      values.push(...READ_ACTIONS);
+    }
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     const from = `FROM operator_audit_events e LEFT JOIN operator_audit_client_names confirmed
       ON confirmed.client_id=e.client_id AND confirmed.redirect_host=e.client_redirect_host ${where}`;
@@ -235,7 +298,7 @@ export const siteHandlers: Handlers<Names> = {
     }));
     const total = Number(countRow?.total ?? 0);
     return {
-      items,
+      items: await withDelivery(scope, items),
       page: input.page,
       limit: input.limit,
       total,

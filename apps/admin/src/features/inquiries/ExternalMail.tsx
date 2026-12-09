@@ -27,8 +27,8 @@ type Detail = Import & {
   receivedAt?: string;
   candidates: Original[];
 };
-type Identity = { address: string; name: string; replyTo?: string; signature: string };
-type Draft = {
+export type Identity = { address: string; name: string; replyTo?: string; signature: string };
+export type Draft = {
   id: string;
   revision: number;
   from: string;
@@ -42,13 +42,13 @@ type Draft = {
   threadId?: string;
   parentId?: string;
 };
-type Preview = Draft & {
+export type Preview = Draft & {
   inReplyTo?: string;
   references?: string[];
   identity: Identity;
   attachments: Array<{ filename: string }>;
 };
-type Delivery = {
+export type Delivery = {
   id: string;
   revision: number;
   threadId: string;
@@ -59,7 +59,7 @@ type Delivery = {
   draft?: Preview;
 };
 
-async function request<T>(project: string, path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(project: string, path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/external-mail/${encodeURIComponent(project)}${path}`, init);
   const value = (await response.json().catch(() => null)) as
     { ok: true; data: T } | { ok: false; error?: { message?: string } } | null;
@@ -73,7 +73,7 @@ async function request<T>(project: string, path: string, init?: RequestInit): Pr
   return value.data;
 }
 
-function json(method: string, body: unknown) {
+export function json(method: string, body: unknown) {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 }
 function field(form: FormData, name: string) {
@@ -85,9 +85,13 @@ function recipients(form: FormData, name: string) {
     .filter(Boolean);
 }
 async function attachments(form: FormData) {
-  const files = form
-    .getAll("attachments")
-    .filter((value): value is File => value instanceof File && !!value.size);
+  return encodeAttachments(
+    form.getAll("attachments").filter((value): value is File => value instanceof File),
+  );
+}
+/** Files as the gateway takes them: base64, within its limits. */
+export async function encodeAttachments(all: readonly File[]) {
+  const files = all.filter((file) => file.size > 0);
   if (!files.length) return undefined;
   if (
     files.length > 10 ||
