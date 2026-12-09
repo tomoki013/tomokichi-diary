@@ -63,4 +63,9 @@ export const ADMIN_ONLY_OPERATIONS: Readonly<Record<string, string>> = {
     "問い合わせの返信・状態の変更・メモ・署名と、MCP への閲覧の許可は管理画面だけ。MCP に出すのは返信テンプレートの一覧・作成・更新と、本人が許可したときの問い合わせの閲覧（一覧・1件）",
   "connection.revoke": "MCP 接続の失効は管理画面だけ",
   "knowledge.reviewFact": "事実の確認は管理画面の本人だけ",
+  "analytics.affiliateStatus":
+    "アフィリエイトの取り込み状況は管理画面だけ（成果そのものは分析データとして MCP でも読める）",
+  "analytics.affiliatePreview": "アフィリエイトのファイル検証は取り込みの一部なので管理画面だけ",
+  "analytics.affiliateImport":
+    "アフィリエイトの取り込みは管理画面だけ。MCP は取り込み・設定・認証情報に触れない",
 };
