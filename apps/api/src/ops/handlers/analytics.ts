@@ -17,6 +17,9 @@ import {
   secondsToUtcMidnight,
 } from "@tomokichi/infra-d1";
 import {
+  type AffiliateImportResultDto,
+  type AffiliatePreviewResultDto,
+  type AffiliateStatusResultDto,
   type AnalyticsDashboardResultDto,
   type AnalyticsReportResultDto,
   type AnalyticsTrendResultDto,
@@ -33,7 +36,10 @@ type Names =
   | "analytics.dashboard"
   | "analytics.trend"
   | "analytics.savedReports"
-  | "analytics.recollect";
+  | "analytics.recollect"
+  | "analytics.affiliateStatus"
+  | "analytics.affiliatePreview"
+  | "analytics.affiliateImport";
 
 const TREND_NOTES = [
   "日付は GA4・Search Console とも米国太平洋時間。日本時間とは16〜17時間ずれる",
@@ -149,7 +155,31 @@ function reportRange(period: "weekly" | "monthly", start: string | undefined) {
   }
 }
 
+/** Affiliate data lives only on the analytics platform; D1 never holds it. */
+function affiliateRemote(scope: OpScope) {
+  const remote = remoteConfig(scope.env);
+  if (!remote)
+    throw new OpError(
+      "ANALYTICS_BACKEND_FAILED",
+      "アフィリエイトは分析基盤（Tomokichi Analytics）に接続しているときだけ使えます",
+      503,
+    );
+  return remote;
+}
+
 export const analyticsHandlers: Handlers<Names> = {
+  "analytics.affiliateStatus": async (scope) =>
+    call<AffiliateStatusResultDto>(affiliateRemote(scope), "affiliate"),
+  "analytics.affiliatePreview": async (scope, input) =>
+    call<AffiliatePreviewResultDto>(affiliateRemote(scope), "affiliate/imports/preview", {
+      method: "POST",
+      body: input,
+    }),
+  "analytics.affiliateImport": async (scope, input) =>
+    call<AffiliateImportResultDto>(affiliateRemote(scope), "affiliate/imports", {
+      method: "POST",
+      body: input,
+    }),
   "analytics.report": async (scope, { period, start, ...paging }) => {
     const remote = remoteConfig(scope.env);
     if (remote) {
