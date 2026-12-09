@@ -26,6 +26,10 @@ export default defineConfig({
       ACCESS_TEAM_DOMAIN: bindings.text("tomoki-ttttt.cloudflareaccess.com"),
       ACCESS_AUD: bindings.text("edce2137d11aa91a88cb2ee68c87365a53ee0a8026b5694fccce977e02b8e02e"),
       MCP_CONSENT_ACCESS_AUD: bindings.text(process.env.MCP_CONSENT_ACCESS_AUD ?? ""),
+      // Tomokichi Analytics (BigQuery) as the analytics backend. Empty keeps the D1
+      // implementation; the Access service token is the pair of secrets
+      // ANALYTICS_ACCESS_CLIENT_ID / ANALYTICS_ACCESS_CLIENT_SECRET.
+      ANALYTICS_BACKEND_URL: bindings.text(process.env.ANALYTICS_BACKEND_URL ?? ""),
       PUBLIC_MEDIA_URL: bindings.text("https://media.tomokichidiary.com"),
       PUBLIC_IMAGE_URL: bindings.text("https://api.tomokichidiary.com/v1/images"),
       MEDIA_UPLOADS_PAUSED: bindings.text(process.env.MEDIA_UPLOADS_PAUSED ?? "0"),

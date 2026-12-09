@@ -1,7 +1,7 @@
 import { resendWebhook } from "./resend-webhook.js";
 import { Hono } from "hono";
 import type { AppContext } from "@tomokichi/application";
-import type { SqlDatabase } from "@tomokichi/infra-d1";
+import { fromD1, type SqlDatabase } from "@tomokichi/infra-d1";
 import { generateId, type MediaId } from "@tomokichi/domain";
 import type { Env } from "./env.js";
 import { errorResponse } from "./http.js";
@@ -15,6 +15,7 @@ import { likeRoutes, photoLikeRoutes } from "./routes/likes.js";
 import type { ProjectOperatorClient } from "@inquiry-platform/sdk";
 import { createInquiryOperator } from "./inquiry-operator.js";
 import { runStatusProbe } from "./status-probe.js";
+import { readAnalyticsCatalog } from "./analytics-catalog.js";
 import type { AuditContext } from "./audit.js";
 
 /** Verifies a Turnstile token. Injected so the HTTP layer stays testable. */
@@ -172,6 +173,21 @@ export function createApp(options: AppOptions = {}) {
       now: Date.now(),
     });
     return c.json(result, 200, { "cache-control": "no-store" });
+  });
+
+  /*
+   * The content catalog Tomokichi Analytics reads once a day (published titles,
+   * paths, tags, offer hosts). Like the status probe it answers as a missing
+   * route unless the dedicated token is configured and matches.
+   */
+  app.get("/v1/analytics/catalog", async (c) => {
+    const expected = c.env.ANALYTICS_CATALOG_TOKEN?.trim();
+    const provided = c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+    if (!expected || !secretsMatch(expected, provided)) {
+      return errorResponse(c, "API_NOT_FOUND", `no route for ${c.req.path}`, 404);
+    }
+    const catalog = await readAnalyticsCatalog(fromD1(c.env.DB), new Date().toISOString());
+    return c.json(catalog, 200, { "cache-control": "no-store" });
   });
 
   /*
