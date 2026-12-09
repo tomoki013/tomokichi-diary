@@ -125,6 +125,10 @@ function platformDefault(method: string, args: unknown[]): unknown {
     case "project":
     case "setSignature":
       return { ...project, mailConfigured: true, signature: "" };
+    case "setSender": {
+      const sender = args[1] as { fromName: string; signature: string };
+      return { ...project, mailConfigured: true, ...sender };
+    }
     case "listTickets":
       return { items: [ticket()], total: 1 };
     case "listTemplates":
@@ -698,11 +702,28 @@ describe("inquiry operations", () => {
     expect(await (await op("inquiry.signature")).json()).toEqual({
       signature: "",
       usesDefault: true,
+      fromName: "",
     });
     await op("inquiry.saveSignature", { signature: "  ともきちの旅行日記\n  " });
     expect(last("setSignature")?.args).toEqual([
       "tomokichi-diary",
       "ともきちの旅行日記",
+      { id: "admin-token" },
+    ]);
+  });
+
+  it("saves the sender display name together with the signature", async () => {
+    const saved = await op("inquiry.saveSignature", {
+      signature: "髙木 友喜",
+      fromName: "  ともきちの旅行日記  ",
+    });
+    expect(await saved.json()).toMatchObject({
+      fromName: "ともきちの旅行日記",
+      signature: "髙木 友喜",
+    });
+    expect(last("setSender")?.args).toEqual([
+      "tomokichi-diary",
+      { fromName: "ともきちの旅行日記", signature: "髙木 友喜" },
       { id: "admin-token" },
     ]);
   });

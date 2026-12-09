@@ -27,7 +27,12 @@ export function InquirySettings() {
     <Page title="返信の設定" back={{ href: href.inquiries(), label: "問い合わせ" }}>
       <Loaded resource={signature}>
         {(data) => (
-          <Signature key={data.signature} value={data.signature} usesDefault={data.usesDefault} />
+          <Signature
+            key={`${data.fromName}\n${data.signature}`}
+            value={data.signature}
+            fromName={data.fromName}
+            usesDefault={data.usesDefault}
+          />
         )}
       </Loaded>
       <Loaded resource={access}>{(data) => <McpAccess access={data} />}</Loaded>
@@ -59,17 +64,36 @@ export function InquirySettings() {
   );
 }
 
-function Signature({ value, usesDefault }: { value: string; usesDefault: boolean }) {
+/** The sender name and signature: used by replies to readers and by external mail. */
+function Signature({
+  value,
+  fromName,
+  usesDefault,
+}: {
+  value: string;
+  fromName: string;
+  usesDefault: boolean;
+}) {
   const [text, setText] = useState(value);
+  const [name, setName] = useState(fromName);
   const { busy, run } = useAction();
+  const invalidName = /[\r\n<>"]/.test(name);
   return (
-    <Panel title="署名" hint={usesDefault ? "基盤の既定の署名を使っています" : undefined}>
+    <Panel title="差出人と署名" hint={usesDefault ? "基盤の既定の署名を使っています" : undefined}>
+      <p className="muted">問い合わせへの返信と、対外メール（新規メール）の両方に使われます。</p>
+      <TextInput
+        label="差出人の表示名"
+        value={name}
+        onChange={setName}
+        max={80}
+        hint={invalidName ? '< > " は使えません' : "空にすると基盤の既定の名前になります"}
+      />
       <TextArea label="署名" value={text} onChange={setText} rows={4} max={2000} />
       <Button
         busy={busy === "save"}
-        disabled={text === value}
+        disabled={(text === value && name === fromName) || invalidName || name.length > 80}
         onClick={() =>
-          void run("save", () => op("inquiry.saveSignature", { signature: text }), {
+          void run("save", () => op("inquiry.saveSignature", { signature: text, fromName: name }), {
             done: "保存しました",
             touches: ["inquiry"],
           })
