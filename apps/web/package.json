@@ -12,28 +12,28 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/react": "^7.0.0",
+    "@astrojs/react": "^7.1.9",
     "@tomokichi/application": "workspace:*",
     "@tomokichi/contracts": "workspace:*",
     "@tomokichi/domain": "workspace:*",
     "@tomokichi/infra-d1": "workspace:*",
     "@tomokichi/seo": "workspace:*",
-    "astro": "^7.3.5",
-    "d3-geo": "^3.1.1",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "astro": "^7.4.14",
+    "d3-geo": "^3.1.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "topojson-client": "^3.1.0",
     "web-vitals": "^6.2.3",
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.5",
+    "@astrojs/check": "^0.9.12",
     "@types/d3-geo": "^3.1.1",
     "@types/geojson": "^7946.0.16",
-    "@types/react": "^19.2.4",
-    "@types/react-dom": "^19.2.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
-    "cf": "1.0.0-rc.7",
-    "wrangler": "^4.171.0"
+    "cf": "1.0.0-rc.9",
+    "wrangler": "^4.171.1"
   }
 }

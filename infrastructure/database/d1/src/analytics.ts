@@ -124,12 +124,16 @@ export async function cachedAnalyticsView<T>(
   return value;
 }
 
-/** A day with only the rows of the given grains, picked out in SQLite (for days without a summary). */
+/**
+ * A day with only the rows of the given grains, picked out in SQLite (for days without a summary).
+ * The subquery is wrapped in json(): from SQLite 3.54.1 a scalar subquery drops the JSON
+ * subtype, so json_object would otherwise store the array as a string.
+ */
 const narrowed = (list: readonly string[]) =>
   `json_object('source',d.source,'date',d.date,'retrievedAt',json_extract(d.payload,'$.retrievedAt'),
          'provisional',json(CASE WHEN json_extract(d.payload,'$.provisional') THEN 'true' ELSE 'false' END),
-         'rows',(SELECT json_group_array(json(j.value)) FROM json_each(d.payload,'$.rows') j
-                 WHERE json_extract(j.value,'$.grain') IN (${list.map(() => "?").join(",")})))`;
+         'rows',json((SELECT json_group_array(json(j.value)) FROM json_each(d.payload,'$.rows') j
+                 WHERE json_extract(j.value,'$.grain') IN (${list.map(() => "?").join(",")}))))`;
 
 export function createAnalyticsStore(db: SqlDatabase): AnalyticsStore {
   return {

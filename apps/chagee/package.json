@@ -18,14 +18,14 @@
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.3.4",
+    "@astrojs/cloudflare": "^14.4.10",
     "@inquiry-platform/sdk": "github:tomoki013/inquiry-platform#v0.27.0&path:/packages/sdk",
-    "astro": "^7.3.5"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.5",
-    "@cloudflare/workers-types": "^5.20260925.1",
-    "cf": "1.0.0-rc.7",
-    "wrangler": "^4.171.0"
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "cf": "1.0.0-rc.9",
+    "wrangler": "^4.171.1"
   }
 }

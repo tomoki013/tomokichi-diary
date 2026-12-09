@@ -6,8 +6,8 @@
 
 | もの     | 版                           | 出所                                                                                                                 |
 | -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Node     | **26.12.1**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）                                                                |
-| pnpm     | **11.11.0**                  | `mise.toml` / `package.json` `packageManager`                                                                        |
+| Node     | **26.15.0**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）                                                                |
+| pnpm     | **12.28.0**                  | `mise.toml` / `package.json` `packageManager`                                                                        |
 | mise     | 任意だが推奨                 | `mise install` で上の 2 つが揃う。CI も `jdx/mise-action`                                                            |
 | Chrome   | Lighthouse 用（`pnpm perf`） | ローカルの `Google Chrome.app`。headless で起動                                                                      |
 | cf       | 各アプリの devDependency     | deploy / D1 / secret / rollback。手元で使う人だけ `cf auth login`                                                    |

@@ -16,7 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "marked": "^18.0.14",
-    "github-slugger": "^2.0.0"
+    "github-slugger": "^2.0.0",
+    "marked": "^18.4.1"
   }
 }

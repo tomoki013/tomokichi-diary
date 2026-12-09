@@ -17,12 +17,12 @@
     "@tomokichi/domain": "workspace:*",
     "@tomokichi/infra-d1": "workspace:*",
     "@tomokichi/infra-r2": "workspace:*",
-    "hono": "^4.13.11"
+    "hono": "^5.0.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260925.1",
+    "@cloudflare/workers-types": "^5.20261207.1",
     "@tomokichi/data": "workspace:*",
-    "cf": "1.0.0-rc.7",
-    "wrangler": "^4.171.0"
+    "cf": "1.0.0-rc.9",
+    "wrangler": "^4.171.1"
   }
 }
