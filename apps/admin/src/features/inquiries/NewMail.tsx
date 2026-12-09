@@ -258,7 +258,7 @@ function Composer({ project, identities }: { project: string; identities: Identi
           <p className="field__hint">PDF・画像・テキスト。10件、1件3 MiB、合計8 MiBまで。</p>
         </div>
         <p className="field__hint">
-          件名は入力したとおりに送られます（受付番号は付きません）。送ったメールは問い合わせの会話として記録され、相手の返信も同じ会話に入ります。
+          件名の最後に受付番号（例：[TK-000123]）が付いて送られます。確認画面の件名には番号はまだ出ません。送ったメールは問い合わせの会話として記録され、相手の返信も同じ会話に入ります。
         </p>
         {problems.length > 0 && dirty && (
           <ul className="problems">
