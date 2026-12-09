@@ -6,6 +6,7 @@ import type {
   AnalyticsViewDto,
 } from "@tomokichi/contracts";
 import { op } from "../../data/client";
+import { Affiliate } from "./Affiliate";
 import { useAction, useOp, useTitle } from "../../data/hooks";
 import { href } from "../../app/router";
 import { reviewReasons } from "../../lib/analytics-review";
@@ -63,7 +64,9 @@ const CARDS: [string, keyof AnalyticsTotalsDto, boolean?][] = [
 /** The owner's private numbers: one view, the same one ChatGPT reads. */
 export function Analytics() {
   useTitle("分析");
-  const [tab, setTab] = useState<"overview" | "articles" | "data" | "likes">("overview");
+  const [tab, setTab] = useState<"overview" | "articles" | "data" | "affiliate" | "likes">(
+    "overview",
+  );
   const [start, setStart] = useState(jstDay(-28));
   const [end, setEnd] = useState(jstDay(-1));
   const [offset, setOffset] = useState(0);
@@ -111,11 +114,14 @@ export function Analytics() {
           { value: "overview", label: "概要" },
           { value: "articles", label: "記事" },
           { value: "data", label: "取得状況" },
+          { value: "affiliate", label: "アフィリエイト" },
           { value: "likes", label: "いいね" },
         ]}
       />
       {tab === "likes" ? (
         <Likes />
+      ) : tab === "affiliate" ? (
+        <Affiliate />
       ) : (
         <Loaded resource={view} lines={6}>
           {({ dashboard: data }) => (

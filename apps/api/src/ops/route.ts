@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { MAX_UPLOAD_BYTES } from "@tomokichi/application";
 import {
+  AFFILIATE_MAX_FILE_BYTES,
   findOperation,
   isOperationAllowed,
   validate,
@@ -61,6 +62,17 @@ export function operationRoutes(options: OperationRouteOptions) {
         ),
     }),
   );
+
+  // Affiliate report files travel as base64 in JSON; the platform checks them again.
+  for (const path of ["/analytics.affiliatePreview", "/analytics.affiliateImport"])
+    routes.use(
+      path,
+      bodyLimit({
+        maxSize: Math.ceil((AFFILIATE_MAX_FILE_BYTES * 4) / 3) + 64 * 1024,
+        onError: (c) =>
+          errorResponse(c, "API_VALIDATION_FAILED", "レポートファイルは5MB以下にしてください", 400),
+      }),
+    );
 
   routes.post("/:name", async (c) => {
     const name = c.req.param("name");

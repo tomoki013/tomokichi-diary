@@ -290,4 +290,62 @@ describe("analytics operations on Tomokichi Analytics", () => {
     // The D1 path was taken (and refused by the throwing database).
     expect(response.status).toBeGreaterThanOrEqual(500);
   });
+
+  it("forwards an affiliate file import to the platform and keeps D1 out of it", async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ importId: "i1", records: 2, window: {} }), {
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const context = await createTestContext();
+    const app = createApp({ contextFactory: () => context });
+    const DB = {
+      prepare: () => {
+        throw new Error("D1 used for affiliate data");
+      },
+    };
+    const input = {
+      provider: "agoda",
+      fileName: "agoda.csv",
+      contentBase64: btoa("Booking ID,Commission\n1,2\n"),
+      basis: "event",
+    };
+    const response = await app.request(
+      "/v1/admin/ops/analytics.affiliateImport",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer test", "content-type": "application/json" },
+        body: JSON.stringify(input),
+      },
+      { DB, ADMIN_TOKEN: "test", ...remote } as unknown as Env,
+    );
+    const [url, init] = fetcher.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(String(url)).toBe(
+      "https://analytics.example.com/v1/properties/tomokichi-diary/affiliate/imports",
+    );
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual(input);
+    expect(response.status).toBe(200);
+  });
+
+  it("refuses an affiliate file over the size limit before reading it", async () => {
+    const context = await createTestContext();
+    const app = createApp({ contextFactory: () => context });
+    const response = await app.request(
+      "/v1/admin/ops/analytics.affiliatePreview",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer test", "content-type": "application/json" },
+        body: JSON.stringify({
+          provider: "agoda",
+          fileName: "a.csv",
+          contentBase64: "A".repeat(7_200_000),
+        }),
+      },
+      { ADMIN_TOKEN: "test", ...remote } as unknown as Env,
+    );
+    expect(response.status).toBe(400);
+  });
 });

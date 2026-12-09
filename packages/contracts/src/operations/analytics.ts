@@ -80,6 +80,112 @@ export interface SavedReportDto {
   readonly generatedAt: string;
 }
 
+/** Affiliate providers and imports, as the analytics platform reports them. Never carries credentials. */
+export const AFFILIATE_MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const AFFILIATE_BASES = ["day", "event", "departure", "payment", "update"] as const;
+export interface AffiliateCoverageDto {
+  readonly provider: string;
+  readonly coveredDays: number;
+  readonly expectedDays: number;
+  readonly lastSucceededAt: string | null;
+  readonly lastAttemptAt: string | null;
+  readonly lastStatus: string;
+  readonly lastError: string | null;
+  readonly lastOrigin: string;
+  readonly latestCoveredDate: string | null;
+}
+export interface AffiliateProviderDto {
+  readonly id: string;
+  readonly label: string;
+  readonly adapter: string;
+  readonly mode: "api" | "file";
+  readonly disabled: boolean;
+  readonly state: "ok" | "error" | "not_configured" | "never" | "disabled";
+  readonly fileAdapters: readonly string[];
+  readonly coverage: AffiliateCoverageDto | null;
+}
+export interface AffiliateImportDto {
+  readonly importId: string;
+  readonly importedAt: string;
+  readonly provider: string;
+  readonly adapter: string;
+  readonly origin: string;
+  readonly trigger: string | null;
+  readonly status: string;
+  readonly windowStart: string | null;
+  readonly windowEnd: string | null;
+  readonly dateBasis: string | null;
+  readonly complete: boolean;
+  readonly records: number;
+  readonly fileName: string | null;
+  readonly fileSha256: string | null;
+  readonly error: string | null;
+}
+export interface AffiliateStatusResultDto {
+  readonly property: string;
+  readonly enabled: boolean;
+  readonly providers: readonly AffiliateProviderDto[];
+  readonly imports: readonly AffiliateImportDto[] | null;
+  readonly maxFileMB: number;
+  readonly generatedAt: string;
+}
+export interface AffiliateWindowDto {
+  readonly start: string;
+  readonly end: string;
+  readonly basis: string;
+  readonly complete: boolean;
+}
+export interface AffiliateMoneyDto {
+  readonly currency: string;
+  readonly pendingReward: number | null;
+  readonly confirmedReward: number | null;
+  readonly paidReward: number | null;
+  readonly saleAmount: number | null;
+}
+export interface AffiliatePreviewResultDto {
+  readonly provider: string;
+  readonly adapter: string;
+  readonly fileName: string;
+  readonly fileSha256: string;
+  readonly parsed: {
+    readonly window: AffiliateWindowDto;
+    readonly format: string;
+    readonly columns: Readonly<Record<string, string>> | null;
+    readonly ignoredColumns: readonly string[] | null;
+    readonly warnings: readonly string[] | null;
+    readonly statusCounts: Readonly<Record<string, number>> | null;
+    readonly rawStatuses: Readonly<Record<string, number>> | null;
+    readonly currencies: readonly string[] | null;
+    readonly skippedRows: number;
+  };
+  readonly records: number;
+  readonly new: number;
+  readonly changed: number;
+  readonly unchanged: number;
+  readonly money: readonly AffiliateMoneyDto[] | null;
+  readonly sample:
+    | readonly {
+        readonly recordId: string;
+        readonly date: string;
+        readonly status: string;
+        readonly statusRaw: string;
+        readonly reward: number | null;
+        readonly currency: string;
+        readonly trackingId: string;
+        readonly completeDate: string;
+        readonly change: "new" | "changed" | "unchanged";
+      }[]
+    | null;
+  readonly sameFile: AffiliateImportDto | null;
+}
+export interface AffiliateImportResultDto {
+  readonly importId: string;
+  readonly records: number;
+  readonly window: AffiliateWindowDto;
+  readonly aggregation: unknown;
+  readonly aggregationError?: string;
+}
+
 /** Paging for the two lists (articles and search queries); shared by the report and the dashboard. */
 const shape = {
   limit: v.describe(
@@ -103,6 +209,18 @@ const shape = {
     "返す部分。sources と totals はいつも入る。省略時は全部。[] は取得状況と全体だけ。queries は URL×検索語の一覧、querySummary は検索意図別・記事別の集計と増減の大きい検索語（全件を読まずに検索意図を比べるとき）。入れなかった部分は空で返り、その分の読み取りはしない",
   ),
 };
+
+/** One report file, sent as base64 inside JSON; the platform validates format, size and content. */
+const affiliateFile = v.object({
+  provider: v.string({ min: 1, max: 40, pattern: /^[a-z0-9][a-z0-9-]{0,39}$/ }),
+  adapter: v.maybe(v.string({ min: 1, max: 40, pattern: /^[a-z0-9][a-z0-9-]{0,39}$/ })),
+  fileName: v.string({ min: 1, max: 200 }),
+  contentBase64: v.string({ min: 4, max: Math.ceil((AFFILIATE_MAX_FILE_BYTES * 4) / 3) + 8 }),
+  basis: v.maybe(v.literalUnion(AFFILIATE_BASES)),
+  start: v.maybe(plainDate),
+  end: v.maybe(plainDate),
+  complete: v.maybe(v.boolean()),
+});
 
 export const analyticsOperations = {
   "analytics.report": operation<AnalyticsReportResultDto>()({
@@ -178,6 +296,30 @@ export const analyticsOperations = {
     description:
       "保存済みの週次・月次レポートの一覧（期間と保存日時だけ）を新しい順に12件まで返します。中身は get_analytics_report に period と start を渡して読みます。",
     tool: { name: "list_analytics_reports", title: "保存済みの分析レポート" },
+    target,
+  }),
+  "analytics.affiliateStatus": operation<AffiliateStatusResultDto>()({
+    kind: "read",
+    surface: "admin-only",
+    input: v.object({}),
+    description:
+      "アフィリエイトの Provider ごとの接続状態・最終取得・取得済み期間・エラーと取り込み履歴を返します。認証情報は返しません。",
+    target,
+  }),
+  "analytics.affiliatePreview": operation<AffiliatePreviewResultDto>()({
+    kind: "read",
+    surface: "admin-only",
+    input: affiliateFile,
+    description:
+      "アフィリエイトのレポートファイルを検証し、取り込む前の件数・新規/変更・金額・見本を返します。保存はしません。",
+    target,
+  }),
+  "analytics.affiliateImport": operation<AffiliateImportResultDto>()({
+    kind: "write",
+    surface: "admin-only",
+    input: affiliateFile,
+    description:
+      "検証したアフィリエイトのレポートファイルを取り込み、その期間を再集計します。同じ記録は重複せず新しい版に置き換わります。",
     target,
   }),
   "analytics.recollect": operation<{
