@@ -70,8 +70,15 @@ export const inquiryOperations = {
   "inquiry.saveSignature": operation<InquirySignatureDto>()({
     kind: "write",
     ...adminOnly,
-    input: v.object({ signature: v.string({ max: 2000 }) }),
-    description: "返信の署名を保存します。空にすると基盤の既定の署名に戻ります。",
+    input: v.object({
+      signature: v.string({ max: 2000 }),
+      fromName: v.describe(
+        v.maybe(v.string({ max: 80 })),
+        "差出人の表示名（1行）。空にすると基盤の既定に戻る。省略時は変えない",
+      ),
+    }),
+    description:
+      "返信と対外メールの署名（と差出人の表示名）を保存します。署名を空にすると基盤の既定の署名に戻ります。",
     target: { type: "inquiry" },
   }),
   // The one part of the inbox an MCP server may touch: the reply templates

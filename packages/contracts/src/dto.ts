@@ -384,6 +384,8 @@ export interface InquirySignatureDto {
   readonly signature: string;
   /** No signature of its own: replies are signed with the deployment's. */
   readonly usesDefault: boolean;
+  /** The sender display name on replies and external mail; empty uses the deployment's. */
+  readonly fromName: string;
 }
 
 export type InquiryTicketStatus =

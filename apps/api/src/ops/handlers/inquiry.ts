@@ -204,6 +204,7 @@ const who = (scope: OpScope) => ({ id: scope.actor ?? "admin" });
 const toSignature = (project: OperatorProject): InquirySignatureDto => ({
   signature: project.signature,
   usesDefault: project.signature.trim() === "",
+  fromName: project.fromName ?? "",
 });
 
 /** The platform's `key` is its handle, not something the admin chooses or sees. */
@@ -300,8 +301,18 @@ export const inquiryHandlers: Handlers<Names> = {
    */
   "inquiry.signature": async (scope) => toSignature(take(scope, await client(scope).project())),
 
-  "inquiry.saveSignature": async (scope, { signature }) =>
-    toSignature(take(scope, await client(scope).setSignature(signature.trim(), who(scope)))),
+  "inquiry.saveSignature": async (scope, { signature, fromName }) =>
+    toSignature(
+      take(
+        scope,
+        fromName === undefined
+          ? await client(scope).setSignature(signature.trim(), who(scope))
+          : await client(scope).setSender(
+              { fromName: fromName.trim(), signature: signature.trim() },
+              who(scope),
+            ),
+      ),
+    ),
 
   /** This site's own templates, retired ones included so they can be brought back. */
   "inquiry.templates": async (scope) => ({
