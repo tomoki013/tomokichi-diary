@@ -173,7 +173,25 @@ function Workspace({ project }: { project: string }) {
           { value: "history", label: "送信履歴" },
         ]}
       />
-      {tab === "conversations" && <Conversations project={project} />}
+      {tab === "conversations" && (
+        <Conversations
+          project={project}
+          reply={(item) => {
+            if (!item.requester_email) return;
+            const subject = item.subject.trim();
+            setDraft({
+              id: crypto.randomUUID(),
+              revision: 0,
+              from: "",
+              to: [item.requester_email],
+              subject: /^(?:re|aw|sv|返信)\s*[:：]/i.test(subject) ? subject : `Re: ${subject}`,
+              bodyText: "",
+              threadId: item.id,
+            });
+            setTab("compose");
+          }}
+        />
+      )}
       {tab === "imports" && (
         <>
           <ImportForm
@@ -301,6 +319,7 @@ type Conversation = {
   subject: string;
   status: string;
   resolution: string | null;
+  category_id: string | null;
   mail_origin: string;
   unread: number;
 };
@@ -325,7 +344,13 @@ const statusOptions = [
 ];
 const statusLabels = Object.fromEntries(statusOptions);
 
-function Conversations({ project }: { project: string }) {
+function Conversations({
+  project,
+  reply,
+}: {
+  project: string;
+  reply: (item: Conversation) => void;
+}) {
   const [filters, setFilters] = useState("");
   const [offset, setOffset] = useState(0);
   const pageSize = 30;
@@ -421,7 +446,11 @@ function Conversations({ project }: { project: string }) {
                       {item.subject}
                     </Button>
                     <span>
-                      {item.ticket_number} · {originLabels[item.mail_origin] ?? item.mail_origin} ·{" "}
+                      {item.ticket_number} ·{" "}
+                      {item.category_id === "external-outbound"
+                        ? "運営発信"
+                        : (originLabels[item.mail_origin] ?? item.mail_origin)}{" "}
+                      ·{" "}
                       {item.resolution === "SPAM"
                         ? "スパム"
                         : item.resolution === "NO_ACTION_REQUIRED"
@@ -430,6 +459,9 @@ function Conversations({ project }: { project: string }) {
                       {item.unread ? " · 未読" : ""}
                       {item.requester_email ? ` · ${item.requester_email}` : ""}
                     </span>
+                    <Button disabled={!item.requester_email} onClick={() => reply(item)}>
+                      メールで返信
+                    </Button>
                   </li>
                 ))}
               </ul>
