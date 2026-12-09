@@ -44,6 +44,19 @@ export interface ActivityItemDto {
   readonly mcpToolName: string | null;
   readonly publicationId: string | null;
   readonly clientRedirectHost: string | null;
+  /**
+   * For a publish still recorded as "requested": what became of the site
+   * build that carried it. Builds coalesce, so this is the first build
+   * requested at or after the publish, not one with the same id.
+   */
+  readonly delivery?: ActivityDeliveryDto;
+}
+export interface ActivityDeliveryDto {
+  readonly state: "deployed" | "failed" | "pending";
+  /** When the build that carried it finished; null while pending. */
+  readonly at: string | null;
+  readonly buildUrl: string | null;
+  readonly error: string | null;
 }
 export interface ActivityPageDto {
   readonly items: readonly ActivityItemDto[];
@@ -127,6 +140,10 @@ export const siteOperations = {
       targetId: v.maybe(v.string({ max: 120 })),
       client: v.describe(v.maybe(v.string({ max: 120 })), "接続先の名前か ID。unknown で未確認"),
       action: v.describe(v.maybe(v.string({ max: 100 })), "操作名の先頭（例: article.）"),
+      changesOnly: v.describe(
+        v.maybe(v.boolean()),
+        "true で読み取り（一覧・取得・確認）を除き、変更した操作だけ返す",
+      ),
     }),
     description:
       "操作ログ（誰が・どの経路で・何をしたか）を新しい順に返します。期間・結果・対象・接続先で絞れます。",

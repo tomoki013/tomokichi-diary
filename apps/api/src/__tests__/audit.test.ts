@@ -155,6 +155,63 @@ describe("management audit trail", () => {
     ).toMatchObject({ result: "rejected", statusCode: 400 });
   });
 
+  it("hides reads on request and says how each publish's site build ended", async () => {
+    const context = await createTestContext();
+    const { sql: auditDb, d1 } = auditDatabase();
+    await auditDb.exec(readFileSync("migrations/0027_operator_audit_events.sql", "utf8"));
+    await auditDb.exec(`
+      ALTER TABLE publication_builds ADD COLUMN requested_at TEXT;
+      ALTER TABLE publication_builds ADD COLUMN finished_at TEXT;
+      ALTER TABLE publication_builds ADD COLUMN error TEXT;
+      INSERT INTO publication_builds (build_id,request_id,state,requested_at,finished_at,build_url,error)
+        VALUES ('b1','r1','failed','2026-11-07T01:00:01.000Z','2026-11-07T01:02:00.000Z','https://ci/1','boom'),
+               ('b2','r2','deployed','2026-11-07T02:00:01.000Z','2026-11-07T02:02:00.000Z','https://ci/2',NULL);
+    `);
+    const event = (id: string, action: string, at: string, result: "requested" | "succeeded") =>
+      insertAuditEvent(auditDb, {
+        id,
+        occurredAt: at,
+        requestId: `${id}-request`,
+        actorType: "admin-token",
+        actorSubject: "admin-token",
+        source: "admin",
+        clientTrust: "unknown",
+        action,
+        targetType: "article",
+        targetId: "the-article",
+        result,
+        statusCode: 200,
+        metadata: {},
+        ...(result === "requested" ? { publicationId: `${id}-publication` } : {}),
+      });
+    await event("read", "article.get", "2026-11-07T00:30:00.000Z", "succeeded");
+    // Failed first, then carried by the later deploy: it reached the site.
+    await event("early", "article.publish", "2026-11-07T01:00:00.000Z", "requested");
+    await event("late", "article.publish", "2026-11-07T03:00:00.000Z", "requested");
+    const app = createApp({ contextFactory: () => context, auditDb });
+    const testEnv = { ...env, DB: d1 } as unknown as Env;
+    const response = await app.request(
+      "/v1/admin/ops/activity.list",
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+        body: JSON.stringify({ targetId: "the-article", changesOnly: true }),
+      },
+      testEnv,
+    );
+    expect(response.status, await response.clone().text()).toBe(200);
+    const body = (await response.json()) as {
+      total: number;
+      items: { id: string; delivery?: { state: string; at: string | null } }[];
+    };
+    expect(body.total).toBe(2);
+    expect(body.items.map((item) => [item.id, item.delivery?.state])).toEqual([
+      ["late", "pending"],
+      ["early", "deployed"],
+    ]);
+    expect(body.items[1]?.delivery?.at).toBe("2026-11-07T02:02:00.000Z");
+  });
+
   it("includes the full UTC end date and rejects impossible filter dates", async () => {
     const context = await createTestContext();
     const { sql: auditDb, d1 } = auditDatabase();

@@ -167,6 +167,7 @@ code {
   max-width: 980px;
   margin: 0 auto;
   padding: 12px var(--gutter) 32px;
+  min-width: 0;
 }
 .nav {
   position: fixed;
@@ -203,8 +204,9 @@ code {
   }
   .nav {
     position: sticky;
-    top: 46px;
+    /* inset first: it would otherwise reset top and the menu scrolled away. */
     inset: auto;
+    top: 46px;
     display: flex;
     flex-direction: column;
     height: calc(100dvh - 46px);
@@ -690,29 +692,161 @@ th.num {
   color: var(--danger);
   font-size: 0.85rem;
 }
+/*
+ * The preview is set like the public article body (apps/web prose.css): the
+ * same column width, type size, line height and the space between blocks, so
+ * paragraphs, headings and photos break and breathe as readers will see them.
+ * Only the rhythm is copied; the site's furniture (ads, cards) is mocked.
+ */
 .preview {
-  padding: 12px;
-  border: 1px dashed var(--line-strong);
+  --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", Georgia, serif;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: 20px clamp(14px, 4vw, 32px) 32px;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface);
-  font-size: 16px;
-  line-height: 1.9;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1.02rem;
+  line-height: 1.98;
+  font-feature-settings: "palt" 1;
   overflow-wrap: anywhere;
 }
+.preview > * + * {
+  margin-top: 1.5rem;
+}
+.preview > :first-child {
+  margin-top: 0;
+}
+.preview :is(h1, h2, h3, h4) {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: 0.01em;
+  word-break: auto-phrase;
+}
+.preview h2 {
+  margin-top: 3rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(1.28rem, 1.1rem + 0.7vw, 1.6rem);
+}
+.preview h3 {
+  margin-top: 2.4rem;
+  font-size: clamp(1.08rem, 1rem + 0.35vw, 1.24rem);
+}
+.preview h3::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-inline-end: 0.55rem;
+  border-radius: 2px;
+  background: var(--brand);
+  vertical-align: 0.08em;
+}
+.preview h4 {
+  margin-top: 1.9rem;
+  font-family: var(--font);
+  font-size: 1rem;
+}
+.preview p {
+  margin: 0;
+}
+.preview > p:first-child {
+  font-size: 1.06rem;
+  line-height: 2;
+}
+.preview :is(ul, ol) {
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: 0;
+  padding-inline-start: 1.5rem;
+}
+.preview li::marker {
+  color: var(--brand);
+}
+.preview blockquote {
+  margin-inline: 0;
+  padding: 0.2rem 0 0.2rem 1.2rem;
+  border-inline-start: 3px solid var(--brand-soft);
+  color: var(--ink-soft);
+}
+.preview :is(picture, figure) {
+  margin-inline: 0;
+}
 .preview img {
+  display: block;
+  width: auto;
   max-width: 100%;
   height: auto;
+  max-height: min(26rem, 55svh);
+  margin-inline: auto;
+  border-radius: 12px;
+  background: #f3f0eb;
+}
+.preview figcaption {
+  margin-top: 0.55rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.preview code {
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+  background: #f3f0eb;
+  font-size: 0.9em;
+}
+.preview pre {
+  overflow-x: auto;
+  padding: 1rem 1.2rem;
+  border-radius: 12px;
+  background: #2f3639;
+  color: #faf8f4;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+.preview pre code {
+  padding: 0;
+  background: none;
+}
+.preview table {
+  font-size: 0.875rem;
+}
+.preview :is(th, td) {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+}
+.preview th {
+  background: #f3f0eb;
+}
+.preview hr {
+  margin-block: 2rem;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 .preview .ad-mock,
 .preview .link-card-mock {
   display: grid;
   gap: 2px;
-  margin: 12px 0;
-  padding: 10px;
+  margin-block: 2rem;
+  padding: 12px;
   border: 1px dashed var(--brand-soft);
   border-radius: var(--radius);
   color: var(--ink-faint);
   font-size: 0.8rem;
+  line-height: 1.6;
+}
+.preview .link-card-mock {
+  border-style: solid;
+  border-inline: 0;
+  border-radius: 0;
+  border-color: var(--line);
+}
+.preview .link-card-mock strong {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1rem;
 }
 
 /* --- Media ---------------------------------------------------------------- */
@@ -972,4 +1106,320 @@ th.num {
   max-height: 24rem;
   overflow-y: auto;
   font: inherit;
+}
+
+/* --- Public link, history, split ----------------------------------------- */
+.public-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.public-link__path {
+  overflow: hidden;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.public-link__open {
+  flex: none;
+  color: var(--brand);
+  font-weight: 700;
+}
+.public-link--off .public-link__open {
+  color: var(--ink-faint);
+  font-weight: 600;
+}
+.row__open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--brand);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history__item {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 8px 0 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.history__item:last-child {
+  border-bottom: 0;
+}
+.history__item::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.history__item--ok::before {
+  background: var(--ok);
+}
+.history__item--danger::before {
+  background: var(--danger);
+}
+.history__item--accent::before {
+  background: var(--brand-soft);
+}
+.history__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.history__line strong {
+  font-size: 0.9rem;
+}
+.history__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+}
+.split,
+.split__main,
+.split__side,
+.editor__main,
+.editor__side {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* --- New mail ------------------------------------------------------------- */
+.compose {
+  display: grid;
+  gap: 12px;
+}
+.compose__main,
+.compose__side {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.compose .mail-header select {
+  min-height: 36px;
+  border-color: transparent;
+  padding-inline: 4px;
+}
+.compose__body {
+  min-height: 40dvh;
+  line-height: 1.8;
+}
+.compose__signature {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--line);
+  color: var(--ink-faint);
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+.compose__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.compose__actions .muted {
+  margin-right: auto;
+}
+.mail-plain-text--paper {
+  margin: 0;
+  max-height: none;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  line-height: 1.8;
+}
+
+/*
+ * --- Desktop ---------------------------------------------------------------
+ * The phone layout stays the base. On a wide screen with a mouse the admin is
+ * a desk: a wider canvas, side columns beside the work instead of beneath it,
+ * smaller controls (no 40px tap targets for a pointer), and hover feedback.
+ */
+@media (min-width: 960px) {
+  :root {
+    --gutter: 28px;
+  }
+  .shell {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+  .topbar {
+    padding-inline: 20px;
+  }
+  .main {
+    max-width: 1360px;
+    width: 100%;
+    margin: 0;
+    padding: 20px var(--gutter) 48px;
+  }
+  .page {
+    gap: 16px;
+  }
+  .page__head {
+    gap: 2px;
+  }
+  h1 {
+    font-size: 1.4rem;
+  }
+  .editor {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    align-items: start;
+    gap: 20px;
+  }
+  .editor__side {
+    position: sticky;
+    top: 110px;
+    max-height: calc(100dvh - 124px);
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+  }
+  textarea.body-input {
+    min-height: calc(100dvh - 300px);
+  }
+  .editor__jump {
+    display: none;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    align-items: start;
+    gap: 20px;
+  }
+  .split__side {
+    position: sticky;
+    top: 62px;
+  }
+  .compose {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    align-items: start;
+    gap: 20px;
+  }
+  .compose__body {
+    min-height: 50dvh;
+  }
+  .compose__side {
+    position: sticky;
+    top: 62px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .stats {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  }
+  .write {
+    grid-template-columns: repeat(3, minmax(0, 220px));
+  }
+  .thumbs {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  }
+  .toast-region {
+    left: 216px;
+  }
+}
+
+/* A mouse, not a finger: controls sized for a pointer, and hover feedback. */
+@media (min-width: 960px) and (pointer: fine) {
+  body {
+    font-size: 14px;
+  }
+  .button {
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 0.86rem;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  textarea.body-input,
+  .compose__body {
+    font-size: 15px;
+  }
+  .tab {
+    min-height: 34px;
+  }
+  .chip {
+    min-height: 28px;
+    padding: 2px 10px;
+  }
+  .row {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+  .check {
+    min-height: 28px;
+  }
+  .check input {
+    width: 16px;
+    height: 16px;
+  }
+  .mail-header__row {
+    min-height: 34px;
+  }
+  .nav a:hover:not([aria-current="page"]) {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  a.row:hover,
+  button.row:hover,
+  .rows .row:has(> a.row__main):hover {
+    background: #fbf7f3;
+  }
+  .button--secondary:hover {
+    border-color: var(--ink-faint);
+    background: #fbf7f3;
+  }
+  .button--primary:hover {
+    background: var(--brand-hover);
+  }
+  .button--quiet:hover,
+  .row__open:hover {
+    background: var(--surface-warm);
+  }
+  .tab:hover:not(.is-on) {
+    color: var(--ink);
+  }
+  .chip:hover:not(.is-on) {
+    border-color: var(--ink-faint);
+  }
+  .public-link:hover .public-link__open {
+    text-decoration: underline;
+  }
+  .editor__jump a:hover {
+    border-color: var(--line-strong);
+  }
 }

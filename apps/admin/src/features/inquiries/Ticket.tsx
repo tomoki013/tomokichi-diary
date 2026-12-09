@@ -58,45 +58,52 @@ function TicketView({ ticket }: { ticket: InquiryTicketDetailDto }) {
           {ticket.number} · {ticket.requesterEmail} · {formatDateTime(ticket.createdAt)}
         </span>
       </div>
-      <ol className="timeline">
-        {ticket.timeline.map((item) =>
-          item.kind === "message" ? (
-            <li
-              key={item.id}
-              className={`message${item.direction === "outbound" ? " message--out" : item.direction === "note" ? " message--note" : ""}`}
+      <div className="split">
+        <div className="split__main">
+          <ol className="timeline">
+            {ticket.timeline.map((item) =>
+              item.kind === "message" ? (
+                <li
+                  key={item.id}
+                  className={`message${item.direction === "outbound" ? " message--out" : item.direction === "note" ? " message--note" : ""}`}
+                >
+                  <span className="message__meta">
+                    {item.direction === "note"
+                      ? "メモ"
+                      : item.direction === "outbound"
+                        ? "返信"
+                        : (item.sender ?? "受信")}{" "}
+                    · {formatDateTime(item.createdAt)}
+                  </span>
+                  {item.direction !== "note" && (
+                    <Recipients recipient={item.recipient} subject={item.subject} />
+                  )}
+                  {item.body}
+                </li>
+              ) : (
+                <li key={item.id} className="muted">
+                  {ticketEventLabels[item.type] ?? item.type} · {formatDateTime(item.createdAt)}
+                </li>
+              ),
+            )}
+          </ol>
+          {ticket.canReply && <Reply ticket={ticket} />}
+        </div>
+        <aside className="split__side">
+          <StatusPanel ticket={ticket} />
+          <NotePanel ticket={ticket} />
+          <p className="muted">
+            <a
+              href={`https://admin.tmkch.io/inquiry-sharing/tomokichi-diary#${encodeURIComponent(ticket.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <span className="message__meta">
-                {item.direction === "note"
-                  ? "メモ"
-                  : item.direction === "outbound"
-                    ? "返信"
-                    : (item.sender ?? "受信")}{" "}
-                · {formatDateTime(item.createdAt)}
-              </span>
-              {item.direction !== "note" && (
-                <Recipients recipient={item.recipient} subject={item.subject} />
-              )}
-              {item.body}
-            </li>
-          ) : (
-            <li key={item.id} className="muted">
-              {ticketEventLabels[item.type] ?? item.type} · {formatDateTime(item.createdAt)}
-            </li>
-          ),
-        )}
-      </ol>
-      <p>
-        <a
-          href={`https://admin.tmkch.io/inquiry-sharing/tomokichi-diary#${encodeURIComponent(ticket.id)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          AIへの共有を準備（別タブ）
-        </a>
-      </p>
-      {ticket.canReply && <Reply ticket={ticket} />}
-      <StatusPanel ticket={ticket} />
-      <NotePanel ticket={ticket} />
+              AI への共有を準備（別タブ）
+            </a>
+            ：共有する部分だけを選んで、MCP につないだ AI に見せられます。
+          </p>
+        </aside>
+      </div>
     </Page>
   );
 }

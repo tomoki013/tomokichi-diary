@@ -14,6 +14,7 @@ import {
 import { phaseOf, type Phase } from "../../lib/article-state";
 import { formatRelative } from "../../lib/labels";
 import { PhaseBadge } from "../../ui/PhaseBadge";
+import { publicUrl } from "../../lib/site";
 import {
   Button,
   Check,
@@ -247,6 +248,18 @@ export function ArticleList({
                     </a>
                     <span className="row__aside">
                       <PhaseBadge article={article} />
+                      {article.isLive && article.path && (
+                        <a
+                          className="row__open"
+                          href={publicUrl(article.path)}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={publicUrl(article.path)}
+                          aria-label={`${article.title || article.slug} を公開ページで開く`}
+                        >
+                          開く ↗
+                        </a>
+                      )}
                     </span>
                   </div>
                 </li>

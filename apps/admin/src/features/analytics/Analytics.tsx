@@ -476,28 +476,26 @@ function DataState({ data }: { data: AnalyticsViewDto }) {
         </table>
       </div>
       <div className="inline">
-        {(["all", "counts"] as const).map((scope) => (
-          <Button
-            key={scope}
-            busy={busy === scope}
-            onClick={() =>
-              void run(
-                scope,
-                () =>
-                  op("analytics.recollect", {
-                    start: data.range.start,
-                    end: data.range.end,
-                    scope,
-                  }),
-                {
-                  done: "再集計を起動しました。数分で反映されます",
-                },
-              )
-            }
-          >
-            {scope === "all" ? "この期間を再集計" : "期間人数だけ再集計"}
-          </Button>
-        ))}
+        {/* Tomokichi Analytics re-runs the whole range; a counts-only run no longer exists. */}
+        <Button
+          busy={busy === "all"}
+          onClick={() =>
+            void run(
+              "all",
+              () =>
+                op("analytics.recollect", {
+                  start: data.range.start,
+                  end: data.range.end,
+                  scope: "all",
+                }),
+              {
+                done: "再集計を起動しました。数分で反映されます",
+              },
+            )
+          }
+        >
+          この期間を再集計
+        </Button>
       </div>
       <Panel title="保存済みレポート" collapsible>
         <Loaded resource={reports}>

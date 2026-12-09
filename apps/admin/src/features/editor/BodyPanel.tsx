@@ -19,7 +19,7 @@ import { MediaPicker } from "../../ui/MediaPicker";
 import { Button, Panel } from "../../ui/parts";
 import { useToast } from "../../ui/toast";
 
-const SITE_ORIGIN = "https://tomokichidiary.com";
+import { SITE_ORIGIN } from "../../lib/site";
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
