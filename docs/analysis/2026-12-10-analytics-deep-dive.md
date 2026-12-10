@@ -1076,4 +1076,4 @@ B = 共通配置 + 下部アンカー、A = 共通配置のみ。割付は表示
 | （ビザ、数字の読み方など）                  | india-visa、arabic-number | `ビザ`、`visa`                         |
 
 - 今期の `unknown` は 1,463 種類・10,837 表示・132 クリック（§30）。**収益に最も近い検索（Trip.com、Omio）がちょうど unknown に入っている**。querySummary で「CHAGEE 以外の旅行の検索」の推移を見るとき、収益に近い部分が抜け落ちる。
-- 提案：`TRAVEL` に旅行サービスの名前（trip.com、omio、renfe、iryo、ouigo、klook、agoda）とラウンジ・予約・ビザ・カード・料金を足す。または `travel_service` のような意図を別に作る。分類の変更は過去の集計にも遡って効く（JSON-LD と同じく派生データ）かは未確認。本番のコードなので提案のみ。
+- 提案：`TRAVEL` に旅行サービスの名前（trip.com、omio、renfe、iryo、ouigo、klook、agoda）とラウンジ・予約・ビザ・カード・料金を足す。または `travel_service` のような意図を別に作る。分類は読み出しのたびに検索語から計算している（`packages/application/src/analytics/queries.ts:26`、`:94` で `queryIntent(entry.term)`）。保存されていないので、**ルールを変えると過去の期間にもそのまま効く**。本番のコードなので提案のみ。
