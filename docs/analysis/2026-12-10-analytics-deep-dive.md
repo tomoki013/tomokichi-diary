@@ -2026,6 +2026,7 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 - 本番のコードは直していない。直すなら `SOCIAL_SOURCES` と同じように、`AI_SOURCES = new Set(["openai", "chatgpt", "perplexity", ...])` を足して `source` の完全一致でも見る、が小さい変更。過去の分も集計し直せば揃う（row の key に `source` が残っているので）。
 
 - **ChatGPT から来る先はハブ記事**。`/posts/shanghai-chagee`（CHAGEE とは？）の 11/09〜12/06 の入口の内訳は、検索 133・直接 13・**campaign 7**・internal 6・referral 1。同じ期間のサイト全体の campaign は 13（11/09〜22 が 7、11/23〜12/06 が 6）なので、**ChatGPT の `utm_source=openai` の訪問の半分以上がこの 1 本に着地している**。ChatGPT が CHAGEE を説明するときの出典として、まとめの記事が引かれていると見える（ChatGPT の回答そのものは見えないので推測）。
+- 9/08〜12/06 の記事一覧（26〜95 位）で AI 系の入口があったのは、`giza-pyramid-white-casing`（ai_assistant 3・campaign 1）、`bankok-sandaijiin`（campaign 3）、`route-of-arrival-to-arl-at-suvarnabhumi`・`airport-access-suvarnabhumi`・`airport-access-kansai`（ai_assistant 各 1）。**CHAGEE のまとめ、雑学（ピラミッド）、バンコクの寺院**と、「〜とは」「なぜ」に答える記事に寄っている。数は小さいので傾向として見るだけにする。
 - ハブ記事は次記事回遊率 25.6%（§35）。AI から来た読者を個別の記事に送る入口としても働いている可能性がある。
 
 ### 83.2 「参照（referral）」は、日本の検索ポータル
