@@ -1985,4 +1985,27 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 - **Google Discover の行は 1 か月もない**。channel の organic_search に Discover が入る、という注記はあるが、このサイトでは 0 と見てよい（null なので「取れていない」可能性は残る）。
 - **画像検索**は表示が 8 月から 5.5 倍に増えたが、順位は 30 前後、CTR は 0.15% のままで、クリックは月 15 回。今の写真のままでは流入の手段にならない。
 - 11 月から **WEB_MULTIMODAL**（Google レンズなど、画像と文字を組み合わせた検索）が出てきた。表示 104・順位 2.1・クリック 3。店の看板やメニューを撮って調べる読者が、CHAGEE のメニューの記事にたどり着いている可能性がある（どの記事かはこの集計では分からない）。
-- 9 月の CTR 12.0% が 10 月以降 8% 台に下がったのは、表示が 9 月の 1.6 倍・1.9 倍に増えて、順位の低い表示が増えたため。**CTR だけを月ごとに比べて「悪くなった」と読まない**。
+- 9 月の CTR 12.0% が 10 月以降 8% 台に下がったのは、表示が 9 月の 1.6 倍・1.9 倍に増えたのと同時に起きている（順位の低い表示が増えた可能性が高いが、確かめていない）。**CTR だけを月ごとに比べて「悪くなった」と読まない**。
+
+## 83. 流入経路の分け方で、AI と検索が少なく数えられている（`acquisition.ts:121-140`）
+
+`classifyChannel` を読み、11/23〜12/06 の参照元の一覧と突き合わせた。
+
+### 83.1 ChatGPT の `utm_source=openai` が「キャンペーン」に入る
+
+- UTM がある訪問は、`within(source, AI)` で AI かどうかを見ている。`within` はドメインの一致（`host === domain` か `.domain` で終わる）なので、**`chatgpt.com` は AI になるが、`openai` は AI の一覧のどれにも一致せず `campaign` に落ちる**。
+- 参照元の一覧では `utm:openai/(none)` が 6（前の 14 日は 7）、channel の campaign も 6（前は 7）。**このサイトの「キャンペーン」は、ほぼすべて ChatGPT からの訪問**と見てよい（キャンペーンの UTM をこのサイトで付けた形跡は、コードと記事の中に見当たらない。`grep utm_` で出るのは `acquisition.ts` の型の注釈だけ）。
+- 月で見ると、11 月は ai_assistant 17・campaign 12。**AI からの訪問は 17 ではなく 29 前後**で、7 割ほど多い。9 月も 15 + 11 = 26。
+- 本番のコードは直していない。直すなら `SOCIAL_SOURCES` と同じように、`AI_SOURCES = new Set(["openai", "chatgpt", "perplexity", ...])` を足して `source` の完全一致でも見る、が小さい変更。過去の分も集計し直せば揃う（row の key に `source` が残っているので）。
+
+### 83.2 「参照（referral）」は、日本の検索ポータル
+
+- 11/23〜12/06 の referral は 17。参照元の一覧で、検索の一覧（`SEARCH`）に入っていない検索エンジンを足すと、`service.smt.docomo.ne.jp` 12・`websearch.rakuten.co.jp` 3・`search.portal.auone.jp` 2 で、**ちょうど 17**。前の 14 日も docomo 15・rakuten 2 で、referral 21 のほとんど。
+- docomo（dメニュー検索）・楽天ウェブ検索・au の検索は、どれも中身は Google か Yahoo の検索。**このサイトには、本当の意味での「よそのサイトからのリンク」はほぼない**。
+- 足すなら `SEARCH` に `service.smt.docomo.ne.jp`・`websearch.rakuten.co.jp`・`search.portal.auone.jp`。数は小さい（検索の 0.4%）ので、検索の合計の読み方は変わらないが、**「被リンクが月 40 ある」と読まないこと**が大事。
+- `chagee.tomokichidiary.com` からの訪問は `OWN` の後ろ一致で internal に入っている。サブドメインからの移動なので、これは正しい。
+
+### 83.3 読み方の直し
+
+- §79 の「GA4 の Google 経由 ÷ GSC のクリック ≒ 1」は、`www.google.com` 系の参照元だけで比べているので、この分類の問題の影響を受けない。
+- AI からの訪問は月 30 前後（訪問の 0.25% ほど）。少ないが、**エンゲージ率は 7 割**（11 月 12/17）で、検索とあまり変わらない。
