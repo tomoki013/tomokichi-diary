@@ -2187,5 +2187,6 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 - **8/29 に出した空港・チャンギの記事で、この MCP で見えた 5 本のうち 2 本だけ検索に出ていない**。`changi-airport-overnight`（§89）・`city-to-changi-airport`（1,154 表示・6.1 位）・`city-to-sultan-abdul-aziz-shah-airport`（399 表示・9.8 位）は出ているが、`changi-airport-lounge`（§89）と `seletar-airport-to-city` は 3 か月間なし。同じ日に公開した記事で片方だけ出ないので、**記事の設定よりも、Google がインデックスするかどうかの判断**（内容の薄さ・似た記事との重なり）を疑う方が自然（確かめていない）。
 - **`bathing-ganga` は形が違う**。GA4 では検索から 16 回始まっているのに、Search Console の行がない。**検索からは来ているのに、別の URL として数えられている**可能性がある（古い URL からのリダイレクト、canonical が別の記事を指している、URL の末尾の `/` の有無など）。この場合、検索の数字はこの記事ではなく別の行に乗っている。
 - export（11/04）では `seletar-airport-to-city`・`bathing-ganga` とも `noindex: false`、`path` は `/posts/<slug>` のままで、コードにリダイレクトの設定も見当たらない（`bathing-ganga` が出てくるのは `apps/web/src/lib/home-discovery.ts:130` のトップの表示候補だけ）。サイトの設定で検索から外している形跡はない。
+- 66〜95 位（PV 4〜10）も見たが、`bathing-ganga` のように「検索から来ているのに行がない」記事はほかになかった。行がないのは france2・france4・paris-restraunt・kyoto-view1・sunset1・developing-country-sunset など日記・感想の記事で、検索からの訪問もない。
 - 日記（china3・china4・malaysia-before-thailand）は検索の語がほとんどない種類なので、表示がないこと自体は不自然ではない。
 - 確かめること（本番は触らない）：Search Console の URL 検査で、`/posts/changi-airport-lounge`・`/posts/seletar-airport-to-city`・`/posts/bathing-ganga` の 3 本。`bathing-ganga` は「Google が選んだ正規 URL」の欄を見る。
