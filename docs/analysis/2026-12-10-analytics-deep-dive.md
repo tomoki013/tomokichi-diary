@@ -48,6 +48,7 @@
 | 高   | omio-reservation                         | タイトルに Iryo / Ouigo / AVE の比較を入れる。春の需要期の前に                                                                                                                         | §19、§31        |
 | 高   | trip_com-lounge-benefits                 | 予約方法の節に Trip.com の収益枠を置く                                                                                                                                                 | §45             |
 | 高   | chagee-ordering-china-malaysia-singapore | タイトル・要約に「モバイルオーダー」「アプリ」                                                                                                                                         | §23             |
+| 高   | Search Console の URL 検査               | `/posts/changi-airport-lounge` がインデックス済みか確かめる（3 か月表示 0）                                                                                                            | §89             |
 | 中   | howtoget-mirador-del-valle               | omio-reservation へのリンク（今は 0。ただし検索にマドリードからの移動の需要は出ていない）、「バジェ」表記の追加                                                                        | §67.3、§67.4    |
 | 中   | 日記 → ガイドサイト                      | 「chagee 日本」の読者をガイドの日本上陸のページへ送るリンク                                                                                                                            | §17、§34        |
 | 中   | チャンギ空港の記事群                     | 液体の記事の末尾（96%）にある空港泊・ラウンジへのリンクを本文の前半へ動かす                                                                                                            | §25.1、§33、§67 |
@@ -56,7 +57,6 @@
 | 中   | shanghai-chagee-stores                   | 「次の話」のカードの行き先（本文の最後のリンク）が Alipay の記事になっていないか実際のページで確認。最初の内部リンク（本文の 79%）を前へ。記事のあとを短くしてから回遊が 7〜8% → 2〜5% | §78             |
 | 中   | thai-traditional-massage                 | 料金と確認日を更新して鮮度を見せる                                                                                                                                                     | §40             |
 | 中   | robots の meta                           | `max-image-preview:large` を追加（Discover・画像検索）                                                                                                                                 | §16.1、§41      |
-| 高   | Search Console の URL 検査               | `/posts/changi-airport-lounge` がインデックス済みか確かめる（3 か月表示 0）                                                                                                            | §89             |
 | 中   | GA4 の管理画面・管理者の端末             | 内部トラフィックのフィルタが「有効」か確認。スマホなど他のブラウザでも `?internal=1` を開く（iPhone の Safari は 7 日開かないと消える）                                                | §74.1、§74.2    |
 | 中   | shanghai-chagee-stores の空港の節        | ターミナル・出国前後・搭乗棟を冒頭に 1〜2 文で書く（「どこ」「ターミナル」の検索が 2 週で 336 表示・7 クリック）                                                                       | §84.1           |
 | 中   | GA4 の探索（直接の訪問）                 | Direct に絞って端末・ブラウザ・国・解像度を見て、ボットかどうか確かめる                                                                                                                | §81             |
