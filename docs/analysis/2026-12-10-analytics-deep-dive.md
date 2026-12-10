@@ -1440,7 +1440,7 @@ anchor-v1 の 11/25〜12/08 で、**shareActionRate は A・B とも 0（計測�
 - 今の `apps/web/src/` には `.article-actions` の要素がない（CSS とテンプレートを検索して確認。`git show 1a997ac` で `<div class="article-actions">` が削除されたことも確認）。**そのためセレクタが一致せず、11/15 以降 `share_action` は一度も送られない作りになっている。**
 - いいねは `[data-like-button]` で数えていて、場所に依存しないので今も動いている（B で1件の記録がある）。
 
-- ほかのセレクタも確かめた。次記事の `.post-navigation`・`.article-onward`・`.internal-link-card`・`.next-read`・`.post-navigation--series` はどれも今のテンプレート（`ArticlePage.astro`・`NextRead.astro`・`ArticleBody.astro`）にある。nav_series が 0 なのは、シリーズの前後リンクがシリーズの記事（読まれる数が少ない旅行記）にしか出ないためと考えられ、計測の欠けではない。
+- ほかのセレクタも確かめた。次記事の `.post-navigation`・`.article-onward`・`.internal-link-card`・`.next-read`・`.post-navigation--series` はどれも今のテンプレート（`ArticlePage.astro`・`NextRead.astro`・`ArticleBody.astro`）にある。収益の計測（`articleTracking.ts`）の `[data-article-slug]`・`.article-content`・`[data-affiliate-placement]` もテンプレートにある。nav_series が 0 なのは、シリーズの前後リンクがシリーズの記事（読まれる数が少ない旅行記）にしか出ないためと考えられ、計測の欠けではない。
 
 ### 影響と提案（本番には入れていない）
 
