@@ -1510,3 +1510,15 @@ anchor-v1 の期間（11/25〜12/08、§59）の次記事クリック 276 件の
 - **chagee-menu-explained は 4,247 PV あるのに最初のリンクが 89%**。スマホの末尾到達率は 23%（§66）なので、本文のリンクを見る前に約 8 割が離れている。おすすめ記事や店舗記事へのリンクを、茶葉の一覧の直後（本文の前半）に1つ置くと、回遊の入口が増える（提案）。
 - **changi-airport-liquids は空港泊・ラウンジ・市内からのバスへのリンクがすでにある**が、まとめの後（96%）にある。§25.1・§33 の「液体の記事から空港泊・ラウンジへの導線」は、**新しく足すのではなく、前（保安検査の説明の直後など）へ動かす**提案に読み替える（要点の表も直した）。
 - **thai-traditional-massage・airport-access-athens・omio-reservation・trip_com-lounge-benefits は本文中の内部リンクが 0**（記事下の関連記事・次の記事の枠はある）。omio と trip_com は収益記事なので、同じ行き先の実用記事（スペインの移動、空港の記事）から入ってくるリンク（今は 1〜3）を増やすほうが効く。
+
+### 67.3 収益記事に入ってくるリンク
+
+| 収益記事                                                       | 本文からリンクしている記事（11/04 時点）                             |
+| -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| omio-reservation（Omio）                                       | europe-itinerary だけ                                                |
+| trip_com-lounge-benefits（Trip.com）                           | changi-airport-lounge、china1、greece3                               |
+| changi-airport-lounge（Trip.com 枠、§26.4 でクリック率が高い） | changi-airport-liquids、changi-airport-overnight（どちらも末尾近く） |
+
+- **howtoget-mirador-del-valle（トレド、186 PV、PC 28%）から omio-reservation へのリンクがない。** トレドの記事の読者はマドリードから日帰りで来る人が多く、マドリード〜トレドの鉄道（Renfe）は Omio で予約できる。トレドの記事は「旧市街から展望台」の移動を扱っていて、マドリードからの移動には触れていない（本文の検索で「マドリード」「Renfe」なし）。**「マドリードからトレドへの行き方」の一文と omio-reservation へのリンク**を足すと、PC で計画中の読者（§66）を収益記事へつなげられる（提案）。
+- スペインの旅行記（spain1〜7）は omio にリンクしていない。spain6 → mirador の1本だけが実用記事への道。
+- Trip.com のラウンジは、PV の多い changi-airport-liquids（628 PV）から changi-airport-lounge へのリンクが末尾にあるだけ。§67.2 のとおり前へ動かすのが、Trip.com の収益への一番近い道。
