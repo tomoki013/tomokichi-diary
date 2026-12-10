@@ -48,7 +48,7 @@
 | 高   | omio-reservation                         | タイトルに Iryo / Ouigo / AVE の比較を入れる。春の需要期の前に                                                                                                                         | §19、§31        |
 | 高   | trip_com-lounge-benefits                 | 予約方法の節に Trip.com の収益枠を置く                                                                                                                                                 | §45             |
 | 高   | chagee-ordering-china-malaysia-singapore | タイトル・要約に「モバイルオーダー」「アプリ」                                                                                                                                         | §23             |
-| 高   | Search Console の URL 検査               | `/posts/changi-airport-lounge` がインデックス済みか確かめる（3 か月表示 0）                                                                                                            | §89             |
+| 高   | Search Console の URL 検査               | `/posts/changi-airport-lounge`・`seletar-airport-to-city`（3 か月表示 0）と `bathing-ganga`（検索から来ているのに行がない）を確かめる                                                  | §89             |
 | 中   | howtoget-mirador-del-valle               | omio-reservation へのリンク（今は 0。ただし検索にマドリードからの移動の需要は出ていない）、「バジェ」表記の追加                                                                        | §67.3、§67.4    |
 | 中   | 日記 → ガイドサイト                      | 「chagee 日本」の読者をガイドの日本上陸のページへ送るリンク                                                                                                                            | §17、§34        |
 | 中   | チャンギ空港の記事群                     | 液体の記事の末尾（96%）にある空港泊・ラウンジへのリンクを本文の前半へ動かす                                                                                                            | §25.1、§33、§67 |
@@ -2184,7 +2184,7 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 | `china3`・`china4`         | 2025/12   |     12・13 | なし       |                          0 |
 | `malaysia-before-thailand` | 2026/3/24 |         10 | なし       |                          0 |
 
-- **8/29 に出したシンガポール・KL の空港アクセスの 4 本のうち、2 本だけ検索に出ていない**。`city-to-changi-airport`（1,154 表示・6.1 位）と `city-to-sultan-abdul-aziz-shah-airport`（399 表示・9.8 位）は出ているが、`changi-airport-lounge`（§89）と `seletar-airport-to-city` は 3 か月間なし。同じ日に公開した記事で片方だけ出ないので、**記事の設定よりも、Google がインデックスするかどうかの判断**（内容の薄さ・似た記事との重なり）を疑う方が自然（確かめていない）。
+- **8/29 に出した空港・チャンギの記事で、この MCP で見えた 5 本のうち 2 本だけ検索に出ていない**。`changi-airport-overnight`（§89）・`city-to-changi-airport`（1,154 表示・6.1 位）・`city-to-sultan-abdul-aziz-shah-airport`（399 表示・9.8 位）は出ているが、`changi-airport-lounge`（§89）と `seletar-airport-to-city` は 3 か月間なし。同じ日に公開した記事で片方だけ出ないので、**記事の設定よりも、Google がインデックスするかどうかの判断**（内容の薄さ・似た記事との重なり）を疑う方が自然（確かめていない）。
 - **`bathing-ganga` は形が違う**。GA4 では検索から 16 回始まっているのに、Search Console の行がない。**検索からは来ているのに、別の URL として数えられている**可能性がある（古い URL からのリダイレクト、canonical が別の記事を指している、URL の末尾の `/` の有無など）。この場合、検索の数字はこの記事ではなく別の行に乗っている。
 - 日記（china3・china4・malaysia-before-thailand）は検索の語がほとんどない種類なので、表示がないこと自体は不自然ではない。
 - 確かめること（本番は触らない）：Search Console の URL 検査で、`/posts/changi-airport-lounge`・`/posts/seletar-airport-to-city`・`/posts/bathing-ganga` の 3 本。`bathing-ganga` は「Google が選んだ正規 URL」の欄を見る。
