@@ -1435,11 +1435,11 @@ anchor-v1 の 11/25〜12/08 で、**shareActionRate は A・B とも 0（計測�
 
 - 読者計測は共有を `target?.closest(".article-actions .share-button")` で数えている（`apps/web/src/lib/readerMeasurement.ts:185`）。
 - 11/15 の `1a997ac`（「fewer ways to like, share at the top」）で、記事下の「いいね・リンクのコピー・共有」の列（`.article-actions`）がなくなり、共有ボタンは記事冒頭の `.article-overview__actions` の中に移った（`apps/web/src/views/ArticlePage.astro:291-294`）。
-- 今の `apps/web/src/` には `.article-actions` の要素がない（CSS とテンプレートを検索して確認）。**そのためセレクタが一致せず、11/15 以降 `share_action` は一度も送られない作りになっている。**
+- 今の `apps/web/src/` には `.article-actions` の要素がない（CSS とテンプレートを検索して確認。`git show 1a997ac` で `<div class="article-actions">` が削除されたことも確認）。**そのためセレクタが一致せず、11/15 以降 `share_action` は一度も送られない作りになっている。**
 - いいねは `[data-like-button]` で数えていて、場所に依存しないので今も動いている（B で1件の記録がある）。
 
 ### 影響と提案（本番には入れていない）
 
-- **11/15 以降の shareActionRate の 0 は「誰も共有していない」ではなく「計測していない」。** 週次・月次レポートや実験の比較で共有率を使わない。§36 の年表に「11/15 `1a997ac`：共有の計測が止まる」を加えるべき。
+- **11/15 以降の shareActionRate の 0 は「誰も共有していない」ではなく「計測していない」。** 週次・月次レポートや実験の比較で共有率を使わない。§36 の年表にも 11/15 の行として加えた。
 - 直すならセレクタを `.share-button`（または `[data-share-button]`）だけにする1行の変更。ただし共有ボタンは冒頭（ファーストビュー）に移ったので、**直したあとの共有率は 11/14 以前（記事下）と比べられない**。新しい基準として扱う。
 - MCP 側でも、`shareActionRate` が長期間ちょうど 0 のときに「計測の欠け」の可能性を dataQuality に出せると、同じ見落としを防げる（改善候補）。
