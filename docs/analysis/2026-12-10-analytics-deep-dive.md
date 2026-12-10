@@ -2174,3 +2174,17 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
   1. Search Console の「URL 検査」で `/posts/changi-airport-lounge` がインデックス済みか、「クロール済み - インデックス未登録」などになっていないか。
   2. サイトマップに入っているか、canonical が自分自身を指しているか（本番の HTML を見る）。
   3. 「インデックス未登録」なら、`changi-airport-overnight` と内容が重なって片方だけ選ばれている可能性（どちらも深夜のチャンギの話）。その場合は、ラウンジの記事を「料金・場所・シャワー」の事実に寄せて違いを出す。
+
+### 89.1 ほかにも検索の行がない記事（9/08〜12/06、記事一覧の 26〜65 位）
+
+| 記事                       | 公開      | 90 日の PV | 検索の表示 | GA4 で検索から始まった訪問 |
+| -------------------------- | --------- | ---------: | ---------- | -------------------------: |
+| `seletar-airport-to-city`  | 8/29      |         11 | **なし**   |                          1 |
+| `bathing-ganga`            | 2024/9/29 |         18 | **なし**   |                     **16** |
+| `china3`・`china4`         | 2025/12   |     12・13 | なし       |                          0 |
+| `malaysia-before-thailand` | 2026/3/24 |         10 | なし       |                          0 |
+
+- **8/29 に出したシンガポール・KL の空港アクセスの 4 本のうち、2 本だけ検索に出ていない**。`city-to-changi-airport`（1,154 表示・6.1 位）と `city-to-sultan-abdul-aziz-shah-airport`（399 表示・9.8 位）は出ているが、`changi-airport-lounge`（§89）と `seletar-airport-to-city` は 3 か月間なし。同じ日に公開した記事で片方だけ出ないので、**記事の設定よりも、Google がインデックスするかどうかの判断**（内容の薄さ・似た記事との重なり）を疑う方が自然（確かめていない）。
+- **`bathing-ganga` は形が違う**。GA4 では検索から 16 回始まっているのに、Search Console の行がない。**検索からは来ているのに、別の URL として数えられている**可能性がある（古い URL からのリダイレクト、canonical が別の記事を指している、URL の末尾の `/` の有無など）。この場合、検索の数字はこの記事ではなく別の行に乗っている。
+- 日記（china3・china4・malaysia-before-thailand）は検索の語がほとんどない種類なので、表示がないこと自体は不自然ではない。
+- 確かめること（本番は触らない）：Search Console の URL 検査で、`/posts/changi-airport-lounge`・`/posts/seletar-airport-to-city`・`/posts/bathing-ganga` の 3 本。`bathing-ganga` は「Google が選んだ正規 URL」の欄を見る。
