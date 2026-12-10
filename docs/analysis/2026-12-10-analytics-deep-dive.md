@@ -34,9 +34,9 @@
 | 高   | 読者計測                                 | 共有のセレクタを `.share-button` だけにする（1行）。直したあとは新しい基準として扱う                            | §65             |
 | 高   | GA4 の管理画面                           | `diary_measurement` がキーイベントになっていないか確認                                                          | §28             |
 | 高   | omio-reservation                         | タイトルに Iryo / Ouigo / AVE の比較を入れる。春の需要期の前に                                                  | §19、§31        |
-| 中   | howtoget-mirador-del-valle               | omio-reservation へのリンク（今は 0。ただし検索にマドリードからの移動の需要は出ていない）、「バジェ」表記の追加 | §67.3、§67.4    |
 | 高   | trip_com-lounge-benefits                 | 予約方法の節に Trip.com の収益枠を置く                                                                          | §45             |
 | 高   | chagee-ordering-china-malaysia-singapore | タイトル・要約に「モバイルオーダー」「アプリ」                                                                  | §23             |
+| 中   | howtoget-mirador-del-valle               | omio-reservation へのリンク（今は 0。ただし検索にマドリードからの移動の需要は出ていない）、「バジェ」表記の追加 | §67.3、§67.4    |
 | 中   | 日記 → ガイドサイト                      | 「chagee 日本」の読者をガイドの日本上陸のページへ送るリンク                                                     | §17、§34        |
 | 中   | チャンギ空港の記事群                     | 液体の記事の末尾（96%）にある空港泊・ラウンジへのリンクを本文の前半へ動かす                                     | §25.1、§33、§67 |
 | 中   | 運用                                     | 記事の更新・実験の開始と終了を連休の山に重ねない。年末年始の前に menu・stores・changi-liquids の情報を確認      | §56.1、§58      |
