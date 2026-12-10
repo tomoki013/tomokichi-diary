@@ -2194,3 +2194,4 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 - 66〜95 位（PV 4〜10）も見たが、`bathing-ganga` のように「検索から来ているのに行がない」記事はほかになかった。行がないのは france2・france4・paris-restraunt・kyoto-view1・sunset1・developing-country-sunset など日記・感想の記事で、検索からの訪問もない。
 - 日記（china3・china4・malaysia-before-thailand）は検索の語がほとんどない種類なので、表示がないこと自体は不自然ではない。
 - 確かめること（本番は触らない）：Search Console の URL 検査で、`/posts/changi-airport-lounge`・`/posts/seletar-airport-to-city`・`/posts/bathing-ganga` の 3 本。`bathing-ganga` は「Google が選んだ正規 URL」の欄を見る。
+- `paris-navigo-easy`（11/09〜12/06）も同じ形で、行になったクリックは 5 / 21（**24%**）。この記事は表示が 2,853 → 1,268（-56%）、PV 53 → 28 と半分になったが、順位は 9.6 → 9.7 で変わらない。§63 のギリシャの記事と同じく、**冬の需要の減り**と見るのが自然（パリの季節の形は 1 年分のデータがないので確かめていない）。
