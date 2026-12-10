@@ -1077,3 +1077,21 @@ B = 共通配置 + 下部アンカー、A = 共通配置のみ。割付は表示
 
 - 今期の `unknown` は 1,463 種類・10,837 表示・132 クリック（§30）。**収益に最も近い検索（Trip.com、Omio）がちょうど unknown に入っている**。querySummary で「CHAGEE 以外の旅行の検索」の推移を見るとき、収益に近い部分が抜け落ちる。
 - 提案：`TRAVEL` に旅行サービスの名前（trip.com、omio、renfe、iryo、ouigo、klook、agoda）とラウンジ・予約・ビザ・カード・料金を足す。または `travel_service` のような意図を別に作る。分類は読み出しのたびに検索語から計算している（`packages/application/src/analytics/queries.ts:26`、`:94` で `queryIntent(entry.term)`）。保存されていないので、**ルールを変えると過去の期間にもそのまま効く**。本番のコードなので提案のみ。
+
+## 51. `india-visa`：申請フォームの英語の質問そのものが検索されている
+
+11/01〜12/08：表示 1,000、順位 10.4 → **13.3**（下降）、クリック 9、PV 17。11 月の可視時間は **133 秒/PV**（サイトで最長クラス）。
+
+- 検索語の大半は、**インドの e-Visa の申請フォームの質問文そのもの**。
+  - 「have you lived for at least two years in the country where you are applying visa 意味」
+  - 「did you acquire nationality by birth or by naturalization 意味」
+  - 「applicant's marital status」「below matriculation」「educational qualification インド ビザ」「expected date journey」「any other valid passport/identity certificate(ic) held」「na being minor」
+- 読者は**フォームを入力している途中で、分からない項目を 1 つずつ検索している**。記事を開いたまま入力しているので、可視時間が長い。
+- 検索語は 60 種類に分かれ、どれも 1〜11 表示と小さい。質問文 1 つずつがロングテールになっている。
+- 機会：記事に**フォームの項目ごとの対訳と答え方の一覧**（質問の英文 → 意味 → 日本人旅行者の典型的な答え）を置くと、検索語と記事の見出しが一致する。フォームの英文は変わりにくいので、長く効く。順位が下がっている今、手を入れる価値がある（提案のみ）。
+
+### 51.1 `arabic-number`：「一覧」を探す検索
+
+- 表示 758、順位 11.6 → 10.5、クリック 10 → 22、PV 28。末尾到達 52%（11月）。
+- 「エジプト 数字 一覧」「アラビア数字 一覧」「アラビア語 数字 一覧」など「**一覧**」を含む語が多い。数字の対応表（٠١٢٣… と 0〜9、読み方）が記事の冒頭に表として見えていれば、強調スニペット・画像の候補になる。
+- エジプトの旅行の記事群（アブシンベル、ギザ、アスワン）からの導線になる、旅の準備型の記事。
