@@ -2020,6 +2020,9 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 - 月で見ると、11 月は ai_assistant 17・campaign 12。**AI からの訪問は 17 ではなく 29 前後**で、7 割ほど多い。9 月も 15 + 11 = 26。
 - 本番のコードは直していない。直すなら `SOCIAL_SOURCES` と同じように、`AI_SOURCES = new Set(["openai", "chatgpt", "perplexity", ...])` を足して `source` の完全一致でも見る、が小さい変更。過去の分も集計し直せば揃う（row の key に `source` が残っているので）。
 
+- **ChatGPT から来る先はハブ記事**。`/posts/shanghai-chagee`（CHAGEE とは？）の 11/09〜12/06 の入口の内訳は、検索 133・直接 13・**campaign 7**・internal 6・referral 1。同じ期間のサイト全体の campaign は 11〜12 前後なので、**ChatGPT の `utm_source=openai` の訪問の半分以上がこの 1 本に着地している**。ChatGPT が CHAGEE を説明するときの出典として、まとめの記事が引かれていると見える（ChatGPT の回答そのものは見えないので推測）。
+- ハブ記事は次記事回遊率 25.6%（§35）。AI から来た読者を個別の記事に送る入口としても働いている可能性がある。
+
 ### 83.2 「参照（referral）」は、日本の検索ポータル
 
 - 11/23〜12/06 の referral は 17。参照元の一覧で、検索の一覧（`SEARCH`）に入っていない検索エンジンを足すと、`service.smt.docomo.ne.jp` 12・`websearch.rakuten.co.jp` 3・`search.portal.auone.jp` 2 で、**ちょうど 17**。前の 14 日も docomo 15・rakuten 2 で、referral 21 のほとんど。
