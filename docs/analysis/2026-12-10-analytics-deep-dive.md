@@ -2170,7 +2170,7 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 | 12/01〜08         |   4 |            — | なし                 |
 
 - 11/09〜12/06 の記事の行は `searchImpressions: 0`、querySummary の行も 0。**Search Console に 1 回も出ていない**（gsc_url は毎日取れているので、取れていないのではなく 0）。
-- 読まれているのは、`changi-airport-liquids`（`:152`）と `changi-airport-overnight`（`:71`）からの内部リンク経由だけ。訪問の始まりは 3 か月で 7 回。
+- 読まれているのは、ほぼ `changi-airport-liquids`（`:152`）と `changi-airport-overnight`（`:71`）からの内部リンク経由。9/08〜12/06 の訪問の始まり 7 回の内訳は internal 4・検索 2・直接 1。検索の 2 回は、Search Console に出ない Yahoo! などからの可能性がある（参照元は記事単位では確かめていない）。
 - export（11/04）の frontmatter は `status: "published"`・`noindex: false`。記事そのものは検索から外す設定にはなっていない。
 - 同じ時期（8/29）に公開した `changi-airport-overnight` は、11/09〜12/06 で検索 54 クリック・順位 9.3 と検索に出ている（記事別の週次の trend、10/12〜12/06）。**同じテーマ・同じ日の記事で片方だけ 0 なのは、インデックスされていない可能性が高い**（確かめていない）。
 - この記事は**Trip.com のクリック率がサイトでいちばん高い**（11/09〜12/08 で 16 PV から 3 クリック、§26.4）。検索に出るようになれば、PV が小さくても収益への効き方が大きい記事。
