@@ -2003,3 +2003,4 @@ anchor-v1 の 11/25〜12/08（A・B 合計、`adMeasurementScope: article_slots`
 
 - §79 の「GA4 の Google 経由 ÷ GSC のクリック ≒ 1」は、`www.google.com` 系の参照元だけで比べているので、この分類の問題の影響を受けない。
 - AI からの訪問は月 30 前後（訪問の 0.25% ほど）。少ないが、**エンゲージ率は 7 割**（11 月 12/17）で、検索とあまり変わらない。
+- **§62 への補足**：§62 の表は docomo・楽天を検索エンジンとして並べたが、**MCP の channel では referral に入っている**（organic_search の 30,592 には含まれない）。§62 の「AI 約 70（chatgpt.com 33・openai 29・gemini 9）」は参照元を足した数で正しい。一方、channel の ai_assistant はこのうち openai の 29 を含まないので、**channel の数だけを見ると AI は約 4 割少なく見える**。
