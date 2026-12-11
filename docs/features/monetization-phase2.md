@@ -8,7 +8,7 @@
 
 広告枠が読者の表示範囲に近づくと、ブラウザは枠の幅、表示状態、本文中の高さ・隣接要素を確認してAdSenseへ要求します。配信の有無は描画後の枠で確認します。アンカーは本文中・末尾の枠数に含めず、サイト全体の実験フラグで管理します。
 
-実験 `anchor-v1` は各ページ表示を A・B に等確率で割り当てます。共通の配置に加え、B のみ通常サイズの下部アンカーを有効にします。アンカーの配信可否にかかわらず割付群のまま集計します。読者への影響は本文末到達率、可視滞在時間、次記事への遷移を全体・端末別に比較します。[管理手順](../ADMIN.md#収益化)・[指標](../analytics/METRICS.md)
+実験 `anchor-v1` は各ページ表示を A・B に等確率で割り当てます。共通の配置に加え、B のみ通常サイズの下部アンカーを有効にします。アンカーの配信可否にかかわらず割付群のまま集計します。読者への影響は本文末到達率、可視滞在時間、次記事への遷移を全体・端末別に比較します。[管理手順](../ADMIN.md#収益化)・[計測](../analytics.md)
 
 以下は過去の配置テストの実装・運用記録です。
 
@@ -160,7 +160,7 @@ reader-v1を維持し、新配置は `article-placement-v2` に分離します�
 - `pnpm run ci`: 全体通過。URL 194/194、SEO 189/189、内部リンク5,841、画像13,914、Lighthouse6ページ×3回、性能スコア99。既存のlegacy parityは旧checkout不在でskipです。Lighthouseの詳細は `.artifacts/monetization/full-ci-summary.json` と `.artifacts/ci/lighthouse`。
 - 最終追加分を含む `pnpm test`: 50ファイル、397成功、既存の期待失敗1件（WebMCPの未修正契約）。typecheck、lint、境界チェックと生成物チェックも通過。lintには既存AnalyticsExperienceの警告1件が残ります。
 - `pnpm --filter @tomokichi/web typecheck`: Astro 82ファイル、error 0、warning 0（既存hint 17）。
-- `pnpm exec tsx scripts/analytics/check-sql.ts`: Google BigQueryのsynthetic relationだけで既存集計と新layout／variant、allowlist外実験の拒否を確認。実訪問データを書き換えず、native exportを追加取得しません。
+- （2026-12-11 削除。集計 SQL は Tomokichi Analytics へ移った）`pnpm exec tsx scripts/analytics/check-sql.ts`: Google BigQueryのsynthetic relationだけで既存集計と新layout／variant、allowlist外実験の拒否を確認。実訪問データを書き換えず、native exportを追加取得しません。
 - （2026-11-10 削除）`node scripts/monetization/browser-check.mjs`: 旧管理画面向けのブラウザ確認で、19シナリオ成功していた。管理画面で案件作成→キーボードによる本文位置選択→配置追加→案件割当→保存／再読込→実験の開始／停止。公開側は幅1,440／390／320px×A/B×filled／同意待ち相当／AdBlock相当の18条件です。
 - 公開側の非選択枠はloader実行前にDOMから除去し、Googleの `push({})` による枠探索にも残しません。各表示で割当・広告対象は各1回、loader／pushは各最大1回。320pxはrequest 0。affiliate予定キーの文字、カード、リンク、空白枠は出ません。横はみ出しはありません。
 - モック条件のCLS最大約0.0000771。実画像・実広告・本番CMPのフィールド結果を保証する値ではありません。INPは実訪問の操作サンプルが必要です。LCP/INP/CLSは既存web-vitalsとLighthouseを使い続け、本番反映後に端末別の標本を確認してください。

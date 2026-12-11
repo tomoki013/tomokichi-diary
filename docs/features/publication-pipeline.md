@@ -63,13 +63,13 @@ Actions成果物は14日保持する。長期比較に使う実行はダウン�
 
 ## 比較結果と判定範囲
 
-過去の本番実行は[基準値JSON](publication-performance-baseline.json)に保存した。2026-10-21の実公開はworkflow起動から完了記録まで369秒、2026-10-20は750秒。いずれも2,222派生画像のうち1,760個だけキャッシュに存在し、同じ462個を再生成した。生成時間は約285秒/500秒で、R2アップロードは両方0件。ログのprimary-key hitで追加画像が保存されず、次回も同じ旧キャッシュを復元していた。待機時間5秒/166秒など条件が違うため、これらをA〜Eの対照試験や改善後の数値と混ぜない。
+過去の本番実行は[基準値JSON](../analysis/2026-10-21-publication-performance/baseline.json)に保存した。2026-10-21の実公開はworkflow起動から完了記録まで369秒、2026-10-20は750秒。いずれも2,222派生画像のうち1,760個だけキャッシュに存在し、同じ462個を再生成した。生成時間は約285秒/500秒で、R2アップロードは両方0件。ログのprimary-key hitで追加画像が保存されず、次回も同じ旧キャッシュを復元していた。待機時間5秒/166秒など条件が違うため、これらをA〜Eの対照試験や改善後の数値と混ぜない。
 
 ローカルの比較は`pnpm exec tsx scripts/publication-benchmark.ts`で再実行できる。ソース・export・写真を一時ディレクトリへ複製し、本番資格情報を子プロセスから除去して、A〜Eそれぞれ改善前後3回ずつビルド/画像/検証を行う。原本・本文・DBを本番へ書き込まない。基準となる旧画像スクリプトはcommit `566844b1475750b9380c90672d4e5b7e30e783ea`を使い、必要なら`PUBLICATION_BASELINE_REF`で指定できる。入力は現在のローカルexportである。
 
 この比較はローカルの**計算処理時間**であり、GitHub待機・依存取得・D1/R2通信・デプロイ・反映確認を含む本番E2Eではない。新規画像は合成1600×1200画像、一括公開は既存の公開記事5件への本文追加である。各反復で本文・タイトル・captionに異なる変更を与え、対象slugはJSONに記録した。実写真や混雑時の時間を予測する数値には使わない。A〜Eの本番要求起点中央値30%短縮の判定には、記事変更を伴う同条件の対照計測が引き続き必要。
 
-各3回の中央値（秒、ローカル計算処理のみ）。[全サンプルと条件](publication-performance-local.json)。最終測定は全CI終了後に行い、他の検証コマンドを同時に実行していない。ホスト全体のバックグラウンド負荷は制御していない。
+各3回の中央値（秒、ローカル計算処理のみ）。[全サンプルと条件](../analysis/2026-10-21-publication-performance/local.json)。最終測定は全CI終了後に行い、他の検証コマンドを同時に実行していない。ホスト全体のバックグラウンド負荷は制御していない。
 
 | ケース            | 改善前 | 改善後 |  短縮 |
 | ----------------- | -----: | -----: | ----: |
@@ -89,7 +89,7 @@ A〜C/Eは1,762派生画像すべて再利用し、再生成0件。Dは初回だ
 
 2026-10-22に[PR #104](https://github.com/tomoki013/tomokichi-diary/pull/104)をマージし、commit `7860f107078360d0b95bb16e7cf9bbda20d734ef` を本番へ配信した。migration 0020の先行適用、productionの`VERIFY_URL=https://tomokichidiary.com`、API・管理画面・Web・MCPの配信、固有マーカーの反映確認まで完了。[mainのコードCI](https://github.com/tomoki013/tomokichi-diary/actions/runs/39628698159)も成功した。
 
-本番では既存記事・下書きを編集せず、同じ公開データを再配信した。公開中123件（記事115・固定ページ8）、写真462件、入力ハッシュは前後で同一。生成日時で変わるexport全体のハッシュとは別に、公開版・関連データから計測用の入力ハッシュを採取した。[各サンプル・定義・実行ID](publication-performance-production.json)。
+本番では既存記事・下書きを編集せず、同じ公開データを再配信した。公開中123件（記事115・固定ページ8）、写真462件、入力ハッシュは前後で同一。生成日時で変わるexport全体のハッシュとは別に、公開版・関連データから計測用の入力ハッシュを採取した。[各サンプル・定義・実行ID](../analysis/2026-10-21-publication-performance/production.json)。
 
 | 計測区間                    |                     改善前 |                                    改善後 |
 | --------------------------- | -------------------------: | ----------------------------------------: |
@@ -126,9 +126,9 @@ A〜C/Eは1,762派生画像すべて再利用し、再生成0件。Dは初回だ
 - `apps/mcp-server/package.json`
 - `docs/ADMIN.md`
 - `docs/OPERATIONS.md`
-- `docs/features/publication-performance-baseline.json`
-- `docs/features/publication-performance-local.json`
-- `docs/features/publication-performance-production.json`
+- `docs/analysis/2026-10-21-publication-performance/baseline.json`
+- `docs/analysis/2026-10-21-publication-performance/local.json`
+- `docs/analysis/2026-10-21-publication-performance/production.json`
 - `docs/features/publication-pipeline.md`
 - `migrations/0020_publication_progress.sql`
 - `package.json`

@@ -4,15 +4,14 @@ AI コーディングエージェント向け。最終更新: 2026-09-21。
 
 ## Project goal
 
-個人の旅行ブログ（114 記事、日本語）。**URL と一次体験の価値を壊さずに**、人間・検索エンジン・LLM・AI Agent の 4 者に読ませる。現在は Netlify の旧サイトから Cloudflare の 2.0 へ切替直前（`archive/2026-09-diary-2.0-full-audit.md` §12）。
+個人の旅行ブログ（114 記事、日本語）。**URL と一次体験の価値を壊さずに**、人間・検索エンジン・LLM・AI Agent の 4 者に読ませる。2026-09 に Netlify の旧サイトから Cloudflare の 2.0 へ切り替え済み。
 
 ## 最初に読むもの
 
 1. `README.md` → `docs/ARCHITECTURE.md`（層と依存、コマンド）
 2. `docs/DATA_MODEL.md`（entity）
 3. `docs/adr/*`（9 本、各 17 行）と `docs/DECISIONS.md`
-4. 触る領域の監査項目（`docs/archive/2026-09-diary-2.0-full-audit.md`）
-5. 記事の文章を書く・直すときは `docs/WRITING.md`（構成・字数・締め方の型を作らない）
+4. 記事の文章を書く・直すときは `docs/WRITING.md`（構成・字数・締め方の型を作らない）
 
 ## Architecture rules
 
@@ -48,7 +47,7 @@ DB保存を完了条件にしない。公開対象のコンテンツは、認証
 - apps: `apps/web`（Astro）、`apps/admin`（Vite+React、hash router。`features/` に領域ごとの画面）、`apps/api`（Hono。管理の操作は `src/ops/`）、`apps/mcp-server`（公開MCPと、操作カタログから作る管理用・分析用MCP。`operator/` はローカル stdio 版: docs/OPERATOR_MCP.md）。
 - 管理の機能を足すときは `packages/contracts/src/operations` に操作を1つ足し、`apps/api/src/ops/handlers` にハンドラを書く。管理画面と MCP の両方に自動で出る（ADR 0011）。管理画面だけ・MCP だけの機能は作らない。
 - packages: `domain`（entity / value / rule）、`application`（use case / port / read model）、`contracts`（DTO / zod / error code）、`data`（row ↔ entity、export 形式）、`seo`（純関数）。
-- Astro: `src/views/*Page.astro`（route type ごと）、`src/components/*.astro`、`src/lib/*.ts`。Home は `HomePage.astro` + `components/home/*` に分割済み。`IndexPage.astro` は残り 5 画面を持つ（分割予定、監査 §15）。HOME の選定は `lib/editorial.ts`、体験タグの表示名は `lib/experiences.ts`（`docs/EDITORIAL.md`）。
+- Astro: `src/views/*Page.astro`（route type ごと）、`src/components/*.astro`、`src/lib/*.ts`。Home は `HomePage.astro` + `components/home/*` に分割済み。`IndexPage.astro` は残り 5 画面を持つ（分割予定）。HOME の選定は `lib/editorial.ts`、体験タグの表示名は `lib/experiences.ts`（`docs/EDITORIAL.md`）。
 - テスト: `src/__tests__/*.test.ts` か `__tests__/` 隣接。built-site の検査は `scripts/check-*.ts` + `scripts/lib/*`。
 - id は UUID v7（`generateId`）。時刻は `Instant`（ISO 文字列）。
 
@@ -81,7 +80,7 @@ DB保存を完了条件にしない。公開対象のコンテンツは、認証
 - 記事の変更のために `export/` を編集・commit しない。正本は本番 D1。本文は管理画面か operator MCP で直す（`export/` は本番ビルドが D1 から作り直すスナップショット）。
 - `dist/` を commit しない。
 - `IndexPage.astro` に画面を増やさない（分割の方向）。
-- `WebMcpTools.astro` の inline JSON に大きなデータを足さない（fetch に変える方向、監査 §9）。
+- `WebMcpTools.astro` の inline JSON に大きなデータを足さない（fetch に変える方向）。
 - 旧サイトのコード（このリポジトリ外）を参照して挙動を再現しない。`migration/*.json` のベースラインだけが正。
 
 ## Commands

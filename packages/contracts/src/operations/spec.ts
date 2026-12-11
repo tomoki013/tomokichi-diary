@@ -4,7 +4,7 @@ import type { Validator } from "../validation.js";
  * One thing the owner can do to the site, defined once. The API validates and
  * runs it, the admin calls it with these types, and the internal MCP servers
  * list it as a tool — so a capability cannot exist in one and not the others.
- * See docs/design/admin-rebuild.md.
+ * See docs/adr/0011-one-operation-catalogue.md.
  */
 export type OperationKind = "read" | "write" | "delete";
 

@@ -128,4 +128,4 @@ pnpm knowledge:backlog # 人手レビュー待ちの記事一覧
 - 構成: [ARCHITECTURE.md](ARCHITECTURE.md)、[DATA_MODEL.md](DATA_MODEL.md)
 - テスト: [TESTING.md](TESTING.md)
 - リリース・切替: [RELEASE.md](RELEASE.md)、[OPERATIONS.md](OPERATIONS.md)
-- 監査: [audit/diary-2.0-full-audit.md](archive/2026-09-diary-2.0-full-audit.md)
+- 分析・やること: [analytics.md](analytics.md)、[analysis/](analysis/)、[TODO.md](TODO.md)
