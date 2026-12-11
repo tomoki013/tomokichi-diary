@@ -335,11 +335,11 @@ export const analyticsOperations = {
       end: plainDate,
       scope: v.describe(
         v.literalUnion(["all", "counts"] as const),
-        "all は全指標の再集計（31日以内）、counts は期間人数だけ（93日以内）",
+        "どちらも31日以内の全指標の再集計（counts は古い呼び方で、all と同じ）",
       ),
     }),
     description:
-      "分析データの再集計を起動します（GitHub Actions で実行され、数分かかります）。集計が抜けている期間があるときに使います。",
+      "分析データの再集計を起動します（Tomokichi Analytics の収集ジョブで実行され、数分かかります）。集計が抜けている期間があるときに使います。",
     tool: { name: "recollect_analytics", title: "Recollect analytics" },
     target,
   }),

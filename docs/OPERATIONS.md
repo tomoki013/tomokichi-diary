@@ -532,20 +532,15 @@ summary, body length, a canonical route, and a cover image with alt text.
 - レート制限は `STATUS_PROBE_RATE_LIMITER`（namespace 3003、毎分 6 回。既存のいいね制限 3002 と分離）。
 - `inquiry_core: DOWN` のときは、[Inquiry](#api) の `admin_bridge` 系のログと、inquiry-platform の運用文書を見る。
 
-## ANALYTICS_INVALID_RANGE / ANALYTICS_UNCONFIGURED / ANALYTICS_DISPATCH_FAILED / ANALYTICS_INVALID_DATA / ANALYTICS_COLLECTION_FAILED
+## ANALYTICS_INVALID_RANGE / ANALYTICS_INVALID_DATA / ANALYTICS_UNCONFIGURED / ANALYTICS_RATE_LIMITED / ANALYTICS_BACKEND_FAILED
 
-非公開集計の認証、期間検証、sourceごとの失敗復旧は [analytics/OPERATIONS.md](analytics/OPERATIONS.md) と [analytics/SECURITY.md](analytics/SECURITY.md)。失敗時も旧成功集計とBQ履歴を保持する。GA4/GSC exportや記事公開処理を停止しない。
+分析は Tomokichi Analytics が答え、この API は転送するだけ（[analytics.md](analytics.md)）。
 
-## ANALYTICS_RATE_LIMITED / ANALYTICS_BUSY / ANALYTICS_BUDGET_EXCEEDED / ANALYTICS_D1_LIMIT
-
-D1 の1日の読み取り枠（アカウント全体で500万行、09:00 JST に戻る）を分析が使い切らないための拒否。どれも `Retry-After` 付き。
-
-- `ANALYTICS_RATE_LIMITED`（429）：分析の読み取りが1分30回を超えた（`ANALYTICS_RATE_LIMITER`、namespace 3004）。呼び出し元（ChatGPT の定期分析など）が同じ呼び出しを繰り返していないか見る。
-- `ANALYTICS_BUSY`（503）：同じ期間の検索語一覧を別の呼び出しが作成中。15秒後に読み直す。ロックは2分で切れる。
-- `ANALYTICS_BUDGET_EXCEEDED`（429）：一覧の作り直しが今日8回に達し、前の一覧も無い。`sections` から `queries`・`querySummary` を外せば読める。翌 09:00 JST に戻る。
-- `ANALYTICS_D1_LIMIT`（503）：D1 自体が上限（エラー 7500）。分析だけでなくサイト・問い合わせの D1 も止まっている。`cf d1 insights queries --since ... --order-by rows_read` で何が読んだかを見る。
-
-使用量は `analytics_guard` の `builds:YYYY-MM-DD` 行で見られる。仕組みは [analytics/COST_REVIEW.md](analytics/COST_REVIEW.md#続き同日0039)。
+- `ANALYTICS_INVALID_RANGE`（400）：実在しない日付・逆順・上限（表示93日、再集計31日）を超えた期間。分析基盤へは送らない。
+- `ANALYTICS_INVALID_DATA`（400）：分析基盤が要求を受け付けなかった（存在しない記事・期間など）。
+- `ANALYTICS_UNCONFIGURED`（503）：API Worker に `ANALYTICS_BACKEND_URL`（repository variable、デプロイ時に入る）か、Access サービストークン `ANALYTICS_ACCESS_CLIENT_ID` / `ANALYTICS_ACCESS_CLIENT_SECRET`（secret）が無い。
+- `ANALYTICS_RATE_LIMITED`（429）：分析の読み取りが1分30回を超えた（`ANALYTICS_RATE_LIMITER`、namespace 3004）。`Retry-After` まで待つ。呼び出し元が同じ呼び出しを繰り返していないか見る。
+- `ANALYTICS_BACKEND_FAILED`（502/503）：分析基盤が答えない、またはサービストークンが拒否された。分析基盤側の状態は tomokichi-analytics の `docs/OPERATIONS.md`。
 
 ## MONETIZATION_INVALID
 
