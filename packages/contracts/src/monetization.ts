@@ -189,6 +189,34 @@ export interface MonetizationOverviewDto {
 /** Public experiment identifiers are bounded and tied to one internal article, never free text. */
 export const LEGACY_AD_EXPERIMENT = "chagee-placement-v1";
 export const ANCHOR_AD_EXPERIMENT = "anchor-v1";
+/**
+ * Mobile only, from 2026-12-11: the anchor is on for every mobile reader (the
+ * owner adopted anchor-v1 there) and arm B adds one ad unit under the article
+ * header. anchor-v1 goes on for desktop and tablet.
+ */
+export const TOP_AD_EXPERIMENT = "top-ad-v1";
+/** The site-wide ad experiments; an article view is in at most one. */
+export const SITE_AD_EXPERIMENTS = [ANCHOR_AD_EXPERIMENT, TOP_AD_EXPERIMENT] as const;
+export type SiteAdExperiment = (typeof SITE_AD_EXPERIMENTS)[number];
+/**
+ * AdSense custom channel ids per arm, set on the manual units of that arm so
+ * AdSense reports each arm's revenue (Tomokichi Analytics reads them by
+ * CUSTOM_CHANNEL_ID; its property file lists the same ids). Empty until the
+ * owner creates the channels in AdSense; while either arm is empty no channel
+ * is set, so an arm is never half measured.
+ */
+export const AD_EXPERIMENT_CHANNELS: Record<SiteAdExperiment, { A: string; B: string }> = {
+  [ANCHOR_AD_EXPERIMENT]: { A: "", B: "" },
+  [TOP_AD_EXPERIMENT]: { A: "", B: "" },
+};
+/** The channel for one arm's manual units, or null while the experiment has no pair of channels. */
+export function adExperimentChannel(experiment: unknown, variant: unknown): string | null {
+  const pair = SITE_AD_EXPERIMENTS.find((known) => known === experiment);
+  if (!pair || (variant !== "A" && variant !== "B")) return null;
+  const { A, B } = AD_EXPERIMENT_CHANNELS[pair];
+  if (!/^\d{1,20}$/.test(A) || !/^\d{1,20}$/.test(B)) return null;
+  return variant === "A" ? A : B;
+}
 export const LEGACY_AD_ARTICLE = "52b1cb6d-eb74-85a3-b6a1-392f83313051";
 const articleUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /**
@@ -208,6 +236,7 @@ export function adExperimentRound(value: unknown): number | null {
 export function isAdExperimentId(value: unknown): value is string {
   return (
     value === ANCHOR_AD_EXPERIMENT ||
+    value === TOP_AD_EXPERIMENT ||
     value === LEGACY_AD_EXPERIMENT ||
     adExperimentRound(value) !== null
   );

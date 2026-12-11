@@ -34,6 +34,11 @@ describe("site-wide anchor test", () => {
     expect(plan.end).toEqual({ unit: "7152502134" });
     expect(plan.marker).toEqual({ key: "body-ad", unit: "7152502134" });
     expect(plan.experiment).toBe("anchor-v1");
+    expect(plan).toMatchObject({
+      mobileExperiment: "top-ad-v1",
+      mobileAnchor: true,
+      top: { unit: "7152502134" },
+    });
   });
 
   it("creates the default layout from a published body without any saved configuration", () => {
@@ -54,14 +59,24 @@ describe("site-wide anchor test", () => {
 
   it("keeps the common baseline when the test is stopped, and respects global and per-article opt-outs", () => {
     const standard = buildAdPlan(config(test), body);
+    // Mobile keeps the adopted anchor when the tests stop.
     expect(buildAdPlan(config(test), body, { placements: true, experiments: false })).toEqual({
       ...standard,
       experiment: null,
+      mobileExperiment: null,
+      top: null,
     });
     for (const plan of [
       buildAdPlan({ ...config(test), enabled: false }, body),
       buildAdPlan(undefined, body, { placements: true, experiments: true, adsEnabled: false }),
     ])
-      expect(plan).toMatchObject({ marker: null, end: null, experiment: null });
+      expect(plan).toMatchObject({
+        marker: null,
+        end: null,
+        experiment: null,
+        mobileExperiment: null,
+        mobileAnchor: false,
+        top: null,
+      });
   });
 });

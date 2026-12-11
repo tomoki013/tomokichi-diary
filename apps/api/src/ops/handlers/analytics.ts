@@ -6,6 +6,8 @@ import type {
   AnalyticsReportResultDto,
   AnalyticsTrendResultDto,
   AnalyticsViewDto,
+  ExperimentListResultDto,
+  ExperimentReportResultDto,
 } from "@tomokichi/contracts";
 import { OpError, type Handlers, type OpScope } from "../scope.js";
 import { call, remoteConfig, remoteSections, toLegacyView } from "./analytics-remote.js";
@@ -15,6 +17,8 @@ type Names =
   | "analytics.dashboard"
   | "analytics.trend"
   | "analytics.savedReports"
+  | "analytics.experiments"
+  | "analytics.experiment"
   | "analytics.recollect"
   | "analytics.affiliateStatus"
   | "analytics.affiliatePreview"
@@ -134,6 +138,26 @@ export const analyticsHandlers: Handlers<Names> = {
         .slice(0, 12)
         .map(({ period, start, end, generatedAt }) => ({ period, start, end, generatedAt })),
     };
+  },
+
+  // The platform judges each experiment over its whole run; this only forwards.
+  "analytics.experiments": async (scope) => {
+    const r = await call<ExperimentListResultDto & { property?: string }>(
+      backend(scope),
+      "experiments",
+    );
+    delete r.property;
+    return r;
+  },
+
+  "analytics.experiment": async (scope, { experimentId, week }) => {
+    const r = await call<ExperimentReportResultDto & { property?: string }>(
+      backend(scope),
+      `experiments/${encodeURIComponent(experimentId)}`,
+      { query: { week } },
+    );
+    delete r.property;
+    return r;
   },
 
   "analytics.recollect": async (scope, input) => {

@@ -1,14 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-import { ANCHOR_AD_EXPERIMENT } from "@tomokichi/contracts";
+import { ANCHOR_AD_EXPERIMENT, TOP_AD_EXPERIMENT } from "@tomokichi/contracts";
 import { mountArticleAds } from "../lib/ads";
 
-function page(variant?: "A" | "B", hostname = "tomokichidiary.com") {
+function page(
+  variant?: "A" | "B",
+  hostname = "tomokichidiary.com",
+  setup: { root?: Record<string, string>; placement?: string } = {},
+) {
   const unit = {
     dataset: { adClient: "ca-pub-example", adSlot: "123" },
     classList: { add: vi.fn() },
   };
   const slot = {
-    dataset: { placement: "article_end" },
+    dataset: { placement: setup.placement ?? "article_end" } as Record<string, string>,
     querySelector: (selector: string) => (selector === ".article-ad__unit" ? unit : null),
     getBoundingClientRect: () => ({ width: 400 }),
   };
@@ -37,7 +41,15 @@ function page(variant?: "A" | "B", hostname = "tomokichidiary.com") {
     readyState: "complete",
     visibilityState: "visible",
     documentElement: {
-      dataset: variant ? { adExperiment: ANCHOR_AD_EXPERIMENT, adVariant: variant } : {},
+      dataset:
+        setup.root ??
+        (variant
+          ? {
+              adExperiment: ANCHOR_AD_EXPERIMENT,
+              adVariant: variant,
+              ...(variant === "B" ? { adAnchor: "1" } : {}),
+            }
+          : {}),
     },
     addEventListener: vi.fn(),
     querySelectorAll: () => [slot],
@@ -46,7 +58,7 @@ function page(variant?: "A" | "B", hostname = "tomokichidiary.com") {
   };
   const mount = () =>
     mountArticleAds(doc as unknown as Document, browser as unknown as typeof globalThis);
-  return { mount, append, script, browser, approach: () => approach?.() };
+  return { mount, append, script, browser, slot, approach: () => approach?.() };
 }
 
 describe("anchor ad delivery", () => {
@@ -78,5 +90,42 @@ describe("anchor ad delivery", () => {
     preview.mount();
     preview.approach();
     expect(preview.append).not.toHaveBeenCalled();
+  });
+
+  it("shows the anchor to every mobile reader in both arms of the top-ad test", () => {
+    for (const arm of ["A", "B"]) {
+      const p = page(undefined, "tomokichidiary.com", {
+        root: { adExperiment: TOP_AD_EXPERIMENT, adVariant: arm, adAnchor: "1" },
+      });
+      p.mount();
+      expect(p.append).toHaveBeenCalledTimes(1);
+      expect(p.script.dataset["overlays"]).toBe("collapsed-bottom");
+    }
+    const anchorOnly = page(undefined, "tomokichidiary.com", { root: { adAnchor: "1" } });
+    anchorOnly.mount();
+    expect(anchorOnly.script.dataset["overlays"]).toBe("collapsed-bottom");
+  });
+
+  it("requests the slot under the header only for arm B of the top-ad test", () => {
+    const shown = page(undefined, "tomokichidiary.com", {
+      placement: "top_slot",
+      root: { adExperiment: TOP_AD_EXPERIMENT, adVariant: "B", adAnchor: "1" },
+    });
+    shown.mount();
+    shown.script.dispatchEvent(new Event("load"));
+    shown.approach();
+    expect(shown.browser.adsbygoogle).toEqual([{}]);
+    for (const root of [
+      { adExperiment: TOP_AD_EXPERIMENT, adVariant: "A", adAnchor: "1" },
+      { adExperiment: ANCHOR_AD_EXPERIMENT, adVariant: "B", adAnchor: "1" },
+      {},
+    ]) {
+      const hidden = page(undefined, "tomokichidiary.com", { placement: "top_slot", root });
+      hidden.mount();
+      hidden.script.dispatchEvent(new Event("load"));
+      hidden.approach();
+      expect(hidden.browser.adsbygoogle).toEqual([]);
+      expect(hidden.slot.dataset["adMounted"]).toBeUndefined();
+    }
   });
 });

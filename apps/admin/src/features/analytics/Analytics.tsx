@@ -7,6 +7,7 @@ import type {
 } from "@tomokichi/contracts";
 import { op } from "../../data/client";
 import { Affiliate } from "./Affiliate";
+import { Experiments } from "./Experiments";
 import { useAction, useOp, useTitle } from "../../data/hooks";
 import { href } from "../../app/router";
 import { reviewReasons } from "../../lib/analytics-review";
@@ -64,9 +65,9 @@ const CARDS: [string, keyof AnalyticsTotalsDto, boolean?][] = [
 /** The owner's private numbers: one view, the same one ChatGPT reads. */
 export function Analytics() {
   useTitle("分析");
-  const [tab, setTab] = useState<"overview" | "articles" | "data" | "affiliate" | "likes">(
-    "overview",
-  );
+  const [tab, setTab] = useState<
+    "overview" | "articles" | "experiments" | "data" | "affiliate" | "likes"
+  >("overview");
   const [start, setStart] = useState(jstDay(-28));
   const [end, setEnd] = useState(jstDay(-1));
   const [offset, setOffset] = useState(0);
@@ -113,6 +114,7 @@ export function Analytics() {
         options={[
           { value: "overview", label: "概要" },
           { value: "articles", label: "記事" },
+          { value: "experiments", label: "実験" },
           { value: "data", label: "取得状況" },
           { value: "affiliate", label: "アフィリエイト" },
           { value: "likes", label: "いいね" },
@@ -120,6 +122,8 @@ export function Analytics() {
       />
       {tab === "likes" ? (
         <Likes />
+      ) : tab === "experiments" ? (
+        <Experiments />
       ) : tab === "affiliate" ? (
         <Affiliate />
       ) : (
@@ -318,13 +322,14 @@ function Overview({ data }: { data: AnalyticsViewDto }) {
         </p>
       </Panel>
       {anchor("A") || anchor("B") ? (
-        <Panel title="アンカー広告テスト（全端末）">
+        <Panel title="アンカー広告テスト（この期間・全端末）">
           <p>
             A（なし）{fmt(anchor("A")?.views)}表示・末尾 {fmt(anchor("A")?.bodyEndRate, true)}・回遊{" "}
             {fmt(anchor("A")?.nextArticleRate, true)} ／ B（あり）{fmt(anchor("B")?.views)}
             表示・末尾 {fmt(anchor("B")?.bodyEndRate, true)}・回遊{" "}
             {fmt(anchor("B")?.nextArticleRate, true)}
           </p>
+          <p className="muted">採否は「実験」タブの開始からの累計で判断します。</p>
           <a href={href.ads()}>端末別・広告の詳細</a>
         </Panel>
       ) : null}

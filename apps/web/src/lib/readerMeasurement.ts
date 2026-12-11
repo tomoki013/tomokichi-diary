@@ -116,9 +116,12 @@ export function mountReaderMeasurement(): void {
   mounted.add(document);
   sendPendingNextArticle();
   measureReader("article_view");
+  // Once per assigned unit: every view in a per-view test, the visit's first
+  // article in a per-visit test (adAssigned="0" on the later ones).
   if (
     measurementContext().experiment_id !== "none" &&
-    isAdExperimentId(measurementContext().experiment_id)
+    isAdExperimentId(measurementContext().experiment_id) &&
+    document.documentElement.dataset["adAssigned"] !== "0"
   )
     measureReader("experiment_assignment");
   const sent = new Set<string>();
