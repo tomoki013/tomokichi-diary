@@ -60,7 +60,7 @@ claude mcp add tomokichi-diary --env TOMOKICHI_API_URL=https://api.tomokichidiar
 
 ## ChatGPT（スマホ含む）からのリモート接続
 
-同じツールを MCP Worker の `/operator/mcp` でも提供します。仕組みは分析用 `/analytics/mcp`（[analytics/CHATGPT.md](analytics/CHATGPT.md)）と同じで、本人だけが OAuth で接続できます。
+同じツールを MCP Worker の `/operator/mcp` でも提供します。仕組みは分析用 `/analytics/mcp`（[analytics.md](analytics.md#chatgpt-からの非公開の読み取り)）と同じで、本人だけが OAuth で接続できます。
 
 - Server URL: `https://mcp.tomokichidiary.com/operator/mcp`
 - 認証: OAuth（DCR・PKCE S256）。issuer は `https://mcp.tomokichidiary.com/operator`。client・grant・tokenは共有KVの `operator-v2:` に置き、分析の接続とは相互利用できません。

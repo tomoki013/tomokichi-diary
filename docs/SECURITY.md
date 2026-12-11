@@ -1,6 +1,6 @@
 # Security
 
-最終更新: 2026-09-21。秘密の値は書かない。監査の詳細は `archive/2026-09-diary-2.0-full-audit.md` §15、テストは `TESTING.md`。
+最終更新: 2026-09-21。秘密の値は書かない。テストは `TESTING.md`。
 
 ## Threat surface
 
@@ -8,7 +8,7 @@
 | ---------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 公開サイト（`tomokichi-diary-web`）            | 静的アセットのみ。Worker コード無し（`main` 無し） | 攻撃面が無い。`_headers` で `nosniff` / `Referrer-Policy`。CSP は未設定（inline script があるため nonce 化が要る）                                                                                                                                                                                                                                                                                                                       |
 | `POST /v1/contact`                             | 誰でも                                             | Turnstile（`action=contact` + hostname）、honeypot、本文の検証、IP ハッシュのレート制限（Rate Limiting binding）、共通お問い合わせ基盤へ引き渡し。secrets / limiter 未設定なら **500 で閉じる**、基盤が受け付けなければ `?error=unavailable`                                                                                                                                                                                             |
-| `GET/POST /v1/likes/:id`                       | 誰でも                                             | `visitorId` の形（20〜80 文字 ASCII）、公開記事のみ。**レート制限なし**（監査 §15）                                                                                                                                                                                                                                                                                                                                                      |
+| `GET/POST /v1/likes/:id`                       | 誰でも                                             | `visitorId` の形（20〜80 文字 ASCII）、公開記事のみ。**レート制限なし**                                                                                                                                                                                                                                                                                                                                                                  |
 | `/v1/admin/*`                                  | Admin SPA（same-origin `/api`）/ 直接              | Cloudflare Access（hostname）+ Worker で JWT 再検証（aud / iss / exp / iat / RS256 / kid）または `ADMIN_TOKEN`（定数時間比較）。両方無ければ閉じる                                                                                                                                                                                                                                                                                       |
 | `/v1/admin/inquiry/*`                          | Admin SPA                                          | 上の admin ゲートの内側。共通お問い合わせ基盤の `ProjectOperator` を Service Binding で呼ぶ（`props` で `tomokichi-diary` のみ許可。基盤側が一覧を絞り、他 Project のチケットは 404）。`admin.tmkch.io` と Access には何も置かない。送る本文はフィールド単位で組み立て直す（返信は本文と冪等キーのみ。宛先・件名は基盤が決める）。基盤のエラー詳細は返さない。操作者は Access の subject（メールアドレスではない）として基盤の監査に残る |
 | `admin.tomokichidiary.com`                     | Access の裏                                        | Access のみ。Worker 自体は JWT を見ずに `/api/*` を service binding へ転送、静的アセットは配る。**セキュリティヘッダ無し**（Studio の `admin-web` と違う点）                                                                                                                                                                                                                                                                             |
@@ -69,7 +69,7 @@
 - 脆弱性: 同フォームか `about` に記載の連絡先。bug bounty は無い。
 - 受け取った側: Admin の「お問い合わせ」（基盤の Operator API 経由）。切替前の分は「切替前の受信箱」。
 
-## 既知の課題（監査より）
+## 既知の課題
 
 - `POST /v1/likes` のレート制限なし → Cloudflare rate rule か D1 の日次上限。
 - Admin worker にセキュリティヘッダ（CSP / X-Frame-Options / Referrer-Policy）が無い。

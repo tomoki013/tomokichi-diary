@@ -280,15 +280,16 @@ describe("analytics operations on Tomokichi Analytics", () => {
     expect(body.error.message).not.toContain("html");
   });
 
-  it("stays on D1 when the backend is not fully configured", async () => {
+  it("refuses, without reading D1, when the backend is not fully configured", async () => {
     const fetcher = vi.fn();
     const response = await dashboard(
       { ANALYTICS_BACKEND_URL: remote.ANALYTICS_BACKEND_URL },
       fetcher,
     );
     expect(fetcher).not.toHaveBeenCalled();
-    // The D1 path was taken (and refused by the throwing database).
-    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("ANALYTICS_UNCONFIGURED");
   });
 
   it("forwards an affiliate file import to the platform and keeps D1 out of it", async () => {

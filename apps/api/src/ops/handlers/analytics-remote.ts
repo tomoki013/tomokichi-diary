@@ -13,8 +13,8 @@ import { OpError } from "../scope.js";
  * token, and reshapes the property-neutral answer (segments, experiments) into
  * this site's contract (themes, anchorTest). Nothing here reads D1.
  *
- * Switched on by ANALYTICS_BACKEND_URL plus the service token; unset falls back
- * to the D1 implementation, which stays in place until the cutover is confirmed.
+ * Needs ANALYTICS_BACKEND_URL plus the service token; without them every
+ * analytics operation refuses (the D1 implementation was removed 2026-12-11).
  */
 export const PROPERTY = "tomokichi-diary";
 /** The experiment the dashboard's anchorTest has always meant. */
@@ -26,7 +26,7 @@ export interface RemoteConfig {
   clientSecret: string;
 }
 
-/** A scope built without an environment (tests, in-process callers) stays on D1. */
+/** Null when the backend is not configured (or a scope was built without an environment). */
 export function remoteConfig(env: Env | undefined): RemoteConfig | null {
   const base = env?.ANALYTICS_BACKEND_URL?.trim().replace(/\/+$/, "");
   const clientId = env?.ANALYTICS_ACCESS_CLIENT_ID?.trim();

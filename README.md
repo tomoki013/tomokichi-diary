@@ -104,7 +104,9 @@ Every good trip needs a map. Every good repository needs documentation.
 | 🧯 Handle unexpected detours        | [Operations](docs/OPERATIONS.md) — runbook keyed by stable error codes                      |
 | 🧠 Remember why we chose this route | [Decisions](docs/DECISIONS.md) — ADR index ([docs/adr/](docs/adr/)) and code-only decisions |
 | 🤖 Brief your AI copilot            | [AI instructions](docs/AI_INSTRUCTIONS.md) — coding-agent rules                             |
-| 🗄️ Look back at finished work       | [Archive](docs/archive/) — the 2026-09 cutover audit and other finished-work records        |
+| 📈 Read the numbers                 | [Analytics](docs/analytics.md) — what the site sends and how Tomokichi Analytics is read    |
+| 🔎 Read past analyses               | [Analysis](docs/analysis/) — dated findings, kept as written                                |
+| 📝 See what is left to do           | [TODO](docs/TODO.md) — open work, held edits and dated checks                               |
 | 🕳️ Find the gaps in the map         | [Test gap analysis](docs/testing/test-gap-analysis.md) — risks and coverage                 |
 
 **管理画面で記事を保存・写真を挿入・自動公開する場合:** [docs/ADMIN.md](docs/ADMIN.md) を参照。

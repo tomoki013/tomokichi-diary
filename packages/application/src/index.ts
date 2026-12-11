@@ -26,13 +26,7 @@ export * from "./use-cases/contact/contact-use-cases.js";
 export * from "./use-cases/knowledge/review-knowledge.js";
 export * from "./use-cases/knowledge/manage-knowledge.js";
 export * from "./use-cases/articles/publish-due-articles.js";
-export * from "./analytics/model.js";
-export * from "./analytics/view.js";
-export * from "./analytics/classify.js";
-export * from "./analytics/queries.js";
-export { anchorTestSummary } from "./analytics/experience.js";
-export * from "./analytics/acquisition.js";
-export * from "./analytics/trend.js";
+export * from "./analytics-catalog.js";
 
 export * from "./ports/monetization.js";
 export * from "./use-cases/monetization/manage-monetization.js";
