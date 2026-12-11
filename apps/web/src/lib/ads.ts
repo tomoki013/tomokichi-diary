@@ -159,14 +159,28 @@ function observeAnchorResult(doc: Document, browser: typeof globalThis): void {
   if (anchorObservers.has(doc) || !browser.MutationObserver || !doc.body) return;
   anchorObservers.add(doc);
   const selector = 'ins.adsbygoogle[data-anchor-status], ins.adsbygoogle[data-ad-format="anchor"]';
+  let resultSent = false;
+  let dismissedSent = false;
+  // The fill result once, then the reader closing a shown anchor once (Google
+  // sets data-anchor-status="dismissed"). The close is an interaction, so it
+  // explains part of the INP samples the B arm records.
   const check = () => {
     for (const anchor of doc.querySelectorAll<HTMLElement>(selector)) {
       const value = anchor.dataset["adStatus"];
-      if (value !== "filled" && value !== "unfilled" && value !== "unfill-optimized") continue;
-      trackAdSlotRendered(doc, "anchor", value);
-      observer.disconnect();
-      break;
+      if (
+        !resultSent &&
+        (value === "filled" || value === "unfilled" || value === "unfill-optimized")
+      ) {
+        resultSent = true;
+        trackAdSlotRendered(doc, "anchor", value);
+      }
+      if (!dismissedSent && value === "filled" && anchor.dataset["anchorStatus"] === "dismissed") {
+        dismissedSent = true;
+        measureReader("ad_anchor_dismissed", 1, "anchor");
+      }
     }
+    if (dismissedSent || (resultSent && !doc.querySelector(`${selector}[data-ad-status="filled"]`)))
+      observer.disconnect();
   };
   const observer = new browser.MutationObserver(check);
   observer.observe(doc.body, {

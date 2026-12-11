@@ -20,6 +20,7 @@ export const MEASUREMENTS = [
   "ad_unfilled",
   "ad_script_error",
   "ad_viewable_proxy",
+  "ad_anchor_dismissed",
   "web_vital",
 ] as const;
 export type Measurement = (typeof MEASUREMENTS)[number];
@@ -182,7 +183,7 @@ export function mountReaderMeasurement(): void {
         deferNextArticle(nextAreaOf(next));
       } else once("next_article", nextAreaOf(next));
     }
-    if (target?.closest(".article-actions .share-button")) once("share_action");
+    if (target?.closest("[data-share-button]")) once("share_action");
     if (target?.closest("[data-like-button]")) once("like_action");
   });
   // The library uses buffered performance entries; no attribution/DOM data is sent.

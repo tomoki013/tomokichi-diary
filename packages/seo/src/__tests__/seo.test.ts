@@ -139,7 +139,7 @@ describe("buildPageMetadata", () => {
 
 describe("robots", () => {
   it("marks noindex articles and non-indexable environments", () => {
-    expect(buildRobots(config, false)).toBe("index, follow");
+    expect(buildRobots(config, false)).toBe("index, follow, max-image-preview:large");
     expect(buildRobots(config, true)).toBe("noindex, nofollow");
     expect(buildRobots({ ...config, indexable: false }, false)).toBe("noindex, nofollow");
   });
