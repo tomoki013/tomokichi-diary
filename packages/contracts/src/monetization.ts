@@ -201,13 +201,13 @@ export type SiteAdExperiment = (typeof SITE_AD_EXPERIMENTS)[number];
 /**
  * AdSense custom channel ids per arm, set on the manual units of that arm so
  * AdSense reports each arm's revenue (Tomokichi Analytics reads them by
- * CUSTOM_CHANNEL_ID; its property file lists the same ids). Empty until the
- * owner creates the channels in AdSense; while either arm is empty no channel
- * is set, so an arm is never half measured.
+ * CUSTOM_CHANNEL_ID; its property file lists the same ids). Created in
+ * AdSense on 2026-12-12. While either arm is empty no channel is set, so an
+ * arm is never half measured.
  */
 export const AD_EXPERIMENT_CHANNELS: Record<SiteAdExperiment, { A: string; B: string }> = {
-  [ANCHOR_AD_EXPERIMENT]: { A: "", B: "" },
-  [TOP_AD_EXPERIMENT]: { A: "", B: "" },
+  [ANCHOR_AD_EXPERIMENT]: { A: "3764011728", B: "2450930052" },
+  [TOP_AD_EXPERIMENT]: { A: "6825289339", B: "6434794138" },
 };
 /** The channel for one arm's manual units, or null while the experiment has no pair of channels. */
 export function adExperimentChannel(experiment: unknown, variant: unknown): string | null {

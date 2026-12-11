@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { ANCHOR_AD_EXPERIMENT, TOP_AD_EXPERIMENT } from "@tomokichi/contracts";
+import {
+  AD_EXPERIMENT_CHANNELS,
+  ANCHOR_AD_EXPERIMENT,
+  TOP_AD_EXPERIMENT,
+} from "@tomokichi/contracts";
 import { mountArticleAds } from "../lib/ads";
 
 function page(
@@ -74,7 +78,9 @@ describe("anchor ad delivery", () => {
       expect(p.browser.adsbygoogle).toEqual([]);
       p.approach();
       p.approach();
-      expect(p.browser.adsbygoogle).toEqual([{}]);
+      expect(p.browser.adsbygoogle).toEqual([
+        { params: { google_ad_channel: AD_EXPERIMENT_CHANNELS[ANCHOR_AD_EXPERIMENT][arm] } },
+      ]);
       expect(p.append).toHaveBeenCalledTimes(1);
     },
   );
@@ -114,7 +120,9 @@ describe("anchor ad delivery", () => {
     shown.mount();
     shown.script.dispatchEvent(new Event("load"));
     shown.approach();
-    expect(shown.browser.adsbygoogle).toEqual([{}]);
+    expect(shown.browser.adsbygoogle).toEqual([
+      { params: { google_ad_channel: AD_EXPERIMENT_CHANNELS[TOP_AD_EXPERIMENT].B } },
+    ]);
     for (const root of [
       { adExperiment: TOP_AD_EXPERIMENT, adVariant: "A", adAnchor: "1" },
       { adExperiment: ANCHOR_AD_EXPERIMENT, adVariant: "B", adAnchor: "1" },

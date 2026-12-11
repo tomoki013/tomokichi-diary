@@ -1,23 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
   AD_EXPERIMENT_CHANNELS,
+  ANCHOR_AD_EXPERIMENT,
   adExperimentChannel,
   isAdExperimentId,
   TOP_AD_EXPERIMENT,
 } from "../monetization.js";
 
 describe("ad experiment channels", () => {
-  it("sets no channel until both arms have one", () => {
-    expect(adExperimentChannel(TOP_AD_EXPERIMENT, "B")).toBeNull();
+  it("sets each arm's channel", () => {
+    expect(adExperimentChannel(ANCHOR_AD_EXPERIMENT, "A")).toBe("3764011728");
+    expect(adExperimentChannel(ANCHOR_AD_EXPERIMENT, "B")).toBe("2450930052");
+    expect(adExperimentChannel(TOP_AD_EXPERIMENT, "A")).toBe("6825289339");
+    expect(adExperimentChannel(TOP_AD_EXPERIMENT, "B")).toBe("6434794138");
+    expect(adExperimentChannel(TOP_AD_EXPERIMENT, "none")).toBeNull();
+    expect(adExperimentChannel("other", "A")).toBeNull();
+  });
+
+  it("sets no channel while either arm has none", () => {
     const saved = { ...AD_EXPERIMENT_CHANNELS[TOP_AD_EXPERIMENT] };
     try {
-      AD_EXPERIMENT_CHANNELS[TOP_AD_EXPERIMENT].A = "111";
+      AD_EXPERIMENT_CHANNELS[TOP_AD_EXPERIMENT].B = "";
       expect(adExperimentChannel(TOP_AD_EXPERIMENT, "A")).toBeNull();
-      AD_EXPERIMENT_CHANNELS[TOP_AD_EXPERIMENT].B = "222";
-      expect(adExperimentChannel(TOP_AD_EXPERIMENT, "A")).toBe("111");
-      expect(adExperimentChannel(TOP_AD_EXPERIMENT, "B")).toBe("222");
-      expect(adExperimentChannel(TOP_AD_EXPERIMENT, "none")).toBeNull();
-      expect(adExperimentChannel("other", "A")).toBeNull();
+      expect(adExperimentChannel(TOP_AD_EXPERIMENT, "B")).toBeNull();
     } finally {
       Object.assign(AD_EXPERIMENT_CHANNELS[TOP_AD_EXPERIMENT], saved);
     }

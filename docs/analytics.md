@@ -18,7 +18,7 @@
 - 所有者のブラウザは一度 `?internal=1` を開くと `traffic_type: internal` が付き、GA4 の「Internal Traffic」データフィルタ（2026-12-11 から有効）で落ちる。ブラウザごとの印なので、スマホ・別のブラウザでもそれぞれ開く。iPhone の Safari は 7 日サイトを開かないと印が消える。
 - `share_action` は 2026-11-15〜12-11 の間、共有ボタンを記事冒頭へ移したときにセレクタが合わず送られていなかった。直したあとの値は冒頭のボタンの数字で、11/14 以前（記事下）とは比べない。
 - 広告の実験（2026-12-12 から）：スマホは全員にアンカー広告を出し（anchor-v1 をスマホで採用）、`top-ad-v1` で記事ヘッダー直下の300×250（`placement=top_slot`、B 群だけ）の有無を比べる。群はタブの訪問ごとに固定し（sessionStorage）、`experiment_assignment` は訪問の最初の記事で1回だけ送る（後の記事は `<html data-ad-assigned="0">`）。PC・タブレットは anchor-v1（表示ごとの割り当て）を続ける。スマホかどうかは GA4 と同じくブラウザ（User-Agent）で決め、画面幅では決めない。
-- 群別の収益は、各群の手動ユニットに AdSense カスタムチャネル（`google_ad_channel`）を付けて分析基盤が実測する。チャネル ID は `packages/contracts/src/monetization.ts` の `AD_EXPERIMENT_CHANNELS` と分析基盤の `config/properties/tomokichi-diary.yaml` の `ad_channel` に同じ値を入れる。両群がそろうまで付けない（片方だけの計測にしない）。サイト収益を PV で群に割り振ることはしない。
+- 群別の収益は、各群の手動ユニットに AdSense カスタムチャネル（`google_ad_channel`）を付けて分析基盤が実測する。チャネル ID は `packages/contracts/src/monetization.ts` の `AD_EXPERIMENT_CHANNELS` と分析基盤の `config/properties/tomokichi-diary.yaml` の `ad_channel` に同じ値を入れる。両群がそろうまで付けない（片方だけの計測にしない）。チャネルは 2026-12-12 に作成済み（anchor-v1 と top-ad-v1 の A・B の4つ。広告ユニットは割り当てず、ページから付ける）。サイト収益を PV で群に割り振ることはしない。
 - 実験の採否は管理画面「分析 → 実験」（`analytics.experiment`、MCP の `get_ad_experiment_report`）が示す、開始からの累計・端末別の評価で判断する。推奨だけで、広告の変更は所有者が行う。
 - テスト用の GA4 ストリームへ送るときは、Web のビルド時に `PUBLIC_GA_DEBUG_MEASUREMENT_ID` と `PUBLIC_GA_DEBUG_HOSTNAME` を入れる。
 
