@@ -373,6 +373,9 @@ function Counts({
   );
 }
 
+const pair = (now: number | null, before: number | null, percent = false) =>
+  `${fmt(now, percent)}（${fmt(before, percent)}）`;
+
 function ArticleTable({ data }: { data: AnalyticsViewDto }) {
   const articles = useOp("article.list");
   const byId = useMemo(
@@ -380,8 +383,6 @@ function ArticleTable({ data }: { data: AnalyticsViewDto }) {
     [articles.data],
   );
   if (!data.articles.rows.length) return <Empty>この期間の記事データはありません。</Empty>;
-  const pair = (now: number | null, before: number | null, percent = false) =>
-    `${fmt(now, percent)}（${fmt(before, percent)}）`;
   return (
     <div className="table-wrap">
       <p className="muted">（）内は前期間。末尾・回遊の分母は計測表示。</p>

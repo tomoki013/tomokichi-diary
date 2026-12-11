@@ -155,6 +155,58 @@ export function ArticleList({
     );
   }
 
+  const rows = (items: readonly ArticleSummaryDto[]) => (
+    <Rows>
+      {items.map((article) => (
+        <li key={article.id}>
+          <div className="row">
+            {publishable(phaseOf(article)) && (
+              <Check
+                label={<span className="visually-hidden">{article.title}を選ぶ</span>}
+                checked={picked.includes(article.id)}
+                onChange={(on) =>
+                  setPicked((current) =>
+                    on ? [...current, article.id] : current.filter((id) => id !== article.id),
+                  )
+                }
+              />
+            )}
+            <a
+              className="row__main"
+              href={href.article(article.id)}
+              onClick={() => {
+                setSequence(ordered);
+                setTab(tab);
+              }}
+              style={{ textDecoration: "none", color: "inherit" }}
+            >
+              <span className="row__title">{article.title || article.slug}</span>
+              <span className="row__meta">
+                {article.path ?? article.slug} ·{" "}
+                {formatRelative(article.contentUpdatedAt ?? article.updatedAt)}
+              </span>
+            </a>
+            <span className="row__aside">
+              <PhaseBadge article={article} />
+              {article.isLive && article.path && (
+                <a
+                  className="row__open"
+                  href={publicUrl(article.path)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={publicUrl(article.path)}
+                  aria-label={`${article.title || article.slug} を公開ページで開く`}
+                >
+                  開く ↗
+                </a>
+              )}
+            </span>
+          </div>
+        </li>
+      ))}
+    </Rows>
+  );
+
   return (
     <Page
       title="記事"
@@ -213,59 +265,6 @@ export function ArticleList({
       )}
       <Loaded resource={list} lines={8}>
         {() => {
-          const rows = (items: readonly ArticleSummaryDto[]) => (
-            <Rows>
-              {items.map((article) => (
-                <li key={article.id}>
-                  <div className="row">
-                    {publishable(phaseOf(article)) && (
-                      <Check
-                        label={<span className="visually-hidden">{article.title}を選ぶ</span>}
-                        checked={picked.includes(article.id)}
-                        onChange={(on) =>
-                          setPicked((current) =>
-                            on
-                              ? [...current, article.id]
-                              : current.filter((id) => id !== article.id),
-                          )
-                        }
-                      />
-                    )}
-                    <a
-                      className="row__main"
-                      href={href.article(article.id)}
-                      onClick={() => {
-                        setSequence(ordered);
-                        setTab(tab);
-                      }}
-                      style={{ textDecoration: "none", color: "inherit" }}
-                    >
-                      <span className="row__title">{article.title || article.slug}</span>
-                      <span className="row__meta">
-                        {article.path ?? article.slug} ·{" "}
-                        {formatRelative(article.contentUpdatedAt ?? article.updatedAt)}
-                      </span>
-                    </a>
-                    <span className="row__aside">
-                      <PhaseBadge article={article} />
-                      {article.isLive && article.path && (
-                        <a
-                          className="row__open"
-                          href={publicUrl(article.path)}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={publicUrl(article.path)}
-                          aria-label={`${article.title || article.slug} を公開ページで開く`}
-                        >
-                          開く ↗
-                        </a>
-                      )}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </Rows>
-          );
           if (total === 0) return <Empty>該当する記事はありません。</Empty>;
           if (groups.length === 1 && groups[0]!.label === "") return rows(groups[0]!.items);
           return (

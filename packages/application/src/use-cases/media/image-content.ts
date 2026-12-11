@@ -24,21 +24,22 @@ export interface ImageContent {
   height: number | null;
 }
 
+const result = (
+  mimeType: string,
+  width: number | null,
+  height: number | null,
+): ImageContent | null =>
+  width !== null &&
+  height !== null &&
+  (width <= 0 || height <= 0 || width * height > MAX_IMAGE_PIXELS)
+    ? null
+    : { mimeType, width, height };
+
 /** Check signatures and bounded container structure without a native Worker decoder. */
 export function inspectImage(body: ArrayBuffer): ImageContent | null {
   const b = new Uint8Array(body);
   const v = new DataView(body);
   const ascii = (at: number, n: number) => String.fromCharCode(...b.subarray(at, at + n));
-  const result = (
-    mimeType: string,
-    width: number | null,
-    height: number | null,
-  ): ImageContent | null =>
-    width !== null &&
-    height !== null &&
-    (width <= 0 || height <= 0 || width * height > MAX_IMAGE_PIXELS)
-      ? null
-      : { mimeType, width, height };
   if (b.length < 12) return null;
   if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") {
     if (b.length < 45 || v.getUint32(8) !== 13 || ascii(12, 4) !== "IHDR") return null;

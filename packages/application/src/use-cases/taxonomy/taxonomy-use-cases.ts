@@ -138,6 +138,24 @@ function parseThemeMusicInput(input: ThemeMusicInput): Result<CollectionThemeMus
   });
 }
 
+const known = (values: readonly unknown[], ids: Set<string>, field: string) => {
+  const unique = [...new Set(values)];
+  if (unique.length > MAX_DEFAULTS)
+    return err({
+      code: "API_VALIDATION_FAILED",
+      message: `${field} must have at most ${MAX_DEFAULTS} entries`,
+      field,
+    });
+  const missing = unique.filter((id) => typeof id !== "string" || !ids.has(id));
+  return missing.length > 0
+    ? err({
+        code: "API_VALIDATION_FAILED",
+        message: `unknown ${field}: ${missing.join(", ")}`,
+        field,
+      })
+    : ok(unique as string[]);
+};
+
 /** Defaults name existing tags and categories only; an unknown id is rejected, not kept. */
 async function parseArticleDefaults(
   ctx: AppContext,
@@ -147,23 +165,6 @@ async function parseArticleDefaults(
     ctx.repos.taxonomy.listTags(),
     ctx.repos.taxonomy.listCategories(),
   ]);
-  const known = (values: readonly unknown[], ids: Set<string>, field: string) => {
-    const unique = [...new Set(values)];
-    if (unique.length > MAX_DEFAULTS)
-      return err({
-        code: "API_VALIDATION_FAILED",
-        message: `${field} must have at most ${MAX_DEFAULTS} entries`,
-        field,
-      });
-    const missing = unique.filter((id) => typeof id !== "string" || !ids.has(id));
-    return missing.length > 0
-      ? err({
-          code: "API_VALIDATION_FAILED",
-          message: `unknown ${field}: ${missing.join(", ")}`,
-          field,
-        })
-      : ok(unique as string[]);
-  };
   const tagIds = known(input.tagIds, new Set(tags.map((t) => t.id)), "articleDefaults.tagIds");
   if (!tagIds.ok) return err(...tagIds.errors);
   const categoryIds = known(

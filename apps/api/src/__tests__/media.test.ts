@@ -162,6 +162,13 @@ describe("media upload API", () => {
 const location = (id: string, slug: string, parentId: string | null) =>
   ({ id, slug, type: "city", parentId }) as never;
 
+const ids = async (q: string) =>
+  (
+    (await (await op("media.list", { limit: 10, query: q })).json()) as {
+      items: { id: string }[];
+    }
+  ).items.map((item) => item.id);
+
 describe("media search", () => {
   it("finds photos by the area of the articles that use them, parents included", async () => {
     const kyoto = await asset();
@@ -188,12 +195,6 @@ describe("media search", () => {
       { articleId: "a1", mediaId: kyoto.id, role: "body", sortOrder: 0, alt: "", caption: null },
     ] as never);
 
-    const ids = async (q: string) =>
-      (
-        (await (await op("media.list", { limit: 10, query: q })).json()) as {
-          items: { id: string }[];
-        }
-      ).items.map((item) => item.id);
     expect(await ids("京都")).toEqual([kyoto.id]);
     expect(await ids("fushimi")).toEqual([kyoto.id]);
     expect(await ids("京都 photo")).toEqual([kyoto.id]);
