@@ -18,7 +18,7 @@
     "@tomokichi/domain": "workspace:*",
     "@tomokichi/infra-d1": "workspace:*",
     "@tomokichi/seo": "workspace:*",
-    "astro": "^7.3.5",
+    "astro": "^7.4.14",
     "d3-geo": "^3.1.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

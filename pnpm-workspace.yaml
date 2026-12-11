@@ -30,7 +30,7 @@ overrides:
   "@modelcontextprotocol/sdk@1": ^1.32.1
   "@modelcontextprotocol/client@2": ^2.3.1
   "@modelcontextprotocol/server@2": ^2.3.1
-  hono@4: ^4.13.11
+  hono@4: ^4.13.24
   proxy-addr@2: ^2.0.8
   http-cache-semantics@4: ^4.2.1
   brace-expansion@5: ^5.0.12
@@ -43,3 +43,12 @@ overrides:
   zod@4: ^4.6.6
   body-parser@2: ^2.4.0
   ip-address@10: ^10.7.4
+  # Lifts for advisories found by `pnpm audit --prod` on 2026-12-11: cross-spawn
+  # (the MCP SDK and client), ws (miniflare and the Cloudflare vite plugin in
+  # apps/chagee), @hono/node-server (the MCP SDK) and css-what (astro's svgo;
+  # 8.x keeps parse/isTraversal, which is all svgo uses). hono and astro are
+  # raised directly in apps/api, apps/web and apps/chagee.
+  cross-spawn@7: ^7.1.2
+  ws@8: ^8.23.2
+  "@hono/node-server@2": ^2.1.11
+  css-what@7: ^8.1.0
