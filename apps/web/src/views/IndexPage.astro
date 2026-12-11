@@ -1599,6 +1599,11 @@ const labelOf = (target: Route): string => {
     });
     const photoUrl = (mediaId: string) =>
       new URL(`${location.pathname}?photo=${encodeURIComponent(mediaId)}`, location.href).href;
+    const say = (text: string) => {
+      if (!photoShareLabel) return;
+      photoShareLabel.textContent = text;
+      window.setTimeout(() => (photoShareLabel.textContent = "共有"), 2200);
+    };
     photoShare?.addEventListener("click", async () => {
       const mediaId = openPhoto?.dataset.mediaId;
       if (!mediaId) return;
@@ -1606,11 +1611,6 @@ const labelOf = (target: Route): string => {
         title: openPhoto?.dataset.title ?? document.title,
         text: openPhoto?.dataset.place ?? "",
         url: photoUrl(mediaId),
-      };
-      const say = (text: string) => {
-        if (!photoShareLabel) return;
-        photoShareLabel.textContent = text;
-        window.setTimeout(() => (photoShareLabel.textContent = "共有"), 2200);
       };
       try {
         if (navigator.share) await navigator.share(payload);

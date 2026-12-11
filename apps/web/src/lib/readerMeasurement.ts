@@ -192,18 +192,19 @@ export function mountReaderMeasurement(): void {
   // The library uses buffered performance entries; no attribution/DOM data is sent.
   void import("web-vitals")
     .then(({ onCLS, onINP, onLCP }) => {
-      const emit = (metric: { name: string; value: number }) => {
-        if (Number.isFinite(metric.value) && metric.value >= 0)
-          measureReader("web_vital", metric.value, "none", metric.name);
-      };
-      onCLS(emit);
-      onINP(emit);
-      onLCP(emit);
+      onCLS(emitWebVital);
+      onINP(emitWebVital);
+      onLCP(emitWebVital);
     })
     .catch(() => {});
 }
 
 const mounted = new WeakSet<Document>();
+function emitWebVital(metric: { name: string; value: number }): void {
+  if (Number.isFinite(metric.value) && metric.value >= 0)
+    measureReader("web_vital", metric.value, "none", metric.name);
+}
+
 function measurementContext(): {
   layout_version: "article-end-v1" | "article-placement-v2";
   experiment_id?: string;

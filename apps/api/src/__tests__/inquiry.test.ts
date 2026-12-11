@@ -219,6 +219,19 @@ beforeEach(async () => {
 
 const calledWith = (method: string) => calls.filter((call) => call.method === method);
 
+const many = (from: number, count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    ticket({
+      id: `t${from + index}`,
+      createdAt: `2026-10-01T00:00:${String(index % 60).padStart(2, "0")}.000Z`,
+    }),
+  );
+
+const subjectFor = async (subject: string) => {
+  answer.getTicket = { ok: true, value: ticket({ subject }) };
+  return (await (await op("inquiry.compose", { ticketId: "t1" })).json()).subject;
+};
+
 describe("inquiry operations", () => {
   it("sits behind the admin gate", async () => {
     const response = await app().request(
@@ -260,13 +273,6 @@ describe("inquiry operations", () => {
   });
 
   it("reads the whole inbox in the platform's largest pages", async () => {
-    const many = (from: number, count: number) =>
-      Array.from({ length: count }, (_, index) =>
-        ticket({
-          id: `t${from + index}`,
-          createdAt: `2026-10-01T00:00:${String(index % 60).padStart(2, "0")}.000Z`,
-        }),
-      );
     answer.listTickets = (_slug: string, query: { offset: number }) => ({
       ok: true,
       value: { items: query.offset === 0 ? many(0, 100) : many(100, 20), total: 120 },
@@ -589,10 +595,6 @@ describe("inquiry operations", () => {
   });
 
   it("starts the subject from the topic the reader picked, or else the lane", async () => {
-    const subjectFor = async (subject: string) => {
-      answer.getTicket = { ok: true, value: ticket({ subject }) };
-      return (await (await op("inquiry.compose", { ticketId: "t1" })).json()).subject;
-    };
     expect(await subjectFor("お仕事・取材の相談")).toBe(
       "【ともきちの旅行日記】お仕事のご相談について",
     );

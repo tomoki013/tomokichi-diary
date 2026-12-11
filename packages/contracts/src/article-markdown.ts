@@ -179,6 +179,13 @@ const isSpace = (unit: Unit | undefined): boolean =>
 const isBreak = (unit: Unit | undefined): boolean =>
   unit?.kind === "text" && unit.char === "\n" && unit.raw === "\n";
 
+const kindOf = (char: string | undefined): "space" | "punct" | "other" =>
+  char === undefined || SPACE_RE.test(char)
+    ? "space"
+    : PUNCTUATION_RE.test(char)
+      ? "punct"
+      : "other";
+
 function convertBlock(input: Unit[]): string {
   // A paragraph's lines lose their leading and trailing spaces (CommonMark);
   // marked keeps them, satteri does not.
@@ -202,12 +209,6 @@ function convertBlock(input: Unit[]): string {
     if (unit.kind === "text") return unit.char;
     return i < from ? unit.before : unit.after;
   };
-  const kindOf = (char: string | undefined): "space" | "punct" | "other" =>
-    char === undefined || SPACE_RE.test(char)
-      ? "space"
-      : PUNCTUATION_RE.test(char)
-        ? "punct"
-        : "other";
 
   const replaced = new Map<number, string>();
 

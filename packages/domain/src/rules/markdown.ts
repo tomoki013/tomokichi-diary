@@ -158,6 +158,9 @@ export function inlineInternalLinks(markdown: string): string[] {
 const PUNCTUATION_RE = /[\p{P}\p{S}]/u;
 const SPACE_RE = /\s/u;
 
+const kind = (ch: string | undefined): "space" | "punct" | "other" =>
+  ch === undefined || SPACE_RE.test(ch) ? "space" : PUNCTUATION_RE.test(ch) ? "punct" : "other";
+
 /**
  * `**…**` pairs the renderer will print as literal asterisks. CommonMark only
  * lets `**` close when it is not squeezed between punctuation and a letter, so
@@ -166,8 +169,6 @@ const SPACE_RE = /\s/u;
  * way out in those spots. Returns the unrendered spans.
  */
 export function ineffectiveBold(markdown: string): string[] {
-  const kind = (ch: string | undefined): "space" | "punct" | "other" =>
-    ch === undefined || SPACE_RE.test(ch) ? "space" : PUNCTUATION_RE.test(ch) ? "punct" : "other";
   const problems: string[] = [];
   for (const block of stripCodeFences(markdown).split(/\n\s*\n/)) {
     const text = block.replace(INLINE_CODE_RE, (code) => " ".repeat(code.length));
