@@ -18,14 +18,12 @@ export interface Env {
   LOCAL_OPERATOR_TOKEN?: string;
   /** Fine-grained GitHub token: this repository's Actions write permission only. */
   GITHUB_PUBLISH_TOKEN?: string;
-  /** This repository Actions write only; separate from content publication. */
-  ANALYTICS_GITHUB_TOKEN?: string;
   /** Bearer token Tomokichi Analytics presents to read /v1/analytics/catalog. Unset: the route does not exist. */
   ANALYTICS_CATALOG_TOKEN?: string;
   /**
-   * Tomokichi Analytics base URL (https://analytics.tomokichidiary.com). When set
-   * together with the Access service token, the analytics operations read from
-   * it instead of D1; unset keeps the D1 implementation (the rollback switch).
+   * Tomokichi Analytics base URL (https://analytics.tomokichidiary.com). Every
+   * analytics operation is answered there with the Access service token below;
+   * without both, the operations refuse.
    */
   ANALYTICS_BACKEND_URL?: string;
   /** Cloudflare Access service token for ANALYTICS_BACKEND_URL (secrets). */

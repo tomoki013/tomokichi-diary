@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { fromNodeSqlite, openInMemoryDatabase } from "@tomokichi/infra-d1/testing";
 import { analyticsHandlers } from "../../../api/src/ops/handlers/analytics";
 import type { OpScope } from "../../../api/src/ops/scope";
 import { describe, it, expect, vi } from "vitest";
@@ -17,7 +15,6 @@ import {
   escapeHtml,
   type AnalyticsEnv,
 } from "../analytics-auth";
-import { completedRange } from "@tomokichi/application";
 
 const subject = "owner";
 const context = {
@@ -176,21 +173,6 @@ describe("private analytics authorization", () => {
     });
   });
 });
-it("uses completed Japanese calendar periods at week/month/year boundaries", () => {
-  expect(completedRange("weekly", new Date("2026-10-11T15:00:00Z"))).toEqual({
-    start: "2026-10-05",
-    end: "2026-10-11",
-  });
-  expect(completedRange("weekly", new Date("2026-10-10T15:00:00Z"))).toEqual({
-    start: "2026-09-28",
-    end: "2026-10-04",
-  });
-  expect(completedRange("monthly", new Date("2026-12-31T15:00:00Z"))).toEqual({
-    start: "2026-12-01",
-    end: "2026-12-31",
-  });
-});
-
 it("completes owner consent → PKCE → authenticated read-only tools, rejects code replay and wrong token audience", async () => {
   const { env } = fixture();
   const origin = new URL(ANALYTICS_RESOURCE).origin;
@@ -263,40 +245,35 @@ it("completes owner consent → PKCE → authenticated read-only tools, rejects 
   expect(exchange.status).toBe(200);
   const tokens = (await exchange.json()) as { access_token: string; refresh_token: string };
   expect(tokens.refresh_token).toBeTruthy();
-  const db = openInMemoryDatabase();
-  for (const migration of [
-    "0015_analytics",
-    "0016_analytics_period_counts",
-    "0038_analytics_view_cache",
-    "0039_analytics_read_budget",
-    "0001_initial",
-  ])
-    db.exec(readFileSync("migrations/" + migration + ".sql", "utf8"));
-  db.exec("CREATE TABLE publication_metadata(revision_id TEXT PRIMARY KEY,metadata TEXT)");
-  db.exec(
-    "CREATE TABLE affiliate_offers(id TEXT PRIMARY KEY,status TEXT,payload TEXT,updated_at TEXT)",
-  );
   const date = "2026-11-16";
-  db.prepare("INSERT INTO analytics_days(source,date,payload) VALUES (?,?,?)").run(
-    "gsc_url",
-    date,
-    JSON.stringify({
-      date,
-      source: "gsc_url",
-      retrievedAt: date,
-      provisional: false,
-      rows: [
-        {
-          grain: "query",
-          path: "/posts/a",
-          articleId: null,
-          key: "上海 空港",
-          metrics: { clicks: 3, impressions: 10, positionSum: 50 },
+  // The admin's own handler answers through Tomokichi Analytics; the platform is faked here.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        generatedAt: `${date}T00:00:00Z`,
+        dashboard: {
+          range: { start: date, end: date },
+          segments: [],
+          experiments: [],
+          sections: ["queries"],
+          articles: { rows: [], total: 0 },
+          daily: [],
+          queries: { rows: [{ query: "上海 空港", intent: "non_chagee", clicks: 3 }], total: 1 },
         },
-      ],
-    }),
+      }),
+    ),
   );
-  const scope = { db: () => fromNodeSqlite(db) } as OpScope;
+  const scope = {
+    db: () => {
+      throw new Error("D1 read on an analytics operation");
+    },
+    env: {
+      ANALYTICS_BACKEND_URL: "https://analytics.example.com",
+      ANALYTICS_ACCESS_CLIENT_ID: "id.access",
+      ANALYTICS_ACCESS_CLIENT_SECRET: "s3cret",
+    },
+  } as unknown as OpScope;
   const calls: Request[] = [];
   const operatorApi = {
     fetch: vi.fn(async (request: Request) => {
@@ -416,18 +393,14 @@ it("completes owner consent → PKCE → authenticated read-only tools, rejects 
   const admin = await analyticsHandlers["analytics.dashboard"](scope, options);
   expect(throughMcp.structuredContent.dashboard).toEqual(admin.dashboard);
   expect(JSON.parse(throughMcp.content[0].text)).toEqual(throughMcp.structuredContent);
-  expect(throughMcp.structuredContent.dashboard.queries.rows[0]).toMatchObject({
-    query: "上海 空港",
-    intent: "non_chagee",
-    clicks: 3,
-  });
+  expect(JSON.stringify(throughMcp.structuredContent)).toContain("上海 空港");
   for (const invalid of [{ limit: 101 }, { offset: -1 }, { start: "2026-02-30" }])
     expect((await readDashboard({ ...options, ...invalid })).isError).toBe(true);
   // A prompt written for the old tool definition still gets an answer.
   expect(
     (await readDashboard({ ...options, sections: ["themes"], includeSnapshot: true })).isError,
   ).not.toBe(true);
-  db.close();
+  vi.unstubAllGlobals();
   const refreshed = await send("/analytics/oauth/token", {
     method: "POST",
     body: new URLSearchParams({
