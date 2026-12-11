@@ -48,7 +48,9 @@ export function buildDescription(revision: ArticleRevision): string {
 }
 
 export function buildRobots(config: SeoConfig, noindex: boolean): string {
-  return !config.indexable || noindex ? "noindex, nofollow" : "index, follow";
+  return !config.indexable || noindex
+    ? "noindex, nofollow"
+    : "index, follow, max-image-preview:large";
 }
 
 export function buildArticleMetadata(config: SeoConfig, input: ArticleMetadataInput): PageMetadata {
