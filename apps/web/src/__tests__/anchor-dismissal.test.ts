@@ -23,7 +23,9 @@ function page() {
     readyState: "complete",
     visibilityState: "visible",
     body: {},
-    documentElement: { dataset: { adExperiment: ANCHOR_AD_EXPERIMENT, adVariant: "B" } },
+    documentElement: {
+      dataset: { adExperiment: ANCHOR_AD_EXPERIMENT, adVariant: "B", adAnchor: "1" },
+    },
     addEventListener() {},
     querySelectorAll: (selector: string) => (selector === "[data-article-ad]" ? [slot] : [anchor]),
     querySelector: (selector: string) =>

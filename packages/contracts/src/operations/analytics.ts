@@ -80,6 +80,138 @@ export interface SavedReportDto {
   readonly generatedAt: string;
 }
 
+/**
+ * Experiment evaluation from Tomokichi Analytics (read-only). The platform
+ * recommends per device; the owner decides and changes ads here.
+ */
+export type ExperimentRecommendationDto =
+  | "adopt_b"
+  | "keep_a"
+  | "continue"
+  | "owner_review"
+  | "check_assignment"
+  | "decided"
+  | "not_targeted";
+export interface ExperimentDecisionDto {
+  readonly date: string;
+  readonly devices: readonly string[];
+  readonly decision: string;
+  readonly variant?: string;
+  readonly by: string;
+  readonly note?: string;
+}
+export interface ExperimentDeviceBriefDto {
+  readonly device: string;
+  readonly recommendation: ExperimentRecommendationDto;
+  readonly decidable: boolean;
+  readonly viewsA: number;
+  readonly viewsB: number;
+  readonly daysA: number;
+  readonly daysB: number;
+  readonly daysToDecide?: number;
+}
+export interface ExperimentListResultDto {
+  readonly asOf: string;
+  readonly generatedAt: string;
+  readonly items: readonly {
+    readonly experimentId: string;
+    readonly kind: string;
+    readonly description: string;
+    readonly hypothesis: string;
+    readonly status: "not_started" | "running" | "ended";
+    readonly decision: string;
+    readonly startedAt: string | null;
+    readonly plannedReviewAt: string | null;
+    readonly reviewDue: boolean;
+    readonly endedAt: string | null;
+    readonly targetDevices: readonly string[];
+    readonly devices: readonly ExperimentDeviceBriefDto[];
+  }[];
+}
+/** One metric, B against A. Rates are 0–1; intervals are 95%; null = not measured. */
+export interface ExperimentComparisonDto {
+  readonly metric: string;
+  readonly label: string;
+  readonly role: "primary" | "guardrail" | "diagnostic";
+  readonly unit: string;
+  readonly direction: number;
+  readonly basis: "visitor_clusters" | "page_views_unclustered" | "days" | "not_measured";
+  readonly a: number | null;
+  readonly b: number | null;
+  readonly denominatorA: number;
+  readonly denominatorB: number;
+  readonly absoluteDifference: number | null;
+  readonly ci95: readonly [number, number] | null;
+  readonly relativeDifference: number | null;
+  readonly relativeCi95: readonly [number, number] | null;
+  readonly pValue: number | null;
+  readonly significant: boolean;
+  readonly minimumDetectableEffect: number | null;
+  readonly nonInferiorityMargin?: number;
+  readonly nonInferiority: "non_inferior" | "inferior" | "inconclusive" | "not_set";
+  readonly requiredPerArm?: number;
+  readonly outcome: "better" | "worse" | "no_clear_difference";
+  readonly note?: string;
+}
+export interface ExperimentDeviceReviewDto extends ExperimentDeviceBriefDto {
+  readonly targeted: boolean;
+  readonly ownerDecision: ExperimentDecisionDto | null;
+  readonly srm: {
+    readonly expectedShareB: number;
+    readonly observedShareB: number;
+    readonly pValue: number;
+    readonly mismatch: boolean;
+    readonly sufficient: boolean;
+  } | null;
+  readonly comparisons: readonly ExperimentComparisonDto[];
+  readonly reasons: readonly string[];
+}
+export interface ExperimentReportResultDto {
+  readonly generatedAt: string;
+  readonly experimentId: string;
+  readonly description: string;
+  readonly hypothesis: string;
+  readonly status: "not_started" | "running" | "ended";
+  readonly decision: string;
+  readonly decisionHistory: readonly ExperimentDecisionDto[];
+  readonly startedAt: string | null;
+  readonly startedAtSource: string;
+  readonly plannedReviewAt: string | null;
+  readonly reviewDue: boolean;
+  readonly endedAt: string | null;
+  readonly asOf: string;
+  readonly assignmentUnit: string;
+  readonly variants: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly allocation: number;
+  }[];
+  readonly targetDevices: readonly string[];
+  readonly minimumSampleSize: number;
+  readonly minimumDuration: number;
+  readonly devices: readonly ExperimentDeviceReviewDto[];
+  readonly windows: readonly {
+    readonly name: string;
+    readonly range: AnalyticsRangeDto;
+    readonly basis: string;
+    readonly empty: boolean;
+    readonly note?: string;
+    readonly devices: readonly {
+      readonly device: string;
+      readonly viewsA: number;
+      readonly viewsB: number;
+      readonly comparisons: readonly ExperimentComparisonDto[];
+    }[];
+  }[];
+  readonly dataQuality: readonly {
+    readonly kind: string;
+    readonly severity: string;
+    readonly subject: string;
+    readonly message: string;
+  }[];
+  readonly caveats: readonly string[];
+}
+
 /** Affiliate providers and imports, as the analytics platform reports them. Never carries credentials. */
 export const AFFILIATE_MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const AFFILIATE_BASES = ["day", "event", "departure", "payment", "update"] as const;
@@ -296,6 +428,27 @@ export const analyticsOperations = {
     description:
       "保存済みの週次・月次レポートの一覧（期間と保存日時だけ）を新しい順に12件まで返します。中身は get_analytics_report に period と start を渡して読みます。",
     tool: { name: "list_analytics_reports", title: "保存済みの分析レポート" },
+    target,
+  }),
+  "analytics.experiments": operation<ExperimentListResultDto>()({
+    kind: "read",
+    surface: "analytics",
+    input: v.object({}),
+    description:
+      "A/B 実験の一覧と進捗を返します：仮説、状態、所有者の判断、開始日・判定予定日、対象端末、端末ごとの両群の表示数・判定可能か・現在の推奨・判定までの推定日数。推奨だけで、広告は変えられません。",
+    tool: { name: "list_ad_experiments", title: "A/B 実験の一覧と進捗" },
+    target,
+  }),
+  "analytics.experiment": operation<ExperimentReportResultDto>()({
+    kind: "read",
+    surface: "analytics",
+    input: v.object({
+      experimentId: v.string({ min: 1, max: 60, pattern: /^[a-z0-9][a-z0-9-]{0,59}$/ }),
+      week: v.describe(v.maybe(plainDate), "当週・前週の窓に使う完了した週の月曜日。省略時は直近"),
+    }),
+    description:
+      "1つの A/B 実験を開始からの累計で端末別に評価します（正式な判定）。当週・前週・開始前・判断後は参考値です。指標ごとに両群の値、差と95%信頼区間、相対差、p値、検出可能な最小効果、非劣性の判定、必要サンプル数、端末ごとのサンプル比率の検定、推奨と理由、データ品質を返します。群別の収益は AdSense のカスタムチャネルで実測したときだけ値があり、サイト収益をPVで按分しません。推奨だけで、広告の変更は所有者が行います。",
+    tool: { name: "get_ad_experiment_report", title: "A/B 実験の累計評価" },
     target,
   }),
   "analytics.affiliateStatus": operation<AffiliateStatusResultDto>()({

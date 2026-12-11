@@ -1,4 +1,4 @@
-import { ANCHOR_AD_EXPERIMENT } from "@tomokichi/contracts";
+import { SITE_AD_EXPERIMENTS, TOP_AD_EXPERIMENT, adExperimentChannel } from "@tomokichi/contracts";
 import { trackAdSlotRendered } from "./articleTracking";
 import { measureReader } from "./readerMeasurement";
 
@@ -7,7 +7,11 @@ declare global {
   var googlefc: { callbackQueue?: (() => void)[]; showRevocationMessage?: () => void } | undefined;
 }
 
-/** One ad slot: after the story or in the body. Google handles the site's published CMP message. */
+type Placement = "article_end" | "body_slot" | "top_slot";
+const placementOf = (value: string | undefined): Placement =>
+  value === "body_slot" || value === "top_slot" ? value : "article_end";
+
+/** One ad slot: under the header (mobile test arm B), in the body or after the story. Google handles the site's published CMP message. */
 export function mountArticleAd(
   slot: HTMLElement,
   doc: Document = document,
@@ -19,10 +23,19 @@ export function mountArticleAd(
     slot.dataset["adMounted"]
   )
     return;
+  const placement = placementOf(slot.dataset["placement"]);
+  const assignment = doc.documentElement.dataset;
+  // The slot under the header is in every page but shown only to arm B of the mobile test.
+  if (
+    placement === "top_slot" &&
+    (assignment["adExperiment"] !== TOP_AD_EXPERIMENT || assignment["adVariant"] !== "B")
+  )
+    return;
   slot.dataset["adMounted"] = "1";
   const ad = slot.querySelector<HTMLElement>(".article-ad__unit");
   if (!ad?.dataset["adClient"] || !ad.dataset["adSlot"]) return;
-  const placement = slot.dataset["placement"] === "body_slot" ? "body_slot" : "article_end";
+  // Each arm's manual units carry its AdSense custom channel, so revenue is measured per arm.
+  const channel = adExperimentChannel(assignment["adExperiment"], assignment["adVariant"]);
   const measure = (name: Parameters<typeof measureReader>[0]) => measureReader(name, 1, placement);
   measure("ad_eligible");
   let statusSent = false;
@@ -112,7 +125,7 @@ export function mountArticleAd(
         ad.dataset["adClient"]!,
         () => {
           browser.adsbygoogle ??= [];
-          browser.adsbygoogle.push({});
+          browser.adsbygoogle.push(channel ? { params: { google_ad_channel: channel } } : {});
         },
         () => {
           measure("ad_script_error");
@@ -135,7 +148,10 @@ export function mountArticleAd(
   });
 }
 
-/** Both arms load the library at the same time. Each manual unit still waits until approached. */
+/**
+ * In a test both arms load the library at the same time, and so does every
+ * page that shows the anchor. Each manual unit still waits until approached.
+ */
 export function mountArticleAds(
   doc: Document = document,
   browser: typeof globalThis = globalThis,
@@ -143,9 +159,11 @@ export function mountArticleAds(
   if (!["tomokichidiary.com", "www.tomokichidiary.com"].includes(browser.location.hostname)) return;
   const slots = [...doc.querySelectorAll<HTMLElement>("[data-article-ad]")];
   const client = slots[0]?.querySelector<HTMLElement>(".article-ad__unit")?.dataset["adClient"];
-  if (client && doc.documentElement.dataset["adExperiment"] === ANCHOR_AD_EXPERIMENT) {
+  const root = doc.documentElement.dataset;
+  const tested = SITE_AD_EXPERIMENTS.some((id) => id === root["adExperiment"]);
+  if (client && (tested || root["adAnchor"] === "1")) {
     const load = () => {
-      if (doc.documentElement.dataset["adVariant"] === "B") observeAnchorResult(doc, browser);
+      if (root["adAnchor"] === "1") observeAnchorResult(doc, browser);
       loadAdSense(doc, client);
     };
     if (doc.readyState === "complete") load();
@@ -216,10 +234,10 @@ function loadAdSense(doc: Document, client: string, ready?: () => void, error?: 
   const script = doc.createElement("script");
   script.async = true;
   script.crossOrigin = "anonymous";
-  // Google's documented opt-in to a regular, dismissible bottom anchor.
-  // The site's account-level Auto ads are off for the control group.
-  const assignment = doc.documentElement.dataset;
-  if (assignment["adExperiment"] === ANCHOR_AD_EXPERIMENT && assignment["adVariant"] === "B")
+  // Google's documented opt-in to a regular, dismissible bottom anchor:
+  // every mobile reader, and arm B of the desktop/tablet test. The account's
+  // Auto ads stay off, so no other page or arm gets an anchor.
+  if (doc.documentElement.dataset["adAnchor"] === "1")
     script.dataset["overlays"] = "collapsed-bottom";
   script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
   script.addEventListener(

@@ -252,6 +252,8 @@ const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
       )}
     </header>
 
+    {adPlan.top && <ArticleAd unit={adPlan.top.unit} placement="top_slot" slotKey="top" />}
+
     <div class="article-intro">
       <div class="article-author">
         <span class="article-author__mark" aria-hidden="true">

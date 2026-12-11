@@ -100,6 +100,8 @@ describe("tool list", () => {
       "get_analytics_dashboard",
       "get_analytics_trend",
       "list_analytics_reports",
+      "list_ad_experiments",
+      "get_ad_experiment_report",
     ]);
   });
 

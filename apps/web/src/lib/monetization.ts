@@ -1,5 +1,6 @@
 import {
   ANCHOR_AD_EXPERIMENT,
+  TOP_AD_EXPERIMENT,
   DEFAULT_AD_UNIT,
   resolveStandardAdBody,
   isPublicAffiliatePlacement,
@@ -17,7 +18,14 @@ export interface AdPlan {
   end: { unit: string } | null;
   marker: { key: string; unit: string } | null;
   markdown: string;
+  /** Desktop and tablet: the anchor test (anchor-v1). */
   experiment: typeof ANCHOR_AD_EXPERIMENT | null;
+  /** Mobile: the ad-under-the-header test (top-ad-v1). */
+  mobileExperiment: typeof TOP_AD_EXPERIMENT | null;
+  /** Mobile shows the bottom anchor to every reader (adopted 2026-12-11), test or not. */
+  mobileAnchor: boolean;
+  /** The unit arm B of the mobile test shows under the article header. */
+  top: { unit: string } | null;
 }
 
 /** Apply the site policy to the published revision, including articles without an ad snapshot. */
@@ -35,6 +43,9 @@ export function buildAdPlan(
     marker: null,
     markdown,
     experiment: null,
+    mobileExperiment: null,
+    mobileAnchor: false,
+    top: null,
   };
   if (config?.enabled === false || flags.adsEnabled === false) return plan;
   if (!flags.placements)
@@ -75,6 +86,9 @@ export function buildAdPlan(
       : null,
     markdown: body.markdown,
     experiment: flags.experiments ? ANCHOR_AD_EXPERIMENT : null,
+    mobileExperiment: flags.experiments ? TOP_AD_EXPERIMENT : null,
+    mobileAnchor: true,
+    top: flags.experiments ? { unit: endUnit } : null,
   };
 }
 

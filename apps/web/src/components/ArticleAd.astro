@@ -2,7 +2,7 @@
 import { adsenseClient, articleAdSlot } from "../lib/site";
 interface Props {
   unit?: string;
-  placement?: "article_end" | "body_slot";
+  placement?: "article_end" | "body_slot" | "top_slot";
   slotKey?: string;
 }
 const { unit = articleAdSlot, placement = "article_end", slotKey = "article-end" } = Astro.props;
@@ -39,6 +39,18 @@ const { unit = articleAdSlot, placement = "article_end", slotKey = "article-end"
   }
   .article-ad[data-placement="body_slot"] {
     margin-block: 4rem;
+  }
+  /* In every page, shown only to arm B of the mobile test; the arm is set
+     before the article is parsed, so the space is there from the first paint. */
+  .article-ad[data-placement="top_slot"] {
+    display: none;
+    margin-block: 1.5rem;
+  }
+  @media (min-width: 350px) {
+    :global(html[data-ad-experiment="top-ad-v1"][data-ad-variant="B"])
+      .article-ad[data-placement="top_slot"] {
+      display: block;
+    }
   }
   .article-ad small,
   .article-ad a {
