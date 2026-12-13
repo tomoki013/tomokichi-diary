@@ -163,7 +163,10 @@ export function mountArticleAds(
   const tested = SITE_AD_EXPERIMENTS.some((id) => id === root["adExperiment"]);
   if (client && (tested || root["adAnchor"] === "1")) {
     const load = () => {
-      if (root["adAnchor"] === "1") observeAnchorResult(doc, browser);
+      if (root["adAnchor"] === "1") {
+        observeAnchorResult(doc, browser);
+        reserveAnchorSpace(doc, browser);
+      }
       loadAdSense(doc, client);
     };
     if (doc.readyState === "complete") load();
@@ -172,11 +175,65 @@ export function mountArticleAds(
   for (const slot of slots) mountArticleAd(slot, doc, browser);
 }
 
+const ANCHOR_SELECTOR =
+  'ins.adsbygoogle[data-anchor-status], ins.adsbygoogle[data-ad-format="anchor"]';
+
+const anchorSpaces = new WeakSet<Document>();
+/**
+ * Buttons fixed to the bottom corner (the contents button, the series
+ * player's return) sit above the anchor instead of under it. The space is how
+ * much of the screen's bottom the shown anchor covers, so it shrinks to the
+ * tab when the reader collapses it and to 0 when they close it.
+ */
+function reserveAnchorSpace(doc: Document, browser: typeof globalThis): void {
+  if (
+    anchorSpaces.has(doc) ||
+    !browser.MutationObserver ||
+    !browser.requestAnimationFrame ||
+    !doc.body
+  )
+    return;
+  anchorSpaces.add(doc);
+  let frame = 0;
+  const measure = () => {
+    frame = 0;
+    let space = 0;
+    for (const anchor of doc.querySelectorAll<HTMLElement>(ANCHOR_SELECTOR)) {
+      const status = anchor.dataset["adStatus"];
+      if (
+        anchor.dataset["anchorStatus"] === "dismissed" ||
+        status === "unfilled" ||
+        status === "unfill-optimized"
+      )
+        continue;
+      const rect = anchor.getBoundingClientRect();
+      if (rect.height > 0) space = Math.max(space, browser.innerHeight - rect.top);
+    }
+    doc.documentElement.style.setProperty(
+      "--ad-anchor-space",
+      `${Math.max(0, Math.round(space))}px`,
+    );
+  };
+  const schedule = () => {
+    if (!frame) frame = browser.requestAnimationFrame(measure);
+  };
+  new browser.MutationObserver(schedule).observe(doc.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["style", "data-ad-status", "data-anchor-status", "data-anchor-shown"],
+  });
+  browser.addEventListener("resize", schedule, { passive: true });
+  // Collapsing slides the anchor down; measure where it ends up.
+  doc.addEventListener("transitionend", schedule, true);
+  schedule();
+}
+
 const anchorObservers = new WeakSet<Document>();
 function observeAnchorResult(doc: Document, browser: typeof globalThis): void {
   if (anchorObservers.has(doc) || !browser.MutationObserver || !doc.body) return;
   anchorObservers.add(doc);
-  const selector = 'ins.adsbygoogle[data-anchor-status], ins.adsbygoogle[data-ad-format="anchor"]';
+  const selector = ANCHOR_SELECTOR;
   let resultSent = false;
   let dismissedSent = false;
   // The fill result once, then the reader closing a shown anchor once (Google

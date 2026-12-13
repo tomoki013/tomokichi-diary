@@ -37,12 +37,14 @@ const debugMeasurementId = process.env.PUBLIC_GA_DEBUG_MEASUREMENT_ID;
 const primaryNav = [
   { href: "/", label: "ホーム", footerLabel: "Home" },
   { href: "/posts", label: "記事", footerLabel: "Blog" },
-  { href: "/notes", label: "日記", footerLabel: "Travel Notes" },
+  // 日記はヘッダーとメニューに出さず、フッターからだけたどる。
+  { href: "/notes", label: "日記", footerLabel: "Travel Notes", inHeader: false },
   { href: "/destination", label: "旅先", footerLabel: "Destinations" },
   { href: "/gallery", label: "写真", footerLabel: "Gallery" },
   { href: "/collections", label: "コレクション", footerLabel: "Collections" },
   { href: "/about", label: "ブログについて", footerLabel: "About" },
 ];
+const headerNav = primaryNav.filter((item) => item.inHeader !== false);
 
 const footerNav = [
   { href: "/faq", label: "よくある質問" },
@@ -68,6 +70,7 @@ const footerGroups = [
       { href: "/faq", label: "よくある質問" },
       { href: "/contact", label: "お問い合わせ" },
       { href: "/sitemap", label: "サイトマップ" },
+      { href: "https://status.tomokichidiary.com", label: "稼働状況", external: true },
     ],
   },
   { title: "サイトについて", links: footerNav.filter((item) => item.href.startsWith("/legal/")) },
@@ -191,7 +194,7 @@ const socialLinks = [
             </span>
           </a>
           <nav class="site-nav" aria-label="メインナビゲーション">
-            {primaryNav.map((item) => (
+            {headerNav.map((item) => (
               <a
                 href={item.href}
                 aria-current={
@@ -247,7 +250,7 @@ const socialLinks = [
             </button>
           </header>
           <nav>
-            {primaryNav.map((item) => (
+            {headerNav.map((item) => (
               <a
                 href={item.href}
                 aria-current={
@@ -363,7 +366,14 @@ const socialLinks = [
                   <ul>
                     {group.links.map((item) => (
                       <li>
-                        <a href={item.href}>{item.label}</a>
+                        {"external" in item && item.external ? (
+                          <a href={item.href} target="_blank" rel="noopener">
+                            {item.label}
+                            <span class="sr-only">（新しいタブで開きます）</span>
+                          </a>
+                        ) : (
+                          <a href={item.href}>{item.label}</a>
+                        )}
                       </li>
                     ))}
                   </ul>

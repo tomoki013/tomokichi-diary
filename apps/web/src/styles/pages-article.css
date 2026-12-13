@@ -642,7 +642,7 @@
     position: fixed;
     z-index: 40;
     right: 1rem;
-    bottom: calc(1.2rem + var(--cookie-banner-space, 0px));
+    bottom: calc(1.2rem + var(--bottom-overlay-space));
     display: none;
     align-items: center;
     gap: 0.45rem;
@@ -660,6 +660,7 @@
     transition:
       opacity var(--speed) var(--ease),
       transform var(--speed) var(--ease),
+      bottom var(--speed) var(--ease),
       background var(--speed) var(--ease);
   }
 
@@ -688,7 +689,7 @@
      mostly empty. */
   .mobile-toc-sheet {
     position: absolute;
-    inset: auto 0.75rem calc(0.75rem + var(--cookie-banner-space, 0px)) auto;
+    inset: auto 0.75rem calc(0.75rem + var(--bottom-overlay-space)) auto;
     display: grid;
     gap: 0.7rem;
     width: min(22rem, calc(100% - 1.5rem));
