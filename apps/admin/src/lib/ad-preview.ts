@@ -28,6 +28,8 @@ export interface AdPreview {
   >[];
   siteAdsEnabled: boolean;
   legacyKeys: string[];
+  /** Preview URLs of card photos, by media ID. */
+  photos?: Readonly<Record<string, string>>;
 }
 
 export function previewAdBody(markdown: string, preview: AdPreview | null) {
@@ -63,6 +65,7 @@ const box = (kind: string, label: string, note: string) =>
 export function affiliatePreviewHtml(
   slot: MonetizationPlacement,
   offers: AdPreview["offers"],
+  photos: AdPreview["photos"] = {},
 ): string | null {
   const offer = offers.find((o) => o.id === slot.offerId);
   if (
@@ -74,16 +77,22 @@ export function affiliatePreviewHtml(
     !isAffiliateUrl(offer.provider, offer.url)
   )
     return null;
-  const display = affiliateDisplayFor(slot, offer);
+  // The preview stands the media ID in for the library path, then looks its URL up.
+  const display = affiliateDisplayFor(slot, offer, (mediaId) =>
+    photos[mediaId] ? { storageKey: mediaId, width: null, height: null } : null,
+  );
   if (!display.heading.trim()) return null;
-  return renderAffiliatePlacement({
-    key: slot.key,
-    position: slot.position,
-    provider: offer.provider,
-    url: offer.url,
-    format: offer.format as "text" | "booking_card",
-    ...display,
-  });
+  return renderAffiliatePlacement(
+    {
+      key: slot.key,
+      position: slot.position,
+      provider: offer.provider,
+      url: offer.url,
+      format: offer.format as "text" | "booking_card",
+      ...display,
+    },
+    { imageSrc: (mediaId) => photos[mediaId] ?? "" },
+  );
 }
 
 /** Marker lines become placeholders the rendered HTML swaps for mock boxes. */
@@ -117,7 +126,7 @@ export function withAdMocks(
         slot ? "一時停止中・読者には出ません" : "設定のない枠・公開前チェックで止まります",
       );
     if (slot.kind === "affiliate") {
-      const rendered = affiliatePreviewHtml(slot, preview.offers);
+      const rendered = affiliatePreviewHtml(slot, preview.offers, preview.photos);
       if (rendered) return rendered;
       const offer = preview.offers.find((o) => o.id === slot.offerId);
       return box(

@@ -11,7 +11,8 @@ import {
 import { op } from "../../data/client";
 import { useAction } from "../../data/hooks";
 import { affiliatePreviewHtml, type AdPreview } from "../../lib/ad-preview";
-import { Badge, Button, Select, TextArea, TextInput } from "../../ui/parts";
+import { MediaPicker } from "../../ui/MediaPicker";
+import { Badge, Button, Field, Select, TextArea, TextInput } from "../../ui/parts";
 
 const touches = ["ads", "article"];
 
@@ -30,6 +31,10 @@ interface Form {
   description: string;
   ctaLabel: string;
   routes: string;
+  /** Card photo from the library; empty for none. */
+  imageId: string;
+  imageAlt: string;
+  focusY: number;
 }
 
 const formOf = (p: MonetizationPlacement): Form => ({
@@ -40,6 +45,9 @@ const formOf = (p: MonetizationPlacement): Form => ({
   description: p.display?.description ?? "",
   ctaLabel: p.display?.ctaLabel ?? "",
   routes: (p.display?.routes ?? []).join("\n"),
+  imageId: p.display?.image?.mediaId ?? "",
+  imageAlt: p.display?.image?.alt ?? "",
+  focusY: p.display?.image?.focusY ?? 50,
 });
 
 /** Empty fields fall back to the offer, so they are left out rather than saved blank. */
@@ -54,6 +62,15 @@ function displayOf(form: Form): PlacementDisplay | undefined {
     ...(form.description.trim() ? { description: form.description.trim() } : {}),
     ...(form.ctaLabel.trim() ? { ctaLabel: form.ctaLabel.trim() } : {}),
     ...(routes.length ? { routes } : {}),
+    ...(form.imageId
+      ? {
+          image: {
+            mediaId: form.imageId,
+            alt: form.imageAlt.trim(),
+            ...(form.focusY !== 50 ? { focusY: form.focusY } : {}),
+          },
+        }
+      : {}),
   };
   return Object.keys(display).length ? display : undefined;
 }
@@ -185,6 +202,10 @@ function PlacementRow({
   onSave: (form: Form) => void;
 }) {
   const [form, setForm] = useState<Form>(() => formOf(placement));
+  const [picking, setPicking] = useState(false);
+  // A photo picked here is not saved yet, so its URL is not among the server's.
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const photos = { ...preview.photos, ...picked };
   const set = (change: Partial<Form>) => setForm((current) => ({ ...current, ...change }));
   const offer = preview.offers.find((o) => o.id === form.offerId);
   const draft: MonetizationPlacement = {
@@ -193,7 +214,9 @@ function PlacementRow({
     status: form.status,
     ...(displayOf(form) ? { display: displayOf(form) } : {}),
   };
-  const html = affiliatePreviewHtml(draft, preview.offers);
+  const html = affiliatePreviewHtml(draft, preview.offers, photos);
+  const isCard =
+    form.variant === "card" || (form.variant === "" && offer?.format === "booking_card");
   return (
     <div className="affiliate-editor__row">
       <div className="inline">
@@ -263,6 +286,68 @@ function PlacementRow({
             hint={`リンクにはせず文字だけで出します。${AFFILIATE_TEXT_LIMITS.routes}行まで`}
             onChange={(routes) => set({ routes })}
           />
+          <Field
+            label="写真（カードだけ）"
+            hint={
+              isCard
+                ? "本人が撮った写真を画像ライブラリから選びます。3:2に切り抜いて、スマホでは上、PCでは左に出ます"
+                : "表示形式がカードのときだけ出ます"
+            }
+          >
+            {() => (
+              <div className="inline">
+                {form.imageId && photos[form.imageId] && (
+                  <img className="affiliate-editor__thumb" src={photos[form.imageId]} alt="" />
+                )}
+                <Button kind="secondary" onClick={() => setPicking(true)}>
+                  {form.imageId ? "写真を変える" : "写真を選ぶ"}
+                </Button>
+                {form.imageId && (
+                  <Button kind="quiet" onClick={() => set({ imageId: "", imageAlt: "" })}>
+                    写真を外す
+                  </Button>
+                )}
+              </div>
+            )}
+          </Field>
+          {form.imageId && (
+            <>
+              <TextInput
+                label="写真の説明（代替テキスト）"
+                value={form.imageAlt}
+                max={AFFILIATE_TEXT_LIMITS.imageAlt}
+                placeholder="例：バルセロナ・サンツ駅の発車案内板"
+                onChange={(imageAlt) => set({ imageAlt })}
+              />
+              <Field label={`切り抜く位置（上から ${form.focusY}%）`}>
+                {(id) => (
+                  <input
+                    id={id}
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={form.focusY}
+                    onChange={(event) => set({ focusY: Number(event.target.value) })}
+                  />
+                )}
+              </Field>
+            </>
+          )}
+          {picking && (
+            <MediaPicker
+              title="カードの写真"
+              onClose={() => setPicking(false)}
+              onPick={(asset) => {
+                setPicked((current) => ({
+                  ...current,
+                  [asset.id]: asset.thumbnailUrl ?? asset.url,
+                }));
+                set({ imageId: asset.id });
+                setPicking(false);
+              }}
+            />
+          )}
           <Select
             label="状態"
             value={form.status}
@@ -295,7 +380,12 @@ function PlacementRow({
             </p>
           )}
           <div className="inline">
-            <Button kind="primary" busy={busy} onClick={() => onSave(form)}>
+            <Button
+              kind="primary"
+              busy={busy}
+              disabled={Boolean(form.imageId) && !form.imageAlt.trim()}
+              onClick={() => onSave(form)}
+            >
               この枠を保存
             </Button>
           </div>

@@ -16,13 +16,19 @@ export const AFFILIATE_LINK_REL = "sponsored nofollow noopener";
 /**
  * The one renderer for an affiliate introduction, used by the public page and
  * the admin preview alike so the two cannot drift. Markup only: the look is
- * the site's `.affiliate` rules. No images, scripts or extra requests.
+ * the site's `.affiliate` rules. No scripts; a card's photo is a plain lazy
+ * `<img>` with its size, which the site turns into responsive sources.
  *
  * - compact: label, service, one line, a button.
- * - card: label, heading, a short text, optional routes (plain text), a button.
+ * - card: optional photo, label, heading, a short text, optional routes (plain text), a button.
  * - text: a sentence and a link, set in the prose.
+ *
+ * `imageSrc` turns a library path into a URL; without it no photo is drawn.
  */
-export function renderAffiliatePlacement(p: PublicAffiliatePlacement): string {
+export function renderAffiliatePlacement(
+  p: PublicAffiliatePlacement,
+  options: { imageSrc?: (storageKey: string) => string } = {},
+): string {
   const variant = affiliateVariantOf(p);
   const cta = escape(affiliateCtaLabelOf(p));
   const href = escape(p.url);
@@ -44,5 +50,9 @@ export function renderAffiliatePlacement(p: PublicAffiliatePlacement): string {
   const routes = p.routes?.length
     ? `<ul class="affiliate__routes">${p.routes.map((route) => `<li>${escape(route)}</li>`).join("")}</ul>`
     : "";
-  return `<aside class="affiliate affiliate--card" ${attrs} aria-label="広告・${provider}"><p class="affiliate__label">広告・${provider}</p><p class="affiliate__heading">${heading}</p>${description}${routes}${link("button affiliate__cta")}</aside>`;
+  const image =
+    p.image && options.imageSrc
+      ? `<div class="affiliate__media" style="--affiliate-focus:${p.image.focusY ?? 50}%"><img src="${escape(options.imageSrc(p.image.storageKey))}" alt="${escape(p.image.alt)}"${p.image.width ? ` width="${p.image.width}"` : ""}${p.image.height ? ` height="${p.image.height}"` : ""} loading="lazy" decoding="async"></div>`
+      : "";
+  return `<aside class="affiliate affiliate--card${image ? " affiliate--photo" : ""}" ${attrs} aria-label="広告・${provider}">${image}<div class="affiliate__content"><p class="affiliate__label">広告・${provider}</p><p class="affiliate__heading">${heading}</p>${description}${routes}${link("button affiliate__cta")}</div></aside>`;
 }

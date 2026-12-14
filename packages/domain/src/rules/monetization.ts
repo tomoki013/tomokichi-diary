@@ -8,6 +8,7 @@ import {
 } from "@tomokichi/contracts";
 import type {
   AdExperiment,
+  AffiliateImageSource,
   ArticleMonetization,
   MonetizationSettings,
   PublicMonetization,
@@ -81,9 +82,12 @@ export function validateMonetization(
     MAX_AFFILIATE_PLACEMENTS
   )
     reject(`アフィリエイト紹介は1記事${MAX_AFFILIATE_PLACEMENTS}件までです`);
-  for (const p of config.placements)
+  for (const p of config.placements) {
     if (p.kind !== "affiliate" && p.display)
       reject(`配置 ${p.key} の表示設定はアフィリエイト紹介だけに使えます`);
+    if (p.display?.image && (p.display.variant === "compact" || p.display.variant === "text"))
+      reject(`配置 ${p.key} の写真はカードだけに出せます`);
+  }
   // One fixed ad after the story, plus at most one the author places in the body.
   const ads = config.placements.filter((p) => p.kind === "adsense" && p.status === "ready");
   if (ads.filter((p) => p.position === "article_end").length > 1)
@@ -125,6 +129,7 @@ export function publicMonetization(
   settings: MonetizationSettings,
   experiment: AdExperiment | null,
   offers: readonly AffiliateOffer[] = [],
+  imageOf: (mediaId: string) => AffiliateImageSource | null = () => null,
 ): PublicMonetization {
   // The manifest applies the global switch to all articles together at build time.
   // Publishing during a site-wide pause must preserve the article's own choice.
@@ -169,7 +174,7 @@ export function publicMonetization(
                     provider: o.provider,
                     url: o.url,
                     format: o.format as "text" | "booking_card",
-                    ...affiliateDisplayFor(p, o),
+                    ...affiliateDisplayFor(p, o, imageOf),
                     trackingOfferId: o.id,
                   },
                 ]

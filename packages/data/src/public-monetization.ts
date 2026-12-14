@@ -37,6 +37,17 @@ export function publicMonetizationOnly(
                 ...(item.variant ? { variant: item.variant } : {}),
                 ...(item.ctaLabel ? { ctaLabel: item.ctaLabel } : {}),
                 ...(item.routes?.length ? { routes: [...item.routes] } : {}),
+                ...(item.image
+                  ? {
+                      image: {
+                        storageKey: item.image.storageKey,
+                        alt: item.image.alt,
+                        width: item.image.width,
+                        height: item.image.height,
+                        ...(item.image.focusY !== undefined ? { focusY: item.image.focusY } : {}),
+                      },
+                    }
+                  : {}),
                 ...(trackingOfferId(item.trackingOfferId)
                   ? { trackingOfferId: item.trackingOfferId }
                   : {}),

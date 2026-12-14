@@ -30,6 +30,22 @@ export interface PlacementDisplay {
   ctaLabel?: string;
   /** What the reader can book, shown as plain text (e.g. "バルセロナ → マドリード"). */
   routes?: string[];
+  /** Card only: one of the owner's own photos from the library. */
+  image?: AffiliateImage;
+}
+export interface AffiliateImage {
+  mediaId: string;
+  alt: string;
+  /** Which part of a tall photo stays in the 3:2 frame, 0 (top) to 100 (bottom). Default 50. */
+  focusY?: number;
+}
+/** A library photo as published: the build serves it in responsive sizes. */
+export interface PublicAffiliateImage {
+  storageKey: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
+  focusY?: number;
 }
 export interface MonetizationPlacement {
   key: string;
@@ -96,6 +112,8 @@ export interface PublicAffiliatePlacement {
   variant?: AffiliateVariant;
   ctaLabel?: string;
   routes?: string[];
+  /** Card only. */
+  image?: PublicAffiliateImage;
   /** Opaque offer ID used to attribute clicks on a published placement. */
   trackingOfferId?: string;
 }
@@ -107,6 +125,7 @@ export const AFFILIATE_TEXT_LIMITS = {
   ctaLabel: 40,
   route: 60,
   routes: 6,
+  imageAlt: 200,
 } as const;
 /** The look of a published placement; older snapshots follow their offer's format. */
 export function affiliateVariantOf(
@@ -200,6 +219,27 @@ export const placementDisplaySchema: Validator<PlacementDisplay> = v.object({
       "予約できる区間などの表示（リンクにはしない）。card だけに出る",
     ),
   ),
+  image: v.maybe(
+    v.describe(
+      v.object({
+        mediaId: v.describe(
+          v.string({ min: 1, max: 160 }),
+          "画像ライブラリの写真の ID（search_media の id）",
+        ),
+        alt: v.describe(
+          v.string({ min: 1, max: AFFILIATE_TEXT_LIMITS.imageAlt }),
+          "写真の説明（代替テキスト）",
+        ),
+        focusY: v.maybe(
+          v.describe(
+            v.number({ integer: true, min: 0, max: 100 }),
+            "縦長の写真で3:2の枠に残す位置。0が上端、100が下端。省略で50",
+          ),
+        ),
+      }),
+      "card の上に出す本人の写真。card 以外では出ない",
+    ),
+  ),
 }) as Validator<PlacementDisplay>;
 export const placementSchema = v.object({
   key,
@@ -267,6 +307,8 @@ export interface MonetizationOverviewDto {
   }[];
   offers: AffiliateOffer[];
   experiments: AdExperiment[];
+  /** Preview URLs of the photos affiliate cards use, by media ID. */
+  photos?: Record<string, string>;
 }
 
 /** Public experiment identifiers are bounded and tied to one internal article, never free text. */
@@ -380,11 +422,33 @@ const trimmed = (value: string | undefined, max: number) => {
  * The published look of one placement: the article's wording first, then the
  * offer's. Used by publication and by the admin preview, so both agree.
  */
+export type AffiliateImageSource = Pick<PublicAffiliateImage, "storageKey" | "width" | "height">;
 export function affiliateDisplayFor(
   p: Pick<MonetizationPlacement, "display">,
-  o: Pick<AffiliateOffer, "heading" | "description">,
-): Pick<PublicAffiliatePlacement, "heading" | "description" | "variant" | "ctaLabel" | "routes"> {
+  o: Pick<AffiliateOffer, "heading" | "description" | "format">,
+  imageOf: (mediaId: string) => AffiliateImageSource | null = () => null,
+): Pick<
+  PublicAffiliatePlacement,
+  "heading" | "description" | "variant" | "ctaLabel" | "routes" | "image"
+> {
   const d = p.display ?? {};
+  const isCard =
+    affiliateVariantOf({
+      variant: d.variant,
+      format: o.format === "text" ? "text" : "booking_card",
+    }) === "card";
+  const source = isCard && d.image ? imageOf(d.image.mediaId) : null;
+  const alt = trimmed(d.image?.alt, AFFILIATE_TEXT_LIMITS.imageAlt);
+  const image: PublicAffiliateImage | null =
+    source && alt
+      ? {
+          storageKey: source.storageKey,
+          alt,
+          width: source.width,
+          height: source.height,
+          ...(d.image?.focusY !== undefined ? { focusY: d.image.focusY } : {}),
+        }
+      : null;
   const routes = (d.routes ?? [])
     .map((route) => route.trim())
     .filter((route) => route && route.length <= AFFILIATE_TEXT_LIMITS.route)
@@ -399,7 +463,27 @@ export function affiliateDisplayFor(
     ...(d.variant ? { variant: d.variant } : {}),
     ...(ctaLabel ? { ctaLabel } : {}),
     ...(routes.length ? { routes } : {}),
+    ...(image ? { image } : {}),
   };
+}
+const dimension = (value: unknown) =>
+  value === null || (typeof value === "number" && Number.isInteger(value) && value > 0);
+function isPublicAffiliateImage(value: unknown): value is PublicAffiliateImage {
+  if (!value || typeof value !== "object") return false;
+  const image = value as PublicAffiliateImage;
+  return (
+    typeof image.storageKey === "string" &&
+    image.storageKey.length <= 300 &&
+    /^(?:images|originals)\/[^\s"'<>?#\\]+$/.test(image.storageKey) &&
+    !image.storageKey.includes("..") &&
+    typeof image.alt === "string" &&
+    image.alt.trim().length > 0 &&
+    image.alt.length <= AFFILIATE_TEXT_LIMITS.imageAlt &&
+    dimension(image.width) &&
+    dimension(image.height) &&
+    (image.focusY === undefined ||
+      (Number.isInteger(image.focusY) && image.focusY >= 0 && image.focusY <= 100))
+  );
 }
 const optionalText = (value: unknown, max: number) =>
   value === undefined || (typeof value === "string" && value.length <= max);
@@ -409,6 +493,7 @@ export function isPublicAffiliatePlacement(value: unknown): value is PublicAffil
   return (
     (p.variant === undefined || (AFFILIATE_VARIANTS as readonly string[]).includes(p.variant)) &&
     optionalText(p.ctaLabel, AFFILIATE_TEXT_LIMITS.ctaLabel) &&
+    (p.image === undefined || isPublicAffiliateImage(p.image)) &&
     (p.routes === undefined ||
       (Array.isArray(p.routes) &&
         p.routes.length <= AFFILIATE_TEXT_LIMITS.routes &&

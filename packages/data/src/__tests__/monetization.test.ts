@@ -81,7 +81,17 @@ it("passes the article's look and wording through, up to three introductions", (
     experiment: null,
     affiliates: [
       item("a", { variant: "compact", ctaLabel: "空席・料金を見る", secret: "SECRET_X" }),
-      item("b", { variant: "card", routes: ["バルセロナ → マドリード"] }),
+      item("b", {
+        variant: "card",
+        routes: ["バルセロナ → マドリード"],
+        image: {
+          storageKey: "images/a.jpg",
+          alt: "写真",
+          width: 10,
+          height: 20,
+          extra: "SECRET_I",
+        },
+      }),
       item("c", { variant: "text" }),
     ],
   } as unknown as PublicMonetization;
@@ -91,6 +101,12 @@ it("passes the article's look and wording through, up to three introductions", (
     ["b", "card", undefined, ["バルセロナ → マドリード"]],
     ["c", "text", undefined, undefined],
   ]);
+  expect(result?.affiliates?.[1]?.image).toEqual({
+    storageKey: "images/a.jpg",
+    alt: "写真",
+    width: 10,
+    height: 20,
+  });
   expect(JSON.stringify(result)).not.toContain("SECRET_");
   const four = { ...raw, affiliates: [...raw.affiliates!, item("d", {})] } as PublicMonetization;
   expect(publicMonetizationOnly([four])[0]?.affiliates).toBeUndefined();

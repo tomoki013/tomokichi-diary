@@ -1,11 +1,15 @@
 ---
 import { renderAffiliatePlacement, type PublicAffiliatePlacement } from "@tomokichi/contracts";
+import { enhanceBodyImages } from "../lib/images";
+import { mediaUrl } from "../lib/site";
 interface Props {
   placement: PublicAffiliatePlacement;
 }
 // One renderer for the page and the admin preview (contracts). Styles live
-// with the article's own rules in pages-article.css.
+// with the article's own rules in pages-article.css. A card's photo gets the
+// same responsive sources as a photo in the body.
 const { placement } = Astro.props;
+const html = enhanceBodyImages(renderAffiliatePlacement(placement, { imageSrc: mediaUrl }));
 ---
 
-<Fragment set:html={renderAffiliatePlacement(placement)} />
+<Fragment set:html={html} />

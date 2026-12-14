@@ -167,6 +167,42 @@ describe("affiliate introductions (2026-12 redesign)", () => {
     ).toEqual([expect.stringContaining("配置 a は導入文から十分に離してください")]);
   });
 
+  it("publishes a card's photo by its library path, and no photo on other looks", () => {
+    const image = { mediaId: "photo", alt: " 発車案内板 ", focusY: 25 };
+    const result = publicMonetization(
+      "article",
+      {
+        ...defaultArticleMonetization(),
+        mode: "hybrid",
+        placements: [
+          slot("card", { variant: "card", image }),
+          slot("inherits", { image }),
+          slot("missing", { variant: "card", image: { mediaId: "gone", alt: "x" } }),
+        ],
+      },
+      settings,
+      null,
+      [offer],
+      (id) => (id === "photo" ? { storageKey: "images/a.jpg", width: 509, height: 904 } : null),
+    );
+    const photo = {
+      storageKey: "images/a.jpg",
+      alt: "発車案内板",
+      width: 509,
+      height: 904,
+      focusY: 25,
+    };
+    expect(result.affiliates?.map((p) => p.image)).toEqual([photo, photo, undefined]);
+    const article = {
+      ...defaultArticleMonetization(),
+      mode: "hybrid" as const,
+      placements: [slot("a", { variant: "compact", image })],
+    };
+    expect(
+      validateMonetization(article, `${intro}{{monetization:a}}`, settings).map((e) => e.message),
+    ).toContain("配置 a の写真はカードだけに出せます");
+  });
+
   it("refuses display settings on an AdSense slot", () => {
     const article = {
       ...defaultArticleMonetization(),

@@ -9,10 +9,12 @@ import {
   type AffiliateOffer,
   type AdExperiment,
   type DomainError,
+  type MediaId,
   type MonetizationSettings,
 } from "@tomokichi/domain";
 import type { AppContext } from "../../context.js";
 import {
+  type AffiliateImageSource,
   isAffiliateUrl,
   isAdExperimentForArticle,
   undisclosedAffiliateLinks,
@@ -52,6 +54,12 @@ export async function saveArticleMonetization(
     )
   )
     return invalid("案件の参照が不正です");
+  for (const p of config.placements) {
+    if (!p.display?.image) continue;
+    const asset = await ctx.repos.media.findById(p.display.image.mediaId as MediaId);
+    if (!asset || !isPhoto(asset.mimeType))
+      return invalid(`配置 ${p.key} の写真が画像ライブラリにありません`);
+  }
   if (config.experimentId) {
     const experiment = (await ctx.repos.monetization.experiments()).find(
       (e) => e.id === config.experimentId,
@@ -265,14 +273,31 @@ export async function validateArticleMonetization(
 }
 export async function projectArticleMonetization(ctx: AppContext, id: ArticleId) {
   const config = await ctx.repos.monetization.article(id);
+  // A card's photo is frozen into the publication by its library path, so a
+  // later rename of the photo's slug cannot break the published card.
+  const photos = new Map<string, AffiliateImageSource>();
+  for (const p of config.placements) {
+    const mediaId = p.display?.image?.mediaId;
+    if (!mediaId || photos.has(mediaId)) continue;
+    const asset = await ctx.repos.media.findById(mediaId as MediaId);
+    if (asset && isPhoto(asset.mimeType))
+      photos.set(mediaId, {
+        storageKey: asset.storageKey,
+        width: asset.width,
+        height: asset.height,
+      });
+  }
   return publicMonetization(
     id,
     config,
     await ctx.repos.monetization.settings(),
     (await ctx.repos.monetization.experiments()).find((e) => e.id === config.experimentId) ?? null,
     await ctx.repos.monetization.offers(),
+    (mediaId) => photos.get(mediaId) ?? null,
   );
 }
+const isPhoto = (mimeType: string) =>
+  ["image/jpeg", "image/png", "image/webp", "image/avif"].includes(mimeType);
 
 /**
  * An inline affiliate link the page cannot back with an approved offer of

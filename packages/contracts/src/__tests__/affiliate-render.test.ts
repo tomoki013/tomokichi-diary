@@ -65,6 +65,33 @@ describe("renderAffiliatePlacement", () => {
     expect(text).toContain(`>${base.heading}<`);
   });
 
+  it("card: draws the owner's photo only when the page can resolve it", () => {
+    const card = {
+      ...base,
+      variant: "card" as const,
+      image: {
+        storageKey: "images/Spain/sants-board.jpg",
+        alt: "サンツ駅の発車案内板",
+        width: 509,
+        height: 904,
+        focusY: 25,
+      },
+    };
+    expect(renderAffiliatePlacement(card)).not.toContain("<img");
+    const html = renderAffiliatePlacement(card, {
+      imageSrc: (key) => `https://media.example/${key}`,
+    });
+    expect(html).toContain("affiliate--photo");
+    expect(html).toContain("--affiliate-focus:25%");
+    expect(html).toContain(
+      '<img src="https://media.example/images/Spain/sants-board.jpg" alt="サンツ駅の発車案内板" width="509" height="904" loading="lazy" decoding="async">',
+    );
+    // Never on the shorter looks.
+    expect(
+      renderAffiliatePlacement({ ...card, variant: "compact" }, { imageSrc: (k) => k }),
+    ).not.toContain("<img");
+  });
+
   it("escapes every text it prints", () => {
     const html = renderAffiliatePlacement({
       ...base,
@@ -92,5 +119,16 @@ describe("isPublicAffiliatePlacement", () => {
     expect(isPublicAffiliatePlacement({ ...base, routes: [""] })).toBe(false);
     expect(isPublicAffiliatePlacement({ ...base, routes: Array(7).fill("A") })).toBe(false);
     expect(isPublicAffiliatePlacement({ ...base, ctaLabel: "x".repeat(41) })).toBe(false);
+    const image = { storageKey: "images/a.jpg", alt: "写真", width: 10, height: 20 };
+    expect(isPublicAffiliatePlacement({ ...base, image })).toBe(true);
+    for (const bad of [
+      { ...image, storageKey: "https://evil.example/a.jpg" },
+      { ...image, storageKey: "images/../secret" },
+      { ...image, storageKey: 'images/a.jpg" onerror="x' },
+      { ...image, alt: "" },
+      { ...image, width: -1 },
+      { ...image, focusY: 101 },
+    ])
+      expect(isPublicAffiliatePlacement({ ...base, image: bad })).toBe(false);
   });
 });

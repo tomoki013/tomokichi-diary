@@ -893,12 +893,28 @@ th.num {
 }
 .preview .affiliate--card {
   display: grid;
-  gap: 0.5rem;
+  overflow: hidden;
   margin-block: 2rem;
-  padding: 1.5rem clamp(1rem, 4vw, 1.5rem);
   border: 1px solid #d6cfc9;
   border-radius: var(--radius);
   background: var(--surface);
+}
+.preview .affiliate__content {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem clamp(1rem, 4vw, 1.5rem);
+}
+.preview .affiliate__media {
+  aspect-ratio: 3 / 2;
+  background: var(--line);
+}
+.preview .affiliate__media img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% var(--affiliate-focus, 50%);
 }
 .preview .affiliate--card .affiliate__heading {
   font-size: 1.1rem;
@@ -947,6 +963,13 @@ th.num {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
+  .preview .affiliate--photo {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .preview .affiliate--photo .affiliate__media {
+    aspect-ratio: auto;
+    min-height: 100%;
+  }
 }
 .affiliate-editor {
   display: grid;
@@ -984,6 +1007,12 @@ th.num {
 }
 .affiliate-editor__frame.is-phone {
   max-width: 375px;
+}
+.affiliate-editor__thumb {
+  width: 72px;
+  height: 48px;
+  border-radius: var(--radius);
+  object-fit: cover;
 }
 
 /* --- Media ---------------------------------------------------------------- */

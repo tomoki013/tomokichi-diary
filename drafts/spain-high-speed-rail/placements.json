@@ -1,0 +1,41 @@
+{
+  "note": "新記事 spain-high-speed-rail に save_article_ads で渡す紹介枠（デプロイ後）。記事末尾の AdSense は標準のまま。public はローカル確認用。",
+  "affiliate": [
+    {
+      "key": "rail-intro",
+      "position": "marker",
+      "display": {
+        "variant": "compact",
+        "heading": "3社の時刻と料金をまとめて比べる",
+        "ctaLabel": "空席・料金を見る"
+      }
+    },
+    {
+      "key": "rail-end",
+      "position": "marker",
+      "display": {
+        "variant": "text",
+        "description": "私は2区間ともOmioで、3社の便をまとめて比べて予約しました。",
+        "ctaLabel": "Omioで列車を探す"
+      }
+    }
+  ],
+  "public": [
+    {
+      "key": "rail-intro",
+      "position": "marker",
+      "variant": "compact",
+      "heading": "3社の時刻と料金をまとめて比べる",
+      "description": "",
+      "ctaLabel": "空席・料金を見る"
+    },
+    {
+      "key": "rail-end",
+      "position": "marker",
+      "variant": "text",
+      "heading": "Omioで鉄道・バスの便を比較する",
+      "description": "私は2区間ともOmioで、3社の便をまとめて比べて予約しました。",
+      "ctaLabel": "Omioで列車を探す"
+    }
+  ]
+}

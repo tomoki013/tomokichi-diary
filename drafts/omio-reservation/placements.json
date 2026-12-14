@@ -18,7 +18,12 @@
         "heading": "今回の2区間を予約したサービス",
         "description": "Renfe・Iryo・Ouigoの時刻と料金を、日本語でまとめて比べられます。",
         "ctaLabel": "Omioで列車を探す",
-        "routes": ["バルセロナ → マドリード", "マドリード → トレド"]
+        "routes": ["バルセロナ → マドリード", "マドリード → トレド"],
+        "image": {
+          "mediaId": "d385e160-245c-8be7-93f1-e151bba7c93e",
+          "alt": "バルセロナ・サンツ駅の発車案内板",
+          "focusY": 20
+        }
       }
     },
     {
@@ -47,7 +52,14 @@
       "heading": "今回の2区間を予約したサービス",
       "description": "Renfe・Iryo・Ouigoの時刻と料金を、日本語でまとめて比べられます。",
       "ctaLabel": "Omioで列車を探す",
-      "routes": ["バルセロナ → マドリード", "マドリード → トレド"]
+      "routes": ["バルセロナ → マドリード", "マドリード → トレド"],
+      "image": {
+        "storageKey": "images/Spain/electronic-signboard-at-sants-station-in-barcelona.jpg",
+        "alt": "バルセロナ・サンツ駅の発車案内板",
+        "width": 509,
+        "height": 904,
+        "focusY": 20
+      }
     },
     {
       "key": "omio-end",
