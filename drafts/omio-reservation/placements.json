@@ -1,0 +1,61 @@
+{
+  "note": "save_article_ads に渡す紹介枠（AdSense の枠は現在の設定のまま残す）。public はローカル確認用の公開データの形。",
+  "affiliate": [
+    {
+      "key": "omio-intro",
+      "position": "marker",
+      "display": {
+        "variant": "compact",
+        "heading": "スペインの鉄道3社を日本語でまとめて比較",
+        "ctaLabel": "空席・料金を見る"
+      }
+    },
+    {
+      "key": "slot-696d9f65-abe1-4283-b0e0-963a7b31f8e8",
+      "position": "marker",
+      "display": {
+        "variant": "card",
+        "heading": "今回の2区間を予約したサービス",
+        "description": "Renfe・Iryo・Ouigoの時刻と料金を、日本語でまとめて比べられます。",
+        "ctaLabel": "Omioで列車を探す",
+        "routes": ["バルセロナ → マドリード", "マドリード → トレド"]
+      }
+    },
+    {
+      "key": "omio-end",
+      "position": "marker",
+      "display": {
+        "variant": "text",
+        "description": "スペインの鉄道を予約するなら、Omioで3社の時刻と運賃をまとめて比べられます。",
+        "ctaLabel": "Omioで列車を探す"
+      }
+    }
+  ],
+  "public": [
+    {
+      "key": "omio-intro",
+      "position": "marker",
+      "variant": "compact",
+      "heading": "スペインの鉄道3社を日本語でまとめて比較",
+      "description": "出発地・目的地・日付を指定して、移動の候補を比較できます。運賃・手荷物・変更やキャンセルの条件は予約前に確認してください。",
+      "ctaLabel": "空席・料金を見る"
+    },
+    {
+      "key": "slot-696d9f65-abe1-4283-b0e0-963a7b31f8e8",
+      "position": "marker",
+      "variant": "card",
+      "heading": "今回の2区間を予約したサービス",
+      "description": "Renfe・Iryo・Ouigoの時刻と料金を、日本語でまとめて比べられます。",
+      "ctaLabel": "Omioで列車を探す",
+      "routes": ["バルセロナ → マドリード", "マドリード → トレド"]
+    },
+    {
+      "key": "omio-end",
+      "position": "marker",
+      "variant": "text",
+      "heading": "Omioで鉄道・バスの便を比較する",
+      "description": "スペインの鉄道を予約するなら、Omioで3社の時刻と運賃をまとめて比べられます。",
+      "ctaLabel": "Omioで列車を探す"
+    }
+  ]
+}

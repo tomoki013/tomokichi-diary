@@ -4,6 +4,7 @@ import type { ArticleMonetization } from "@tomokichi/contracts";
 import {
   approvedInlineAffiliateUrls,
   markersToPlaceholders,
+  affiliatePreviewHtml,
   withAdMocks,
   type AdPreview,
 } from "./ad-preview";
@@ -36,6 +37,8 @@ const preview = (patch: Partial<AdPreview> = {}): AdPreview => ({
       id: "o1",
       name: "Trip",
       heading: "Trip.comで比較する",
+      description: "案件の紹介文",
+      format: "booking_card",
       provider: "Trip.com",
       url: "https://www.trip.com/t/x",
       status: "ready",
@@ -61,6 +64,8 @@ describe("withAdMocks", () => {
             id: "o1",
             name: "x",
             heading: "<b>x</b>",
+            description: "",
+            format: "booking_card",
             provider: "P",
             url: null,
             status: "ready",
@@ -92,5 +97,23 @@ describe("approvedInlineAffiliateUrls", () => {
       }),
     });
     expect(approvedInlineAffiliateUrls(paused)).toEqual([]);
+  });
+});
+
+describe("affiliatePreviewHtml", () => {
+  const slot = config().placements[2]!;
+  it("shows the slot as readers will get it, with the article's own wording", () => {
+    const html = affiliatePreviewHtml(
+      { ...slot, display: { variant: "compact", heading: "この記事の一言", ctaLabel: "見る" } },
+      preview().offers,
+    );
+    expect(html).toContain("affiliate--compact");
+    expect(html).toContain("この記事の一言");
+    expect(html).toContain('href="https://www.trip.com/t/x"');
+  });
+  it("shows nothing real for an offer that would not be published", () => {
+    const offers = preview().offers.map((o) => ({ ...o, publicationApproved: false }));
+    expect(affiliatePreviewHtml(slot, offers)).toBeNull();
+    expect(affiliatePreviewHtml({ ...slot, offerId: null }, preview().offers)).toBeNull();
   });
 });

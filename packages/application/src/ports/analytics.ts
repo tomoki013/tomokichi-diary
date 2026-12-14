@@ -1,3 +1,8 @@
+/** Where an affiliate link sits: a third of the body, or after it. */
+export type AffiliatePlacementPosition = "intro" | "middle" | "end" | "article_end";
+/** The look of the link; `inline_link` is a marked link in the prose. */
+export type AffiliateComponentVariant = "compact" | "card" | "text" | "inline_link";
+
 export type SemanticEvent =
   | {
       readonly name: "diary_measurement";
@@ -21,11 +26,32 @@ export type SemanticEvent =
       readonly body_position: "intro" | "middle" | "end";
     }
   | {
+      /**
+       * A click on an approved affiliate link: a structured introduction
+       * (`placement_id` is its key) or an in-text link (`inline-<n>`).
+       */
       readonly name: "affiliate_click";
       readonly source_slug: string;
+      readonly article_id?: string;
       readonly provider: string;
       readonly offer_id?: string;
       readonly placement_id: string;
+      readonly placement_position?: AffiliatePlacementPosition;
+      readonly component_variant?: AffiliateComponentVariant;
+    }
+  | {
+      /**
+       * An affiliate introduction or in-text link that was at least half on
+       * screen for one continuous second; once per placement per page view.
+       */
+      readonly name: "affiliate_impression";
+      readonly source_slug: string;
+      readonly article_id?: string;
+      readonly provider: string;
+      readonly offer_id?: string;
+      readonly placement_id: string;
+      readonly placement_position: AffiliatePlacementPosition;
+      readonly component_variant: AffiliateComponentVariant;
     }
   | {
       readonly name: "ad_slot_rendered";

@@ -1,4 +1,11 @@
-import { bodyAdPlacementProblem, isAffiliateUrl, type AffiliateOffer } from "@tomokichi/contracts";
+import {
+  MAX_AFFILIATE_PLACEMENTS,
+  affiliateDisplayFor,
+  bodyAdPlacementProblem,
+  isAffiliateUrl,
+  type AffiliateOffer,
+  type MonetizationPlacement,
+} from "@tomokichi/contracts";
 import type {
   AdExperiment,
   ArticleMonetization,
@@ -69,8 +76,14 @@ export function validateMonetization(
   if (new Set(keys).size !== keys.length) reject("本文の収益化マーカーが重複しています");
   if (new Set(config.placements.map((p) => p.key)).size !== config.placements.length)
     reject("配置キーが重複しています");
-  if (config.placements.filter((p) => p.kind === "affiliate" && p.status === "ready").length > 2)
-    reject("アフィリエイト紹介は1記事2件までです");
+  if (
+    config.placements.filter((p) => p.kind === "affiliate" && p.status === "ready").length >
+    MAX_AFFILIATE_PLACEMENTS
+  )
+    reject(`アフィリエイト紹介は1記事${MAX_AFFILIATE_PLACEMENTS}件までです`);
+  for (const p of config.placements)
+    if (p.kind !== "affiliate" && p.display)
+      reject(`配置 ${p.key} の表示設定はアフィリエイト紹介だけに使えます`);
   // One fixed ad after the story, plus at most one the author places in the body.
   const ads = config.placements.filter((p) => p.kind === "adsense" && p.status === "ready");
   if (ads.filter((p) => p.position === "article_end").length > 1)
@@ -90,6 +103,9 @@ export function validateMonetization(
     const before = markdown.slice(0, marker.offset);
     const after = markdown.slice(marker.offset + `{{monetization:${p.key}}}`.length);
     const problem = bodyAdPlacementProblem(before, after);
+    // A one-line introduction or a sentence may follow the opening paragraphs:
+    // readers who came to book should not have to scroll for the way there.
+    if (problem === "introduction" && p.kind === "affiliate" && mayFollowIntroduction(p)) continue;
     if (problem === "introduction")
       reject(
         `配置 ${p.key} は導入文から十分に離してください（見出しと、読者に見える本文600字以上）`,
@@ -98,6 +114,10 @@ export function validateMonetization(
       reject(`配置 ${p.key} は画像・ギャラリー・関連リンクから離してください`);
   }
   return errors;
+}
+/** Compact and text introductions are short enough to sit under the opening paragraphs. */
+function mayFollowIntroduction(p: MonetizationPlacement): boolean {
+  return p.display?.variant === "compact" || p.display?.variant === "text";
 }
 export function publicMonetization(
   articleId: string,
@@ -147,16 +167,15 @@ export function publicMonetization(
                     key: p.key,
                     position: p.position,
                     provider: o.provider,
-                    heading: o.heading,
-                    description: o.description,
                     url: o.url,
                     format: o.format as "text" | "booking_card",
+                    ...affiliateDisplayFor(p, o),
                     trackingOfferId: o.id,
                   },
                 ]
               : [];
           })
-          .slice(0, 2)
+          .slice(0, MAX_AFFILIATE_PLACEMENTS)
       : [];
   return {
     ...(affiliates.length ? { affiliates } : {}),

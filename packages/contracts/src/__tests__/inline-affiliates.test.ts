@@ -14,7 +14,7 @@ describe("enhanceInlineAffiliates", () => {
   it("turns a link marked 広告 into a sponsored link with its disclosure", () => {
     const html = `<p>列車は<a href="${URL}" title="広告">Omioで探す</a>と早いです。</p>`;
     expect(enhanceInlineAffiliates(html, [URL])).toBe(
-      `<p>列車は<a href="${URL}" rel="sponsored nofollow noopener">Omioで探す</a>と早いです。\n<small class="affiliate-inline-disclosure">広告：このリンク経由の予約で当サイトが報酬を受け取る場合があります。料金・条件は予約先でご確認ください。</small></p>`,
+      `<p>列車は<a href="${URL}" rel="sponsored nofollow noopener" data-affiliate-inline="1">Omioで探す</a>と早いです。\n<small class="affiliate-inline-disclosure">広告：このリンク経由の予約で当サイトが報酬を受け取る場合があります。料金・条件は予約先でご確認ください。</small></p>`,
     );
   });
 
@@ -25,8 +25,19 @@ describe("enhanceInlineAffiliates", () => {
 
   it("keeps bodies that still carry the rel and note as HTML", () => {
     const html = `<p><a href="${URL}" rel="sponsored nofollow noopener">Omio</a>\n<small class="affiliate-inline-disclosure">広告</small></p>`;
-    expect(enhanceInlineAffiliates(html, [URL])).toBe(html);
+    expect(enhanceInlineAffiliates(html, [URL])).toBe(
+      html.replace("<a href", '<a data-affiliate-inline="1" href'),
+    );
     expect(enhanceInlineAffiliates(html, [])).toBe("<p>Omio\n</p>");
+  });
+
+  it("numbers approved links in reading order so each can be measured on its own", () => {
+    const html = `<p><a href="${URL}" title="広告">一つ目</a></p><ul><li><a href="${URL}" title="広告">二つ目</a></li></ul>`;
+    const out = enhanceInlineAffiliates(html, [URL]);
+    expect([...out.matchAll(/data-affiliate-inline="(\d+)"/g)].map((m) => m[1])).toEqual([
+      "1",
+      "2",
+    ]);
   });
 
   it("adds a disclosure on an approved legacy link when its note is missing", () => {

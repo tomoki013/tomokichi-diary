@@ -63,3 +63,35 @@ it("rechecks approved presentation and strips private fields at both export boun
     ])[0]?.affiliates,
   ).toBeUndefined();
 });
+const item = (key: string, extra: Record<string, unknown>) => ({
+  key,
+  position: "marker",
+  provider: "Omio",
+  heading: "見出し",
+  description: "",
+  url: "https://omio.sjv.io/oN3NYe",
+  format: "booking_card",
+  ...extra,
+});
+it("passes the article's look and wording through, up to three introductions", () => {
+  const raw = {
+    articleId: "article",
+    enabled: true,
+    placement: null,
+    experiment: null,
+    affiliates: [
+      item("a", { variant: "compact", ctaLabel: "空席・料金を見る", secret: "SECRET_X" }),
+      item("b", { variant: "card", routes: ["バルセロナ → マドリード"] }),
+      item("c", { variant: "text" }),
+    ],
+  } as unknown as PublicMonetization;
+  const [result] = publicMonetizationOnly([raw]);
+  expect(result?.affiliates?.map((p) => [p.key, p.variant, p.ctaLabel, p.routes])).toEqual([
+    ["a", "compact", "空席・料金を見る", undefined],
+    ["b", "card", undefined, ["バルセロナ → マドリード"]],
+    ["c", "text", undefined, undefined],
+  ]);
+  expect(JSON.stringify(result)).not.toContain("SECRET_");
+  const four = { ...raw, affiliates: [...raw.affiliates!, item("d", {})] } as PublicMonetization;
+  expect(publicMonetizationOnly([four])[0]?.affiliates).toBeUndefined();
+});

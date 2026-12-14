@@ -1,12 +1,30 @@
-import type { AffiliateOffer, ArticleMonetization } from "@tomokichi/contracts";
-import { adLayoutOf, resolveStandardAdBody } from "@tomokichi/contracts";
+import type {
+  AffiliateOffer,
+  ArticleMonetization,
+  MonetizationPlacement,
+} from "@tomokichi/contracts";
+import {
+  adLayoutOf,
+  affiliateDisplayFor,
+  isAffiliateUrl,
+  renderAffiliatePlacement,
+  resolveStandardAdBody,
+} from "@tomokichi/contracts";
 
 /** What the draft preview needs to stand in for the ads readers will see. */
 export interface AdPreview {
   config: ArticleMonetization;
   offers: readonly Pick<
     AffiliateOffer,
-    "id" | "name" | "heading" | "provider" | "url" | "status" | "publicationApproved"
+    | "id"
+    | "name"
+    | "heading"
+    | "description"
+    | "format"
+    | "provider"
+    | "url"
+    | "status"
+    | "publicationApproved"
   >[];
   siteAdsEnabled: boolean;
   legacyKeys: string[];
@@ -36,6 +54,37 @@ const escape = (text: string) =>
 
 const box = (kind: string, label: string, note: string) =>
   `<aside class="ad-mock ad-mock--${kind}" aria-label="${escape(label)}（プレビュー）"><span class="ad-mock__label">${escape(label)}</span><span class="ad-mock__note">${escape(note)}</span></aside>`;
+
+/**
+ * What readers get for one affiliate slot, from the same renderer as the
+ * site, or null when the slot would not be published (no offer, offer not
+ * approved or ready, or a link the site would refuse).
+ */
+export function affiliatePreviewHtml(
+  slot: MonetizationPlacement,
+  offers: AdPreview["offers"],
+): string | null {
+  const offer = offers.find((o) => o.id === slot.offerId);
+  if (
+    slot.kind !== "affiliate" ||
+    !offer ||
+    offer.status !== "ready" ||
+    !offer.publicationApproved ||
+    !["text", "booking_card"].includes(offer.format) ||
+    !isAffiliateUrl(offer.provider, offer.url)
+  )
+    return null;
+  const display = affiliateDisplayFor(slot, offer);
+  if (!display.heading.trim()) return null;
+  return renderAffiliatePlacement({
+    key: slot.key,
+    position: slot.position,
+    provider: offer.provider,
+    url: offer.url,
+    format: offer.format as "text" | "booking_card",
+    ...display,
+  });
+}
 
 /** Marker lines become placeholders the rendered HTML swaps for mock boxes. */
 export function markersToPlaceholders(markdown: string): string {
@@ -68,11 +117,15 @@ export function withAdMocks(
         slot ? "一時停止中・読者には出ません" : "設定のない枠・公開前チェックで止まります",
       );
     if (slot.kind === "affiliate") {
+      const rendered = affiliatePreviewHtml(slot, preview.offers);
+      if (rendered) return rendered;
       const offer = preview.offers.find((o) => o.id === slot.offerId);
       return box(
         "affiliate",
         offer?.heading || offer?.name || "アフィリエイト（案件未割当）",
-        offer ? `${offer.provider}・PR表記付きのカード` : "案件を割り当てるまで公開されません",
+        offer
+          ? `${offer.provider}・承認済みの案件になるまで公開されません`
+          : "案件を割り当てるまで公開されません",
       );
     }
     if (adLayoutOf(config) === "none") return box("off", "非表示の枠", "広告なしの設定");

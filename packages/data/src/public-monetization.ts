@@ -1,4 +1,5 @@
 import {
+  MAX_AFFILIATE_PLACEMENTS,
   isPublicAffiliatePlacement,
   isAdExperimentForArticle,
   type PublicMonetization,
@@ -21,7 +22,7 @@ export function publicMonetizationOnly(
       {
         ...(Array.isArray(c.affiliates) &&
         c.affiliates.length &&
-        c.affiliates.length <= 2 &&
+        c.affiliates.length <= MAX_AFFILIATE_PLACEMENTS &&
         c.affiliates.every(isPublicAffiliatePlacement) &&
         new Set(c.affiliates.map((item) => item.key)).size === c.affiliates.length
           ? {
@@ -33,6 +34,9 @@ export function publicMonetizationOnly(
                 description: item.description,
                 url: item.url,
                 format: item.format,
+                ...(item.variant ? { variant: item.variant } : {}),
+                ...(item.ctaLabel ? { ctaLabel: item.ctaLabel } : {}),
+                ...(item.routes?.length ? { routes: [...item.routes] } : {}),
                 ...(trackingOfferId(item.trackingOfferId)
                   ? { trackingOfferId: item.trackingOfferId }
                   : {}),
