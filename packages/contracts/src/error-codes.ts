@@ -43,6 +43,13 @@ export const ERROR_CODES = [
   // --- Links ---
   "LINK_INTERNAL_BROKEN",
 
+  // --- Media delivery (scripts/check-media-delivery.ts) ---
+  "MEDIA_VIA_API",
+  "MEDIA_LIBRARY_PATH_ON_SITE",
+  "MEDIA_FOREIGN_HOST",
+  "MEDIA_UNOPTIMIZED",
+  "MEDIA_MISSING",
+
   // --- Performance ---
   "PERF_SCORE",
   "PERF_LCP",

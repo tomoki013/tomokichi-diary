@@ -18,8 +18,23 @@ export interface Upload {
   key: string;
   file: string;
 }
+/**
+ * A fixed 1×1 PNG that the edge must never cache, so a monitor fetching it
+ * reaches R2 itself: a cached derivative answering 200 says nothing about the
+ * origin (docs/MEDIA.md「監視」). Uploaded and verified on every sync.
+ */
+export const ORIGIN_PROBE_KEY = "_health/origin.png";
+export const ORIGIN_PROBE_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
 export function cacheControlFor(key: string): string {
-  return key.startsWith("_img/") ? "public, max-age=31536000, immutable" : "public, max-age=604800";
+  if (key.startsWith("_health/")) return "no-store";
+  // Content-addressed (`<sha>-<width>.<format>`): a new image is a new key.
+  if (key.startsWith("_img/")) return "public, max-age=31536000, immutable";
+  // Originals keep their key when replaced in place, so never immutable.
+  return "public, max-age=604800";
 }
 export function requiresUpload(
   body: Buffer,
@@ -104,6 +119,10 @@ if (process.argv[1]?.endsWith("media-sync.ts") === true) {
   ];
   for (const upload of all)
     if (!existsSync(upload.file)) throw new Error(`Missing media: ${upload.key}`);
+  const probe = join(process.cwd(), ".cache", "media-health", "origin.png");
+  mkdirSync(dirname(probe), { recursive: true });
+  writeFileSync(probe, ORIGIN_PROBE_PNG);
+  all.push({ key: ORIGIN_PROBE_KEY, file: probe });
   const metrics = await syncMedia(all, { full: process.env.MEDIA_SYNC_FULL === "1" });
   mkdirSync(".artifacts", { recursive: true });
   writeFileSync(".artifacts/media-sync.json", JSON.stringify(metrics));
