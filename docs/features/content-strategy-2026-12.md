@@ -12,44 +12,44 @@
 
 ## 2. 最終一覧
 
-| 候補 | 判断 | 記事（slug） | 狙う検索（想定） | 優先 | 紹介枠 | 状態 |
-| --- | --- | --- | --- | --- | --- | --- |
-| A-1 バルセロナ→マドリード | 統合 | spain-high-speed-rail | バルセロナ マドリード 移動 / 高速鉄道 違い | S | Omio | 下書き rev2 |
-| A-2 マドリード→トレド | 新規作成 | madrid-to-toledo | マドリード トレド 行き方 / 日帰り | S | Omio | 下書き rev1 |
-| A-3 高速鉄道3社比較 | 統合済み | spain-high-speed-rail | Renfe Iryo Ouigo 違い | S | Omio | 下書き（前回作成） |
-| A-4 Ouigo | 統合 | spain-high-speed-rail | Ouigo スペイン | A | Omio | 同上 |
-| A-5 高速鉄道ガイド | 統合 | spain-high-speed-rail | スペイン 高速鉄道 乗り方 | A | Omio | 同上 |
-| A-6 サンツ駅 | 統合 | spain-high-speed-rail | サンツ駅 高速鉄道 改札 | — | — | 同上 |
-| A-7 AVANT | 統合 | madrid-to-toledo | AVANT トレド | — | Omio | 同上 |
-| A-8 Omio 手数料 | 統合済み | omio-reservation | Omio 手数料 | — | Omio | 下書き rev16（前回） |
-| B-1 パリ→バルセロナ | 新規作成 | paris-to-barcelona | パリ バルセロナ 移動 | A | Trip.com＋Omio | 下書き rev2 |
-| B-2 アテネ→サントリーニ | 新規作成 | athens-to-santorini | アテネ サントリーニ 行き方 | A | Trip.com | 下書き rev1 |
-| B-3 鉄道かLCCか | 統合 | paris-to-barcelona | ヨーロッパ 鉄道 飛行機 比較 | B | — | 同上 |
-| C-1 カッパドキア気球 | 新規作成 | cappadocia-balloon-booking | カッパドキア 気球 予約 / 満席 | S | なし（提携先なし） | 下書き rev1 |
-| C-2 上海ディズニーのチケット | 保留 | — | — | — | — | 一次情報不足 |
-| C-3 ナイトサファリ | 保留 | — | — | — | — | 一次情報不足 |
-| C-4 セントーサのリュージュ | 保留 | — | — | — | — | 一次情報不足 |
-| C-5 バトゥ洞窟＋ピンクモスク | 新規作成 | batu-caves-putra-mosque-day-trip | バトゥ洞窟 ピンクモスク 1日 | S | なし（提携先なし） | 下書き rev1 |
-| C-6 バンコクの水上マーケット | 保留 | — | — | — | — | 一次情報不足 |
-| C-7 アブシンベル | 保留 | howtoget-abusimbel-from-asuwan | — | — | — | 新しい一次情報なし |
-| D-1 サントリーニの泊まる場所 | 保留（統合候補） | santorini-tourism | — | — | — | 既存記事と検索が重なる |
-| D-2 Hotel Andre Latin | 保留 | — | — | — | — | 一次情報不足 |
-| D-3 Petit Hostel Palacio Real | 保留 | — | — | — | — | 宿名が記録にない |
-| D-4 そのほかの宿 | 除外 | — | — | — | — | 宿の記録がほぼない |
-| E-1 バリ→ジャワの夜行バス | 保留 | — | — | — | — | 料金・時刻がない |
-| E-2 上海のネット・eSIM | 保留 | — | — | — | — | 本人の体験が記録にない |
-| E-3 チャンギ空港 | 保留 | — | — | — | — | 新しい一次情報なし |
+| 候補                          | 判断             | 記事（slug）                     | 狙う検索（想定）                           | 優先 | 紹介枠             | 状態                   |
+| ----------------------------- | ---------------- | -------------------------------- | ------------------------------------------ | ---- | ------------------ | ---------------------- |
+| A-1 バルセロナ→マドリード     | 統合             | spain-high-speed-rail            | バルセロナ マドリード 移動 / 高速鉄道 違い | S    | Omio               | 下書き rev2            |
+| A-2 マドリード→トレド         | 新規作成         | madrid-to-toledo                 | マドリード トレド 行き方 / 日帰り          | S    | Omio               | 下書き rev1            |
+| A-3 高速鉄道3社比較           | 統合済み         | spain-high-speed-rail            | Renfe Iryo Ouigo 違い                      | S    | Omio               | 下書き（前回作成）     |
+| A-4 Ouigo                     | 統合             | spain-high-speed-rail            | Ouigo スペイン                             | A    | Omio               | 同上                   |
+| A-5 高速鉄道ガイド            | 統合             | spain-high-speed-rail            | スペイン 高速鉄道 乗り方                   | A    | Omio               | 同上                   |
+| A-6 サンツ駅                  | 統合             | spain-high-speed-rail            | サンツ駅 高速鉄道 改札                     | —    | —                  | 同上                   |
+| A-7 AVANT                     | 統合             | madrid-to-toledo                 | AVANT トレド                               | —    | Omio               | 同上                   |
+| A-8 Omio 手数料               | 統合済み         | omio-reservation                 | Omio 手数料                                | —    | Omio               | 下書き rev16（前回）   |
+| B-1 パリ→バルセロナ           | 新規作成         | paris-to-barcelona               | パリ バルセロナ 移動                       | A    | Trip.com＋Omio     | 下書き rev2            |
+| B-2 アテネ→サントリーニ       | 新規作成         | athens-to-santorini              | アテネ サントリーニ 行き方                 | A    | Trip.com           | 下書き rev1            |
+| B-3 鉄道かLCCか               | 統合             | paris-to-barcelona               | ヨーロッパ 鉄道 飛行機 比較                | B    | —                  | 同上                   |
+| C-1 カッパドキア気球          | 新規作成         | cappadocia-balloon-booking       | カッパドキア 気球 予約 / 満席              | S    | なし（提携先なし） | 下書き rev1            |
+| C-2 上海ディズニーのチケット  | 保留             | —                                | —                                          | —    | —                  | 一次情報不足           |
+| C-3 ナイトサファリ            | 保留             | —                                | —                                          | —    | —                  | 一次情報不足           |
+| C-4 セントーサのリュージュ    | 保留             | —                                | —                                          | —    | —                  | 一次情報不足           |
+| C-5 バトゥ洞窟＋ピンクモスク  | 新規作成         | batu-caves-putra-mosque-day-trip | バトゥ洞窟 ピンクモスク 1日                | S    | なし（提携先なし） | 下書き rev1            |
+| C-6 バンコクの水上マーケット  | 保留             | —                                | —                                          | —    | —                  | 一次情報不足           |
+| C-7 アブシンベル              | 保留             | howtoget-abusimbel-from-asuwan   | —                                          | —    | —                  | 新しい一次情報なし     |
+| D-1 サントリーニの泊まる場所  | 保留（統合候補） | santorini-tourism                | —                                          | —    | —                  | 既存記事と検索が重なる |
+| D-2 Hotel Andre Latin         | 保留             | —                                | —                                          | —    | —                  | 一次情報不足           |
+| D-3 Petit Hostel Palacio Real | 保留             | —                                | —                                          | —    | —                  | 宿名が記録にない       |
+| D-4 そのほかの宿              | 除外             | —                                | —                                          | —    | —                  | 宿の記録がほぼない     |
+| E-1 バリ→ジャワの夜行バス     | 保留             | —                                | —                                          | —    | —                  | 料金・時刻がない       |
+| E-2 上海のネット・eSIM        | 保留             | —                                | —                                          | —    | —                  | 本人の体験が記録にない |
+| E-3 チャンギ空港              | 保留             | —                                | —                                          | —    | —                  | 新しい一次情報なし     |
 
 本番 D1 の ID：
 
-| slug | ID |
-| --- | --- |
-| spain-high-speed-rail | 01a27529-62c6-7e0c-bf65-17b8700042b0 |
-| omio-reservation | 73b6b342-bee5-861d-9d18-2a3c46a50e93 |
-| madrid-to-toledo | 01a27533-ac06-7da1-aadf-077ac021a1e3 |
-| paris-to-barcelona | 01a27533-ad52-73dd-8556-c6df1db40a85 |
-| athens-to-santorini | 01a27534-0602-7f6d-96e5-2450b696ce3f |
-| cappadocia-balloon-booking | 01a27534-af22-7238-bee1-c4de3315e949 |
+| slug                             | ID                                   |
+| -------------------------------- | ------------------------------------ |
+| spain-high-speed-rail            | 01a27529-62c6-7e0c-bf65-17b8700042b0 |
+| omio-reservation                 | 73b6b342-bee5-861d-9d18-2a3c46a50e93 |
+| madrid-to-toledo                 | 01a27533-ac06-7da1-aadf-077ac021a1e3 |
+| paris-to-barcelona               | 01a27533-ad52-73dd-8556-c6df1db40a85 |
+| athens-to-santorini              | 01a27534-0602-7f6d-96e5-2450b696ce3f |
+| cappadocia-balloon-booking       | 01a27534-af22-7238-bee1-c4de3315e949 |
 | batu-caves-putra-mosque-day-trip | 01a27534-b023-7725-96b3-eed0ce19f4b0 |
 
 本文の控えは `drafts/<slug>/body.md`、紹介枠の案は `drafts/<slug>/placements.json`。
@@ -109,14 +109,14 @@
 - athens-to-santorini → athens-airport-luggage-storage のリンクを追加。どちらも下書きなので、公開するときは2本一緒に出す。
 - 公開後に足すリンク：airport-access-athens・greece2・greece3 → athens-airport-luggage-storage（既存記事の変更なので承認後）。
 
-| 記事 | 先に出したこと | 表 | 写真（カバー／本文） |
-| --- | --- | --- | --- |
-| madrid-to-toledo | 列車とバスの比較、先に往復で取った切符 | 列車とバス | toledo-view ／ toledo-station、toledo-view |
-| paris-to-barcelona | 鉄道は直通が少なく乗り換えが要る | 飛行機・TGV直通・乗り換えあり | casa-batllo ／ casa-batllo（この区間の写真が少ない） |
-| athens-to-santorini | アテネ空港に3日17ユーロで荷物を預けた | 飛行機・高速船・フェリー | piraeus-marina-boats ／ 同、athens-bus-ticket-validator、athens-airport-baggage-storage-prices |
-| cappadocia-balloon-booking | 迷っているうちに満席、14時半 | 予約までの流れ | cappadocia-sunrise-from-hot-air-balloon ／ balloons-in-cappadocia、同 |
-| batu-caves-putra-mosque-day-trip | 回った順番と乗り物 | 1日の流れ | バトゥ洞窟の入口 ／ 同、プトラモスクの外観、ラマダン中の案内 |
-| spain-high-speed-rail（追記） | — | 鉄道・飛行機・バス | 変更なし |
+| 記事                             | 先に出したこと                         | 表                            | 写真（カバー／本文）                                                                           |
+| -------------------------------- | -------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| madrid-to-toledo                 | 列車とバスの比較、先に往復で取った切符 | 列車とバス                    | toledo-view ／ toledo-station、toledo-view                                                     |
+| paris-to-barcelona               | 鉄道は直通が少なく乗り換えが要る       | 飛行機・TGV直通・乗り換えあり | casa-batllo ／ casa-batllo（この区間の写真が少ない）                                           |
+| athens-to-santorini              | アテネ空港に3日17ユーロで荷物を預けた  | 飛行機・高速船・フェリー      | piraeus-marina-boats ／ 同、athens-bus-ticket-validator、athens-airport-baggage-storage-prices |
+| cappadocia-balloon-booking       | 迷っているうちに満席、14時半           | 予約までの流れ                | cappadocia-sunrise-from-hot-air-balloon ／ balloons-in-cappadocia、同                          |
+| batu-caves-putra-mosque-day-trip | 回った順番と乗り物                     | 1日の流れ                     | バトゥ洞窟の入口 ／ 同、プトラモスクの外観、ラマダン中の案内                                   |
+| spain-high-speed-rail（追記）    | —                                      | 鉄道・飛行機・バス            | 変更なし                                                                                       |
 
 カテゴリーはすべて「観光情報」。タグ・地域は既存のものだけを使った（新しく作っていない）。旅程はそれぞれの旅（西欧／大陸横断／東南アジア）に入れた。
 
@@ -141,11 +141,11 @@
 
 使ったのは承認済みの3案件だけ。新しい提携申請はしていない。
 
-| 案件 | ID | 使った記事 |
-| --- | --- | --- |
-| Omio 鉄道・バス | 01a14851-ad59-7951-9f26-33a8be41b6e3 | madrid-to-toledo（compact＋写真つき card）、paris-to-barcelona（text） |
-| Trip.com 航空券・ホテル | 01a1484f-8fed-7918-ac06-13f8444335f8 | paris-to-barcelona（compact）、athens-to-santorini（compact＋text） |
-| Agoda | 01a14851-e7ab-7ce2-8697-13e15c9788f1 | 使わない。リンクがバンコクの検索結果に固定されている |
+| 案件                    | ID                                   | 使った記事                                                             |
+| ----------------------- | ------------------------------------ | ---------------------------------------------------------------------- |
+| Omio 鉄道・バス         | 01a14851-ad59-7951-9f26-33a8be41b6e3 | madrid-to-toledo（compact＋写真つき card）、paris-to-barcelona（text） |
+| Trip.com 航空券・ホテル | 01a1484f-8fed-7918-ac06-13f8444335f8 | paris-to-barcelona（compact）、athens-to-santorini（compact＋text）    |
+| Agoda                   | 01a14851-e7ab-7ce2-8697-13e15c9788f1 | 使わない。リンクがバンコクの検索結果に固定されている                   |
 
 - 紹介枠の設定（写真つき card を含む）は PR #239 を本番に出すまで保存できないので、`placements.json` に案だけ置いた。本文の `{{monetization:…}}` は設定を保存するまで何も表示されない。
 - 航空券の購入先は記録にないので、Trip.com の文言は「比べる」にとどめ、「私はここで買った」とは書いていない。
@@ -153,14 +153,14 @@
 
 ## 8. 事実確認の状態
 
-| 記事 | 本人の記録で確かめたこと | 外部の情報（出典） | 未確認 |
-| --- | --- | --- | --- |
-| madrid-to-toledo | 35分、往復11.10ユーロ・先に予約、メトロ2.1ユーロ、アトーチャの手荷物検査、駅から10分、展望台から駅まで30分 | Alsa のバス：直行約50分〜1時間半（alsa.com） | — |
-| paris-to-barcelona | 20,920円、RER B 1時間、免税手続きなし、ブリュッセルで免税、L9S＋L5、11ユーロ | 直行便 1時間45分〜2時間（航空券サイト）、TGV INOUI 直通 約6時間半〜7時間弱・1日1〜3本、ほかは乗り換え（Rail Europe、SNCF Connect） | 航空会社 |
-| athens-to-santorini | エーゲ航空、ピレウス、バス5.5ユーロと刻印、荷物3日17ユーロ、帰りのバス2ユーロ、搭乗券が消えた | 飛行機 50分前後、高速船 4時間半〜、フェリー 7〜9時間半（Ferryhopper、Direct Ferries） | — |
-| cappadocia-balloon-booking | 14時半に満席、離れた発着場、4時50分、気球3つ、約1時間 | 2026年11月の強風による中止（Hürriyet Daily News、Türkiye Today） | 料金 |
-| batu-caves-putra-mosque-day-trip | 10時半・次は11時台後半、15リンギット、バスは現金のみ、ラマダン中 9〜17時、T523 | — | 通常期の公開時間（既存記事に任せた） |
-| spain-high-speed-rail（追記） | 駅まで歩けたこと | 飛行機 1時間20分前後（Vueling）、バス 7時間20分〜8時間（Alsa） | — |
+| 記事                             | 本人の記録で確かめたこと                                                                                   | 外部の情報（出典）                                                                                                                 | 未確認                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| madrid-to-toledo                 | 35分、往復11.10ユーロ・先に予約、メトロ2.1ユーロ、アトーチャの手荷物検査、駅から10分、展望台から駅まで30分 | Alsa のバス：直行約50分〜1時間半（alsa.com）                                                                                       | —                                    |
+| paris-to-barcelona               | 20,920円、RER B 1時間、免税手続きなし、ブリュッセルで免税、L9S＋L5、11ユーロ                               | 直行便 1時間45分〜2時間（航空券サイト）、TGV INOUI 直通 約6時間半〜7時間弱・1日1〜3本、ほかは乗り換え（Rail Europe、SNCF Connect） | 航空会社                             |
+| athens-to-santorini              | エーゲ航空、ピレウス、バス5.5ユーロと刻印、荷物3日17ユーロ、帰りのバス2ユーロ、搭乗券が消えた              | 飛行機 50分前後、高速船 4時間半〜、フェリー 7〜9時間半（Ferryhopper、Direct Ferries）                                              | —                                    |
+| cappadocia-balloon-booking       | 14時半に満席、離れた発着場、4時50分、気球3つ、約1時間                                                      | 2026年11月の強風による中止（Hürriyet Daily News、Türkiye Today）                                                                   | 料金                                 |
+| batu-caves-putra-mosque-day-trip | 10時半・次は11時台後半、15リンギット、バスは現金のみ、ラマダン中 9〜17時、T523                             | —                                                                                                                                  | 通常期の公開時間（既存記事に任せた） |
+| spain-high-speed-rail（追記）    | 駅まで歩けたこと                                                                                           | 飛行機 1時間20分前後（Vueling）、バス 7時間20分〜8時間（Alsa）                                                                     | —                                    |
 
 外部の所要時間は時刻表の幅で、日によって変わる。公開前にもう一度確かめる。
 
