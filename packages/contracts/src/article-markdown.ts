@@ -332,6 +332,12 @@ export function undisclosedAffiliateLinks(markdown: string): string[] {
  * Inline affiliate links use the same approved placements and kill switch as
  * the cards: a link to a URL not in `allowedUrls` keeps only its label.
  */
+/**
+ * Numbers each approved in-text affiliate link in reading order, so a click or
+ * an impression can name the link (`inline-1`, `inline-2`…) rather than being
+ * credited to a card that happens to share its URL.
+ */
+const inlineAttribute = (n: number) => `data-affiliate-inline="${n}"`;
 export function enhanceInlineAffiliates(html: string, allowedUrls: readonly string[]): string {
   const allowed = new Set(allowedUrls.flatMap((url) => [url, escapeAttribute(url)]));
   const disclosure = /<small\b[^>]*class="affiliate-inline-disclosure"[^>]*>[\s\S]*?<\/small>/gi;
@@ -347,7 +353,7 @@ export function enhanceInlineAffiliates(html: string, allowedUrls: readonly stri
           if (!href || !allowed.has(href)) return label;
           approvedLinks++;
           kept++;
-          return `<a href="${href}" rel="sponsored nofollow noopener">${label}</a>`;
+          return `<a href="${href}" rel="sponsored nofollow noopener" ${inlineAttribute(approvedLinks)}>${label}</a>`;
         }
         // Bodies published before the title marker carry the rel and the note as HTML.
         const rel = /\srel="([^"]*)"/i.exec(attributes)?.[1] ?? "";
@@ -355,7 +361,7 @@ export function enhanceInlineAffiliates(html: string, allowedUrls: readonly stri
         if (!href || !allowed.has(href)) return label;
         approvedLinks++;
         kept++;
-        return anchor;
+        return anchor.replace(/^<a\b/i, `<a ${inlineAttribute(approvedLinks)}`);
       },
     );
     if (!kept) return transformed.replace(disclosure, "");

@@ -268,3 +268,43 @@ it("fixes a misplaced body ad on an unpublished draft so it can be published", a
   expect(revision!.bodyMarkdown).toContain("![旅の写真](https://example.com/a.jpg)");
   expect(revision!.bodyMarkdown).not.toMatch(/\{\{monetization:body-ad\}\}\n\n!\[/);
 });
+const withPhoto = (mediaId: string) => ({
+  ...defaultArticleMonetization(),
+  mode: "hybrid",
+  placements: [
+    ...defaultArticleMonetization().placements,
+    {
+      key: "answer-end",
+      kind: "affiliate",
+      position: "marker",
+      status: "ready",
+      adUnit: "7152502134",
+      offerId: "offer-photo",
+      display: { variant: "card", image: { mediaId, alt: "旅の写真" } },
+    },
+  ],
+});
+it("accepts a card photo only from the library and hands its preview URL to the admin", async () => {
+  const offer = {
+    id: "offer-photo",
+    name: "Omio",
+    provider: "Omio",
+    category: "鉄道",
+    heading: "予約",
+    description: "",
+    imageUrl: null,
+    url: "https://omio.sjv.io/oN3NYe",
+    format: "booking_card",
+    notes: "",
+    status: "draft",
+    checkedAt: null,
+    updatedAt: null,
+  };
+  expect((await request("/offers/offer-photo", offer)).status).toBe(200);
+  const missing = await request(`/articles/${id}`, withPhoto("not-in-library"));
+  expect(missing.status).not.toBe(200);
+  expect(await missing.text()).toContain("写真が画像ライブラリにありません");
+  expect((await request(`/articles/${id}`, withPhoto("cover"))).status).toBe(200);
+  const overview = await (await op("ads.overview")).json();
+  expect(overview.photos.cover).toContain("cover.jpg");
+});

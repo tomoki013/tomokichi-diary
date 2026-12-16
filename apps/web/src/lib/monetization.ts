@@ -2,6 +2,7 @@ import {
   ANCHOR_AD_EXPERIMENT,
   TOP_AD_EXPERIMENT,
   DEFAULT_AD_UNIT,
+  MAX_AFFILIATE_PLACEMENTS,
   resolveStandardAdBody,
   isPublicAffiliatePlacement,
   type PublicAffiliatePlacement,
@@ -98,7 +99,12 @@ export function buildAffiliatePlan(
   markdown: string,
   enabled = true,
 ): PublicAffiliatePlacement[] {
-  if (!enabled || !Array.isArray(config?.affiliates) || config.affiliates.length > 2) return [];
+  if (
+    !enabled ||
+    !Array.isArray(config?.affiliates) ||
+    config.affiliates.length > MAX_AFFILIATE_PLACEMENTS
+  )
+    return [];
   if (!config.affiliates.every(isPublicAffiliatePlacement)) return [];
   if (new Set(config.affiliates.map((p) => p.key)).size !== config.affiliates.length) return [];
   return config.affiliates.filter((p) => {
@@ -121,6 +127,7 @@ export function buildAffiliatePlan(
               status: "ready",
               offerId: null,
               adUnit: "7152502134",
+              ...(p.variant ? { display: { variant: p.variant } } : {}),
             },
           ],
         },

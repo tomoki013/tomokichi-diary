@@ -90,6 +90,7 @@ function Editor({
             updatedAt: null,
           },
           offers: monetization.data.offers,
+          photos: monetization.data.photos ?? {},
           siteAdsEnabled: monetization.data.settings.adsEnabled,
           legacyKeys: monetization.data.experiments
             .filter((e) => e.articleId === article.id && e.status === "running")

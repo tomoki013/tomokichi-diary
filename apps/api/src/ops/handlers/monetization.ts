@@ -27,6 +27,7 @@ import {
   type Article,
   type ArticleId,
   type ArticleRevision,
+  type MediaId,
 } from "@tomokichi/domain";
 import { invalid, notFound, OpError, unwrap, unwrapAs, type Handlers } from "../scope.js";
 
@@ -87,7 +88,26 @@ async function overview(ctx: AppContext): Promise<MonetizationOverviewDto> {
     }),
     offers,
     experiments,
+    photos: await cardPhotos(ctx, configs),
   };
+}
+
+/** The library photos affiliate cards point at, for the admin preview. */
+async function cardPhotos(
+  ctx: AppContext,
+  configs: readonly { config: ArticleMonetization }[],
+): Promise<Record<string, string>> {
+  const ids = new Set(
+    configs.flatMap(({ config }) =>
+      config.placements.flatMap((p) => (p.display?.image ? [p.display.image.mediaId] : [])),
+    ),
+  );
+  const photos: Record<string, string> = {};
+  for (const id of ids) {
+    const asset = await ctx.repos.media.findById(id as MediaId);
+    if (asset) photos[id] = ctx.mediaUrls.resolve(asset.storageKey);
+  }
+  return photos;
 }
 
 /**

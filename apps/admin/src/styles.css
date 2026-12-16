@@ -849,6 +849,172 @@ th.num {
   font-size: 1rem;
 }
 
+/* Affiliate introductions: the site's rules (apps/web pages-article.css)
+   restated with the admin's tokens, so the preview shows what readers get. */
+.preview .affiliate {
+  overflow-wrap: anywhere;
+}
+.preview .affiliate :is(p, ul) {
+  margin: 0;
+}
+.preview .affiliate__label {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.preview .affiliate__heading {
+  font-weight: 700;
+  line-height: 1.6;
+}
+.preview .affiliate__arrow {
+  margin-inline-start: 0.3em;
+  font-size: 0.85em;
+}
+.preview .affiliate .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.preview .affiliate--compact {
+  display: grid;
+  gap: 0.5rem 1rem;
+  margin-block: 1.5rem;
+  padding-block: 1rem;
+  border-block: 1px solid #d6cfc9;
+}
+.preview .affiliate--card {
+  display: grid;
+  overflow: hidden;
+  margin-block: 2rem;
+  border: 1px solid #d6cfc9;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.preview .affiliate__content {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem clamp(1rem, 4vw, 1.5rem);
+}
+.preview .affiliate__media {
+  aspect-ratio: 3 / 2;
+  background: var(--line);
+}
+.preview .affiliate__media img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% var(--affiliate-focus, 50%);
+}
+.preview .affiliate--card .affiliate__heading {
+  font-size: 1.1rem;
+}
+.preview .affiliate__text {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+.preview .affiliate__routes {
+  display: block;
+  padding: 0;
+}
+.preview .affiliate__routes > li {
+  padding-block: 0.4rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  list-style: none;
+}
+.preview .affiliate__routes > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.preview .affiliate--card .affiliate__cta {
+  justify-self: start;
+  margin-top: 0.5rem;
+}
+.preview .affiliate--text .affiliate__label {
+  font-size: 0.875rem;
+}
+.preview .affiliate__link {
+  text-decoration: underline;
+}
+/* The site switches at 40rem of viewport; the preview frames switch on
+   their own width so both sizes show side by side. */
+.affiliate-editor__frame {
+  container-type: inline-size;
+}
+@container (max-width: 39.99rem) {
+  .preview .affiliate .affiliate__cta {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+@container (min-width: 40rem) {
+  .preview .affiliate--compact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .preview .affiliate--photo {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .preview .affiliate--photo .affiliate__media {
+    aspect-ratio: auto;
+    min-height: 100%;
+  }
+}
+.affiliate-editor {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.affiliate-editor__row {
+  display: grid;
+  gap: 10px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.affiliate-editor__form {
+  display: grid;
+  gap: 10px;
+}
+.affiliate-editor__previews {
+  display: grid;
+  gap: 12px;
+}
+.affiliate-editor__previews figure {
+  margin: 0;
+}
+.affiliate-editor__previews figcaption {
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+}
+.affiliate-editor__frame {
+  padding: 0 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.affiliate-editor__frame.is-phone {
+  max-width: 375px;
+}
+.affiliate-editor__thumb {
+  width: 72px;
+  height: 48px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
 /* --- Media ---------------------------------------------------------------- */
 .thumbs {
   display: grid;

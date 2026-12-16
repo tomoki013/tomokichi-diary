@@ -1,0 +1,32 @@
+{
+  "note": "madrid-to-toledo（01a27533-ac06-7da1-aadf-077ac021a1e3）に save_article_ads で渡す紹介枠。PR #239 のデプロイ後に保存する。案件は承認済みの Omio（01a14851-ad59-7951-9f26-33a8be41b6e3）だけ。",
+  "affiliate": [
+    {
+      "key": "toledo-intro",
+      "offerId": "01a14851-ad59-7951-9f26-33a8be41b6e3",
+      "position": "marker",
+      "display": {
+        "variant": "compact",
+        "heading": "マドリード〜トレドの列車とバスを比べる",
+        "ctaLabel": "時刻・料金を見る"
+      }
+    },
+    {
+      "key": "toledo-end",
+      "offerId": "01a14851-ad59-7951-9f26-33a8be41b6e3",
+      "position": "marker",
+      "display": {
+        "variant": "card",
+        "heading": "トレドへの列車を予約する",
+        "description": "私はAVANTの往復をOmioで先に予約しました。日付を入れると列車とバスの便が並びます。",
+        "ctaLabel": "Omioで便を探す",
+        "routes": ["マドリード → トレド"],
+        "image": {
+          "mediaId": "d737f6be-4e55-8996-9571-986497d0ff0c",
+          "alt": "トレド駅",
+          "focusY": 40
+        }
+      }
+    }
+  ]
+}
