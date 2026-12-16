@@ -11,6 +11,22 @@
       }
     },
     {
+      "key": "rail-compare",
+      "position": "marker",
+      "display": {
+        "variant": "card",
+        "heading": "3社の便を並べて、いちばん安い時間を探す",
+        "description": "同じ区間でも日時で値段が変わります。私はOmioで3社を料金の安い順に並べてOuigoを見つけました。",
+        "ctaLabel": "Omioで料金を比べる",
+        "routes": ["バルセロナ → マドリード"],
+        "image": {
+          "mediaId": "52a3315d-e6ba-85c6-a30c-460fff7e75eb",
+          "alt": "バルセロナ・サンツ駅のRenfeの列車",
+          "focusY": 50
+        }
+      }
+    },
+    {
       "key": "rail-end",
       "position": "marker",
       "display": {
@@ -28,6 +44,14 @@
       "heading": "3社の時刻と料金をまとめて比べる",
       "description": "",
       "ctaLabel": "空席・料金を見る"
+    },
+    {
+      "key": "rail-compare",
+      "position": "marker",
+      "variant": "card",
+      "heading": "3社の便を並べて、いちばん安い時間を探す",
+      "description": "同じ区間でも日時で値段が変わります。私はOmioで3社を料金の安い順に並べてOuigoを見つけました。",
+      "ctaLabel": "Omioで料金を比べる"
     },
     {
       "key": "rail-end",

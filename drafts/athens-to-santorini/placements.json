@@ -1,0 +1,25 @@
+{
+  "note": "athens-to-santorini（01a27534-0602-7f6d-96e5-2450b696ce3f）。デプロイ後に保存。航空券の購入先は記録にないため断定しない。フェリー予約の提携先は未登録なので出さない。Agoda の登録案件はバンコク向けのため使わない。",
+  "affiliate": [
+    {
+      "key": "santorini-intro",
+      "offerId": "01a1484f-8fed-7918-ac06-13f8444335f8",
+      "position": "marker",
+      "display": {
+        "variant": "compact",
+        "heading": "アテネ〜サントリーニの航空券を比べる",
+        "ctaLabel": "便と料金を見る"
+      }
+    },
+    {
+      "key": "santorini-end",
+      "offerId": "01a1484f-8fed-7918-ac06-13f8444335f8",
+      "position": "marker",
+      "display": {
+        "variant": "text",
+        "description": "フィラやイアのホテルも、日付を入れると料金を比べられます。",
+        "ctaLabel": "Trip.comでホテルを探す"
+      }
+    }
+  ]
+}
