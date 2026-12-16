@@ -1,0 +1,4 @@
+{
+  "$comment": "Images a published page may load from somewhere other than the media domain. Every entry needs a reason. `match` is a host, or a URL prefix when it contains '/'. Read by scripts/check-media-delivery.ts (docs/MEDIA.md).",
+  "entries": []
+}

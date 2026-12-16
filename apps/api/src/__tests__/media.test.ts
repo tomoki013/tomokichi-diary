@@ -289,3 +289,24 @@ describe("photos in an article body", () => {
     expect((await detail(id)).media).toHaveLength(2);
   });
 });
+
+describe("public slug alias (/v1/images/<slug>.<ext>), kept for links already shared", () => {
+  it("serves the stored original with its type, CORS and a cache lifetime", async () => {
+    const result = await uploadMediaWithResult(ctx, input(bytes, "tower.png", "eiffel-tower"));
+    if (!result.ok) throw new Error("fixture failed");
+    const response = await request("/images/eiffel-tower.png");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array(bytes));
+  });
+
+  it("answers 404 for an unknown slug or a wrong extension, without listing anything", async () => {
+    const result = await uploadMediaWithResult(ctx, input(bytes, "tower.png", "eiffel-tower"));
+    if (!result.ok) throw new Error("fixture failed");
+    expect((await request("/images/eiffel-tower.jpg")).status).toBe(404);
+    expect((await request("/images/nothing.png")).status).toBe(404);
+    expect((await request("/images/")).status).toBe(404);
+  });
+});

@@ -34,7 +34,11 @@ import {
 import { mcpFingerprint, needsMcpDeploy, recordMcpDeploy } from "./lib/publication-mcp.js";
 import { downloadOriginals } from "./lib/media-originals.js";
 import { timed } from "./lib/publication-timing.js";
-import { verifyPublication } from "./lib/publication-verify.js";
+import {
+  sampleMediaUrls,
+  verifyMediaDelivery,
+  verifyPublication,
+} from "./lib/publication-verify.js";
 
 const db = remoteDatabase();
 const releaseFile = join(process.cwd(), ".artifacts/content-release.json");
@@ -153,6 +157,17 @@ if (command === "due") {
   await timed("live-confirmation", () =>
     verifyPublication(release, process.env.VERIFY_URL ?? "https://tomokichidiary.com"),
   );
+  // The photos of the deployed home page, through the public media domain.
+  const home = join(process.cwd(), "apps", "web", "dist", "index.html");
+  if (existsSync(home))
+    await timed("media-confirmation", () =>
+      verifyMediaDelivery(
+        sampleMediaUrls(
+          readFileSync(home, "utf8"),
+          process.env.PUBLIC_MEDIA_URL ?? "https://media.tomokichidiary.com",
+        ),
+      ),
+    );
   release.verifiedAt = now();
   saveRelease(release);
 } else if (command === "complete" || command === "fail") {
