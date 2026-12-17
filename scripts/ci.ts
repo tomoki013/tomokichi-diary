@@ -188,6 +188,16 @@ const STEPS: Step[] = [
     interpret: (output) => parseJsonFindings(output),
   },
   {
+    // Not optional: a page fetching photos through the API (and D1) or from an
+    // unapproved host is a regression even when every link resolves.
+    name: "media-delivery",
+    code: "MEDIA_VIA_API",
+    command: "pnpm",
+    args: ["exec", "tsx", "scripts/check-media-delivery.ts", "--json"],
+    rerun: "pnpm check:media-delivery",
+    interpret: (output) => parseJsonFindings(output),
+  },
+  {
     name: "perf",
     code: "PERF_SCORE",
     command: "pnpm",

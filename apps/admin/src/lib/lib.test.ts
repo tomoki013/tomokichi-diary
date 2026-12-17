@@ -9,7 +9,7 @@ import { removeMarkdownImages } from "./markdown-image";
 
 describe("parseRoute", () => {
   it.each([
-    ["", { name: "home" }],
+    ["", { name: "articles", filter: null }],
     ["#/articles/", { name: "articles", filter: null }],
     ["#/articles?filter=draft", { name: "articles", filter: "draft" }],
     ["#/articles/a%2Fb", { name: "article", id: "a/b" }],
@@ -19,32 +19,37 @@ describe("parseRoute", () => {
     ["#/notes/note-1", { name: "note", id: "note-1" }],
     ["#/inquiries/settings", { name: "inquiry-settings" }],
     ["#/inquiries/t-1", { name: "inquiry", id: "t-1" }],
-    ["#/activity/article/a1", { name: "activity", targetType: "article", targetId: "a1" }],
+    ["#/affiliate", { name: "affiliate" }],
     ["#/knowledge", { name: "knowledge" }],
   ])("reads %s", (hash, expected) => {
     expect(parseRoute(hash)).toEqual(expected);
   });
 
-  it.each(["#/nope", "#/media/x", "#/likes", "#/routes", "#/articles/a/b"])(
-    "does not guess at %s",
-    (hash) => {
-      expect(parseRoute(hash).name).toBe("not-found");
-    },
-  );
+  it.each([
+    "#/nope",
+    "#/media/x",
+    "#/likes",
+    "#/routes",
+    "#/articles/a/b",
+    "#/analytics",
+    "#/activity/article/a1",
+  ])("does not guess at %s", (hash) => {
+    expect(parseRoute(hash).name).toBe("not-found");
+  });
 
   it("round-trips every link it builds", () => {
     expect(parseRoute(href.article("x y"))).toEqual({ name: "article", id: "x y" });
     expect(parseRoute(href.note("note 1"))).toEqual({ name: "note", id: "note 1" });
     expect(parseRoute(href.inquiry("TK/1"))).toEqual({ name: "inquiry", id: "TK/1" });
     expect(parseRoute(href.newArticle("page"))).toEqual({ name: "new-article", kind: "page" });
-    expect(parseRoute(href.activity("note", "n 1"))).toMatchObject({ targetId: "n 1" });
+    expect(parseRoute(href.affiliate())).toEqual({ name: "affiliate" });
   });
 
   it("puts detail screens under their place on the bottom bar", () => {
     expect(sectionOf({ name: "article", id: "a" })).toBe("articles");
     expect(sectionOf({ name: "note", id: "n" })).toBe("notes");
-    expect(sectionOf({ name: "inquiry", id: "t" })).toBe("more");
-    expect(sectionOf({ name: "home" })).toBe("home");
+    expect(sectionOf({ name: "inquiry", id: "t" })).toBe("inquiries");
+    expect(sectionOf({ name: "knowledge" })).toBe("more");
   });
 });
 

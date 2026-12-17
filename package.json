@@ -22,6 +22,7 @@
     "check:articles": "tsx scripts/check-articles.ts",
     "check:seo": "tsx scripts/check-seo.ts",
     "check:links": "tsx scripts/check-links.ts",
+    "check:media-delivery": "tsx scripts/check-media-delivery.ts",
     "check:knowledge": "tsx scripts/check-knowledge.ts",
     "check:agents": "tsx scripts/check-agent-surfaces.ts",
     "knowledge:catalog": "tsx scripts/build-knowledge-catalog.ts",

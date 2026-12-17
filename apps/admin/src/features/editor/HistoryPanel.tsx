@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { op } from "../../data/client";
 import { useResource } from "../../data/hooks";
-import { href } from "../../app/router";
 import { describeAction, describeSource, outcomeOf } from "../../lib/activity";
 import { formatDateTime } from "../../lib/labels";
 import { Badge, Empty, Loaded, Panel } from "../../ui/parts";
@@ -67,9 +66,9 @@ function History({ kind, id }: { kind: "article" | "note"; id: string }) {
               })}
             </ol>
             {data.total > SHOWN && (
-              <a className="muted" href={href.activity(kind, id)}>
-                すべての記録を見る（{data.total}件）
-              </a>
+              <p className="muted">
+                ほかに{data.total - SHOWN}件あります（MCP の list_activity で全件を見られます）。
+              </p>
             )}
           </>
         )

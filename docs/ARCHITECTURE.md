@@ -130,19 +130,27 @@ bookmarks, and the admin is deployed separately from the API.
 
 ## Media
 
-Images live in `media/` and are delivered from an R2 bucket behind its own
-domain — the site Worker ships only HTML and CSS.
+Readers' browsers fetch every photo from the media domain — the R2 bucket behind
+its custom domain, cached at the edge. No Worker and no D1 query sits on that
+path, so the site, the API or D1 being down does not stop photos that are
+already published (docs/MEDIA.md「配信経路」).
 
 ```
-media/**  ──▶ pnpm media:build ──▶ .cache/images (AVIF + WebP ladder)
-                                        │
-media/**  ──────────────────────────────┴──▶ pnpm media:sync ──▶ R2 ──▶ media domain
+admin upload ──▶ API ──▶ R2 originals/…  +  D1 media_assets / article_media
+                                   │
+publish: content-release pull ──▶ export/ (slug URLs resolved to storage keys)
+         + R2 originals ──▶ media/ ──▶ pnpm media:build ──▶ .cache/images (AVIF + WebP ladder)
+                                   └──▶ astro build (picture/srcset) ──▶ check:media-delivery
+                                   └──▶ pnpm media:sync (diff upload + origin verify) ──▶ R2 ──▶ media domain
 ```
 
 Derivatives are content-addressed build artifacts: cached between builds, never
-committed, and rebuildable from the originals. The previous site's
-`/images/...` URLs are redirected to the media domain so nothing that linked to
-them breaks.
+committed, and rebuildable from the originals. Legacy originals are also in
+`media/images/` in Git; uploads from the admin exist only in R2 and are pulled
+by the publish job. The previous site's `/images/...` URLs are redirected to the
+media domain so nothing that linked to them breaks. `api…/v1/images/<slug>.<ext>`
+stays as an alias for links already shared and for the admin; a published page
+never uses it, and `check:media-delivery` fails the build if one does.
 
 ## How content reaches the public site
 

@@ -9,14 +9,16 @@ export function Page({
   back,
   actions,
   children,
+  className,
 }: {
   title: ReactNode;
   back?: { href: string; label: string };
   actions?: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="page">
+    <section className={className ? `page ${className}` : "page"}>
       <header className="page__head">
         {back && (
           <a className="page__back" href={back.href}>
@@ -135,17 +137,20 @@ export function Field({
   children,
   count,
   max,
+  hideLabel,
 }: {
   label: string;
   hint?: ReactNode;
   children: (id: string) => ReactNode;
   count?: number;
   max?: number;
+  /** Kept for screen readers only, where the control speaks for itself (a search box). */
+  hideLabel?: boolean;
 }) {
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id} className="field__label">
+      <label htmlFor={id} className={`field__label${hideLabel ? " visually-hidden" : ""}`}>
         {label}
         {count !== undefined && (
           <span className={`field__count${max !== undefined && count > max ? " is-over" : ""}`}>
@@ -169,6 +174,7 @@ export function TextInput({
   placeholder,
   type = "text",
   required,
+  hideLabel,
 }: {
   label: string;
   value: string;
@@ -178,9 +184,16 @@ export function TextInput({
   placeholder?: string;
   type?: "text" | "url" | "date" | "datetime-local" | "number" | "search" | "password";
   required?: boolean;
+  hideLabel?: boolean;
 }) {
   return (
-    <Field label={label} hint={hint} count={max ? value.length : undefined} max={max}>
+    <Field
+      label={label}
+      hint={hint}
+      count={max ? value.length : undefined}
+      max={max}
+      hideLabel={hideLabel}
+    >
       {(id) => (
         <input
           id={id}
@@ -229,14 +242,16 @@ export function Select<T extends string>({
   value,
   options,
   onChange,
+  hideLabel,
 }: {
   label: string;
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
+  hideLabel?: boolean;
 }) {
   return (
-    <Field label={label}>
+    <Field label={label} hideLabel={hideLabel}>
       {(id) => (
         <select id={id} value={value} onChange={(event) => onChange(event.target.value as T)}>
           {options.map((option) => (

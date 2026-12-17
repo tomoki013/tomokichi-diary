@@ -178,7 +178,6 @@ export function ArticleList({
                 setSequence(ordered);
                 setTab(tab);
               }}
-              style={{ textDecoration: "none", color: "inherit" }}
             >
               <span className="row__title">{article.title || article.slug}</span>
               <span className="row__meta">
@@ -231,32 +230,38 @@ export function ArticleList({
           count: list.data?.items.filter(f.test).length,
         }))}
       />
-      <TextInput
-        label="絞り込み"
-        type="search"
-        value={query}
-        onChange={setQuery}
-        placeholder="タイトル・slug・旅程・国"
-      />
-      {tab !== "pages" && (
-        <Select
-          label="まとめ方"
-          value={groupBy}
-          options={GROUP_OPTIONS}
-          onChange={(value) => {
-            setGroupBy(value);
-            try {
-              localStorage.setItem(GROUP_KEY, value);
-            } catch {
-              // Not remembered; the list still regroups.
-            }
-          }}
+      <div className="list-tools">
+        <TextInput
+          label="絞り込み"
+          hideLabel
+          type="search"
+          value={query}
+          onChange={setQuery}
+          placeholder="記事を探す"
         />
-      )}
+        {tab !== "pages" && (
+          <Select
+            label="まとめ方"
+            hideLabel
+            value={groupBy}
+            options={GROUP_OPTIONS}
+            onChange={(value) => {
+              setGroupBy(value);
+              try {
+                localStorage.setItem(GROUP_KEY, value);
+              } catch {
+                // Not remembered; the list still regroups.
+              }
+            }}
+          />
+        )}
+      </div>
       {picked.length > 0 && (
-        <div className="spread">
-          <span className="muted">
-            {picked.length}件を選択中（公開前チェックに通らないものは残ります）
+        <div className="selection-bar">
+          <span>
+            {picked.length}件を選択中
+            <br />
+            <small>公開前チェックに通らないものは残ります</small>
           </span>
           <Button kind="primary" busy={busy === "bulk"} onClick={() => void publishPicked()}>
             まとめて公開

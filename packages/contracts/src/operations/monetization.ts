@@ -123,11 +123,12 @@ export const monetizationOperations = {
     target: { type: "ad" },
   }),
   "offer.archive": operation<AffiliateOffer>()({
-    kind: "delete",
+    kind: "write",
     surface: "operator",
     input: v.object({ offerId: id }),
     description:
-      "アフィリエイト案件を一覧から外します（保管扱い。既存の配置は残ります）。管理画面からだけ実行できます。",
+      "アフィリエイト案件を取り下げます（status を archived にして公開の承認を外す。案件は消えず、既存の配置は残ります）。取り下げた案件の紹介枠はサイトに出ません。元に戻すときは update_affiliate_offer で status と publicationApproved を設定し直します。",
+    tool: { name: "archive_affiliate_offer", title: "Archive affiliate offer" },
     target: { type: "ad", idField: "offerId" },
   }),
 };

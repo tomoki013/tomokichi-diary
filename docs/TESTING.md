@@ -34,6 +34,7 @@
 ブラウザ自動化は無い。代わりに:
 
 - `pnpm check:seo` / `check:links` / `check:routes` / `check:agents` が **188 ページの dist** を全件検査。
+- `pnpm check:media-delivery` が dist の HTML・XML・JSON を全件読み、画像が API（`/v1/images/`）・サイトのホスト・許可のない外部ホストから取得されていないか、原本が AVIF/WebP なしで表示されていないか、参照先のファイルがあるかを検査（[MEDIA.md](MEDIA.md#配信経路)）。CI では必須、公開ワークフローでは `content:check` に含まれる。
 - `pnpm perf` が 6 ページ × 3 回の Lighthouse（desktop）。CI では PR のうち公開サイトの元になるファイルを変えたものだけで走り、main への push とテスト・ドキュメント・admin/api/mcp/chagee だけの PR では skip する（`SKIP_PERF`）。予算は Perf ≥ 95 / SEO 100 / LCP ≤ 2.5s / CLS ≤ 0.10 / TBT ≤ 200ms（`lighthouserc.json`, `scripts/perf.ts`）。
 - `pnpm verify:live <base>` — デプロイ先で旧 URL 194 件を実 HTTP で叩く（切替の合否）。
 - `pnpm verify:mcp <base>` — 本番 MCP の protocol/tool/UI。

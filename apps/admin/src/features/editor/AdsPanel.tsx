@@ -1,9 +1,9 @@
 import { adLayoutOf, bodyAdFits, type ArticleDetailDto } from "@tomokichi/contracts";
 import { op } from "../../data/client";
 import { useAction } from "../../data/hooks";
-import { href } from "../../app/router";
 import { previewAdBody, type AdPreview } from "../../lib/ad-preview";
 import { Badge, Button, Panel } from "../../ui/parts";
+import { AffiliatePlacements } from "./AffiliatePlacements";
 
 const touches = ["ads", "article"];
 
@@ -96,8 +96,8 @@ export function AdsPanel({
         {misplaced && <Badge tone="warn">位置が公開ルールに合っていません</Badge>}
       </div>
       <p className="muted">
-        本文中の広告は、配置できる段落があるときに表示します。「広告を整える」で公開ルールに合う位置へ直して下書き保存します（下書きのままでも使えます）。アンカー広告のテストは
-        <a href={href.ads()}>収益化</a>で全記事共通の設定を使います。
+        本文中の広告は、配置できる段落があるときに表示します。「広告を整える」で公開ルールに合う位置へ直して下書き保存します（下書きのままでも使えます）。アンカー広告のテストは全記事共通の設定（MCP
+        の save_monetization_settings）を使います。
       </p>
       <div className="inline">
         {enabled && (
@@ -116,6 +116,7 @@ export function AdsPanel({
           {enabled ? "この記事の広告を外す" : "広告を入れる"}
         </Button>
       </div>
+      <AffiliatePlacements article={article} preview={preview} body={body} />
     </Panel>
   );
 }
