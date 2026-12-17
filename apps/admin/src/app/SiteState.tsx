@@ -1,6 +1,6 @@
 import type { SitePublicationStatus } from "@tomokichi/contracts";
-import { useOp } from "../data/hooks";
-import { href } from "./router";
+import { op } from "../data/client";
+import { useAction, useOp } from "../data/hooks";
 
 export const siteStateLabel = (status: SitePublicationStatus): string =>
   ({
@@ -11,9 +11,14 @@ export const siteStateLabel = (status: SitePublicationStatus): string =>
     unconfigured: "自動反映が未設定",
   })[status.state];
 
-/** The site's one publication, always in view: every screen's writes end up there. */
+/**
+ * The site's one publication, always in view: every screen's writes end up there.
+ * A failed build is retried from here; its steps and log are read over the
+ * operator MCP (`publication_status`), the admin has no screen for them.
+ */
 export function SiteState() {
   const status = useOp("publication.status");
+  const { busy, run } = useAction();
   const data = status.data;
   if (!data) return null;
   const tone =
@@ -22,9 +27,21 @@ export function SiteState() {
       : data.state === "deployed"
         ? "ok"
         : "busy";
-  return (
-    <a className={`site-state site-state--${tone}`} href={href.site()}>
-      {siteStateLabel(data)}
-    </a>
-  );
+  if (data.state === "failed")
+    return (
+      <button
+        type="button"
+        className={`site-state site-state--${tone}`}
+        disabled={busy === "retry"}
+        onClick={() =>
+          void run("retry", () => op("publication.run"), {
+            done: "サイトの反映をやり直しています",
+            touches: ["publication"],
+          })
+        }
+      >
+        {busy === "retry" ? "やり直しています…" : "反映に失敗・やり直す"}
+      </button>
+    );
+  return <span className={`site-state site-state--${tone}`}>{siteStateLabel(data)}</span>;
 }

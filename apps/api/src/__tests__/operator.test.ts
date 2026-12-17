@@ -66,13 +66,17 @@ describe("AdminOperator entrypoint", () => {
     // Deletes, the inbox, fact review and revocation are the admin's alone.
     for (const name of [
       "note.delete",
-      "offer.archive",
       "inquiry.tickets",
       "inquiry.status",
       "knowledge.reviewFact",
       "connection.revoke",
     ])
       expect(await status(name, writer)).toBe(403);
+    // Taking an offer down is reversible, so a writing connection may do it;
+    // reading the affiliate import state is open, importing a file is not.
+    expect(await status("offer.archive", reader, { offerId: "missing" })).toBe(403);
+    expect(await status("offer.archive", writer, { offerId: "missing" })).toBe(404);
+    expect(await status("analytics.affiliateImport", writer)).toBe(403);
   });
 
   it("lets the operator app through the admin gate without a token, and only that app", async () => {

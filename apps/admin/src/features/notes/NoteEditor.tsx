@@ -42,6 +42,7 @@ function Editor({ note }: { note: ArticleDetailDto }) {
     })) !== undefined;
   return (
     <Page
+      className="editor__title"
       title={
         <>
           {title || "（無題）"} <PhaseBadge article={note} />

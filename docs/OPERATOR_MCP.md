@@ -18,7 +18,7 @@ ChatGPT や Claude などの AI クライアントから、管理画面ででき
 | 日記     | `list_diary_notes` `get_diary_note` `check_diary_note_publishable`                                                          | `create_diary_note_draft` `save_diary_note_draft` `publish_diary_note` `unpublish_diary_note` `set_diary_note_date` `set_diary_note_related_articles`                                                  |
 | まとめ   | `list_series` `get_series` `list_taxonomy` `list_locations` `list_places` `list_rankings` `get_ranking` `list_search_words` | `create_series` `update_series` `create_tag` `create_ranking` `update_ranking` `save_search_words`                                                                                                     |
 | 写真     | `search_media` `get_media_hash_status` `find_media_by_hash`                                                                 | `upload_media`（Base64、20MB まで） `update_media`                                                                                                                                                     |
-| 収益化   | `get_monetization` `get_article_ads` `check_article_ads`                                                                    | `set_ad_layout` `move_body_ad` `save_article_ads` `save_monetization_settings` `create_affiliate_offer` `update_affiliate_offer`                                                                       |
+| 収益化   | `get_monetization` `get_article_ads` `check_article_ads` `get_affiliate_import_status`                                      | `set_ad_layout` `move_body_ad` `save_article_ads` `save_monetization_settings` `create_affiliate_offer` `update_affiliate_offer` `archive_affiliate_offer`（取り下げ。元に戻せる）                     |
 | 旅の知識 | `get_article_knowledge` `list_articles_without_knowledge` `list_pending_facts`                                              | `propose_travel_facts` `save_article_knowledge`（どちらも候補として入る）                                                                                                                              |
 | 運営     | `get_home` `publication_status` `get_like_activity` `list_activity` `list_mcp_connections`                                  | `publish_site` `label_mcp_client` `recollect_analytics`                                                                                                                                                |
 
@@ -102,7 +102,7 @@ claude mcp add tomokichi-diary --env TOMOKICHI_API_URL=https://api.tomokichidiar
 
 Workerも移行前へ戻す場合は、管理画面、MCPの初回先行バージョン、移行前のAPI、移行前のMCPの順で戻します。先行バージョンに戻すとAPIの新しい `McpConsentIdentity` への参照が外れ、移行前のAPIに戻すとMCPの新しい `OperatorConnections` への参照が外れます。D1の監査テーブルと新旧のOAuth KVは残し、旧接続の読み取りを確認します。Workerのバージョンを戻した後、新ドメインのルートとAccess設定も別途確認します。[Cloudflare Workersの切り戻し](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
 
-この実装ではclient名やUser-AgentからChatGPT/Museを推測しません。接続一覧の「自己申告名」は初期値にすぎません。管理画面「その他 → MCP 接続」でclient_idハッシュとリダイレクト先を確認した後、表示名を確認済みにできます。「操作ログ」では操作履歴を検索でき、記事編集画面から記事単位の履歴を開けます。
+この実装ではclient名やUser-AgentからChatGPT/Museを推測しません。接続一覧の「自己申告名」は初期値にすぎません。管理画面「その他 → MCP 接続」でclient_idハッシュとリダイレクト先を確認した後、表示名を確認済みにできます。操作履歴は `list_activity` で検索でき、記事単位の履歴は記事編集画面の「履歴」にも出ます。
 
 ### 緊急停止
 

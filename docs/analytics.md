@@ -29,7 +29,7 @@
 
 ## 管理画面と MCP からの読み取り
 
-`analytics.*` の操作（管理画面「その他 → 分析」、Diary の MCP）は、API Worker が Access サービストークンを付けて分析基盤へ転送し、応答をこのサイトの形（`themes`・`anchorTest`・`chageePageViews`）に戻す（`apps/api/src/ops/handlers/analytics-remote.ts`）。Worker は分析の数字を持たない。
+`analytics.*` の操作（Diary の MCP。管理画面には 2026-12-17 から分析の画面はなく、アフィリエイトのファイル取り込みだけが残る）は、API Worker が Access サービストークンを付けて分析基盤へ転送し、応答をこのサイトの形（`themes`・`anchorTest`・`chageePageViews`）に戻す（`apps/api/src/ops/handlers/analytics-remote.ts`）。Worker は分析の数字を持たない。
 
 - 設定：repository variable `ANALYTICS_BACKEND_URL`（デプロイ時に入る）、secret `ANALYTICS_ACCESS_CLIENT_ID` / `ANALYTICS_ACCESS_CLIENT_SECRET`。欠けていると全操作が `ANALYTICS_UNCONFIGURED`（503）。
 - 期間は送る前に確かめる（表示93日・再集計31日以内、実在する日付）。読み取りは1分30回まで（`ANALYTICS_RATE_LIMITER`）。エラーの読み方は [OPERATIONS.md](OPERATIONS.md#analytics_invalid_range--analytics_invalid_data--analytics_unconfigured--analytics_rate_limited--analytics_backend_failed)。

@@ -6,7 +6,8 @@ import {
   type AffiliateStatusResultDto,
 } from "@tomokichi/contracts";
 import { op } from "../../data/client";
-import { useAction, useOp } from "../../data/hooks";
+import { useAction, useOp, useTitle } from "../../data/hooks";
+import { href } from "../../app/router";
 import { formatDateTime } from "../../lib/labels";
 import type { Tone } from "../../lib/article-state";
 import {
@@ -15,6 +16,7 @@ import {
   Check,
   Empty,
   Loaded,
+  Page,
   Panel,
   Select,
   TextInput,
@@ -60,22 +62,25 @@ function toBase64(buffer: ArrayBuffer): string {
  * report files imported by hand. The data stays on the analytics platform;
  * nothing here is stored in D1 and no credential is ever shown.
  */
-export function Affiliate() {
+export function AffiliateImport() {
+  useTitle("アフィリエイトの取り込み");
   const status = useOp("analytics.affiliateStatus");
   return (
-    <Loaded resource={status} lines={6}>
-      {(data) =>
-        !data.enabled ? (
-          <Empty>このサイトではアフィリエイト連携が無効です。</Empty>
-        ) : (
-          <>
-            <Providers data={data} />
-            <Upload data={data} />
-            <History data={data} />
-          </>
-        )
-      }
-    </Loaded>
+    <Page title="アフィリエイトの取り込み" back={{ href: href.more(), label: "その他" }}>
+      <Loaded resource={status} lines={6}>
+        {(data) =>
+          !data.enabled ? (
+            <Empty>このサイトではアフィリエイト連携が無効です。</Empty>
+          ) : (
+            <>
+              <Providers data={data} />
+              <Upload data={data} />
+              <History data={data} />
+            </>
+          )
+        }
+      </Loaded>
+    </Page>
   );
 }
 
