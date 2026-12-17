@@ -3,6 +3,7 @@ export * from "./validation.js";
 export * from "./dto.js";
 export * from "./analytics.js";
 export * from "./monetization.js";
+export * from "./affiliate-render.js";
 export * from "./apple-music.js";
 export * from "./theme-music.js";
 export * from "./publication.js";

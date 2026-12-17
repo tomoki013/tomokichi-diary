@@ -23,10 +23,11 @@ export function MediaLibrary() {
       </Panel>
       <TextInput
         label="検索"
+        hideLabel
         type="search"
         value={query}
         onChange={setQuery}
-        placeholder="slug・ファイル名・地域（京都 など）"
+        placeholder="写真を探す（slug・ファイル名・地域）"
       />
       <Loaded resource={page} lines={4}>
         {(data) =>
@@ -80,7 +81,7 @@ function Details({ asset, onClose }: { asset: MediaAssetDto; onClose: () => void
             閉じる
           </Button>
         </div>
-        <img src={asset.url} alt="" style={{ maxWidth: "100%", borderRadius: 8 }} />
+        <img className="sheet__photo" src={asset.url} alt="" />
         <p className="muted">
           {asset.width}×{asset.height} · {formatBytes(asset.size)} · {asset.mimeType}
           {asset.originalName ? ` · ${asset.originalName}` : ""}

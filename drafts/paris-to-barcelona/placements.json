@@ -1,0 +1,25 @@
+{
+  "note": "paris-to-barcelona（01a27533-ad52-73dd-8556-c6df1db40a85）。デプロイ後に保存。所有者がこの区間の航空券をどこで買ったかは記録にないため、『私はここで買った』とは書かない。",
+  "affiliate": [
+    {
+      "key": "pbcn-intro",
+      "offerId": "01a1484f-8fed-7918-ac06-13f8444335f8",
+      "position": "marker",
+      "display": {
+        "variant": "compact",
+        "heading": "パリ〜バルセロナの航空券を比べる",
+        "ctaLabel": "便と料金を見る"
+      }
+    },
+    {
+      "key": "pbcn-end",
+      "offerId": "01a14851-ad59-7951-9f26-33a8be41b6e3",
+      "position": "marker",
+      "display": {
+        "variant": "text",
+        "description": "鉄道で行くなら、TGV INOUIの直通便の時刻と料金をまとめて見られます。",
+        "ctaLabel": "Omioで列車を探す"
+      }
+    }
+  ]
+}

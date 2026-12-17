@@ -26,14 +26,14 @@ export function Inbox() {
   const tickets = useOp("inquiry.tickets", { status: filter, lane, query, offset });
   if (status.data && !status.data.configured)
     return (
-      <Page title="問い合わせ" back={{ href: href.more(), label: "その他" }}>
+      <Page title="問い合わせ">
         <Empty>共通問い合わせ基盤への接続が未設定です。</Empty>
       </Page>
     );
   return (
     <Page
       title="問い合わせ"
-      back={{ href: href.more(), label: "その他" }}
+
       actions={
         <>
           {status.data?.projectId && (

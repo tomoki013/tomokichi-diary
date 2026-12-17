@@ -164,7 +164,14 @@ const live = panels.find((panel) => panel.tag === initial);
 
     const behavior = (): ScrollBehavior => (reducedMotion.matches ? "auto" : "smooth");
 
-    const markChips = (tag: string) => {
+    /**
+     * `animate` is false for the setup run on page load. Chrome takes a smooth
+     * scroll for the reader's own and stops measuring the page's largest
+     * paint (LCP) there, before the hero has painted: on phones, where this
+     * bar overflows, most first visits went unmeasured. So the setup run never
+     * animates, and no run scrolls a bar that is already where it should be.
+     */
+    const markChips = (tag: string, animate: boolean) => {
       for (const chip of chips) {
         if (chip.dataset.discoveryChip !== tag) {
           chip.removeAttribute("aria-current");
@@ -175,10 +182,11 @@ const live = panels.find((panel) => panel.tag === initial);
         const row = chip.closest("ul");
         if (row && row.scrollWidth > row.clientWidth) {
           const item = chip.parentElement ?? chip;
-          row.scrollTo({
-            left: item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2,
-            behavior: behavior(),
-          });
+          const max = row.scrollWidth - row.clientWidth;
+          const centred = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+          const left = Math.min(max, Math.max(0, centred));
+          if (Math.abs(left - row.scrollLeft) < 1) continue;
+          row.scrollTo({ left, behavior: animate ? behavior() : "instant" });
         }
       }
     };
@@ -201,7 +209,8 @@ const live = panels.find((panel) => panel.tag === initial);
           );
         }
       }
-      markChips(tag);
+      // Only the page-load run is silent; a click or back/forward may animate.
+      markChips(tag, announce);
       if (announce && status) status.textContent = panel.dataset.announce ?? "";
       return true;
     };

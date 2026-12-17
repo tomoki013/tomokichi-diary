@@ -453,10 +453,11 @@ export const analyticsOperations = {
   }),
   "analytics.affiliateStatus": operation<AffiliateStatusResultDto>()({
     kind: "read",
-    surface: "admin-only",
+    surface: "operator",
     input: v.object({}),
     description:
-      "アフィリエイトの Provider ごとの接続状態・最終取得・取得済み期間・エラーと取り込み履歴を返します。認証情報は返しません。",
+      "アフィリエイトの Provider ごとの接続状態・最終取得・取得済み期間・エラーと取り込み履歴を返します。認証情報は返しません。ファイルの取り込みは管理画面だけです。",
+    tool: { name: "get_affiliate_import_status", title: "Get affiliate import status" },
     target,
   }),
   "analytics.affiliatePreview": operation<AffiliatePreviewResultDto>()({

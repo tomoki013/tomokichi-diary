@@ -20,7 +20,7 @@ export function Connections() {
       <div className="muted stack">
         <p>
           管理用
-          MCP（mcp.tomokichidiary.com）は、管理画面とほぼ同じことができます。できないのは削除、問い合わせへの返信・状態の変更、旅の知識の確認、接続の失効です。問い合わせの中身は［問い合わせ
+          MCP（mcp.tomokichidiary.com）は、サイトのほとんどの操作ができます（シリーズ・ランキング・収益化・分析・サイト反映など、管理画面にない操作も含む）。できないのは削除、問い合わせへの返信・状態の変更、旅の知識の確認、接続の失効、アフィリエイトのファイル取り込みです。問い合わせの中身は［問い合わせ
           → 返信の設定］で許可したときだけ読めます。分析用
           MCP（mcp.tomokichidiary.com/analytics/mcp）は、Tomokichi Analytics
           の数字をこのサイト経由で読むだけです。
@@ -86,7 +86,6 @@ function Connection({ item }: { item: ConnectionDto }) {
         </Button>
       </div>
       <div className="inline">
-        <a href={href.activity()}>操作ログを見る</a>
         <Button
           kind="danger"
           busy={busy === "revoke"}
