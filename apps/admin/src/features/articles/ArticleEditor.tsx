@@ -66,6 +66,7 @@ function Editor({
   useUnsavedWarning(dirty);
   useTitle(draft.title || article.slug);
   const { busy, run } = useAction();
+  const [pickJourneys, setPickJourneys] = useState(false);
   const monetization = useOp("ads.overview");
   const taxonomy = useOp("taxonomy.get");
   const set = (change: Partial<DraftInput>) => setDraft((current) => ({ ...current, ...change }));
@@ -109,6 +110,7 @@ function Editor({
 
   return (
     <Page
+      className="editor__title"
       title={
         <>
           {draft.title || "（無題）"} <PhaseBadge article={article} />
@@ -117,7 +119,7 @@ function Editor({
       actions={
         nextArticle && (
           <a
-            className="button button--secondary"
+            className="button button--quiet button--small"
             href={href.article(nextArticle.id)}
             title={nextArticle.title || nextArticle.slug}
             onClick={(event) => {
@@ -139,8 +141,12 @@ function Editor({
       }}
     >
       <div className="editor__bar">
-        <span className="muted">
-          {dirty ? "未保存の変更があります" : `保存済み · ${formatRelative(article.updatedAt)}`}
+        <span
+          className={`editor__status${dirty ? " is-dirty" : ""}`}
+          title={`最終保存 ${formatRelative(article.updatedAt)}`}
+        >
+          {dirty ? "未保存の変更あり" : "保存済み"}
+          <span className="editor__when"> · {formatRelative(article.updatedAt)}</span>
         </span>
         <PublicLink path={article.path} live={article.isLive} />
         <Button kind="primary" busy={busy === "save"} disabled={!dirty} onClick={() => void save()}>
@@ -165,7 +171,7 @@ function Editor({
       </nav>
       {article.path === "/faq" && (
         <p className="muted">
-          よくある質問は <a href={href.faq()}>その他 → よくある質問</a> で質問ごとに編集できます。
+          よくある質問は、この本文の見出しと段落で編集します（MCP からも同じ本文を編集できます）。
         </p>
       )}
       <div className="editor">
@@ -191,19 +197,37 @@ function Editor({
                     <Loaded resource={taxonomy} lines={1}>
                       {() => (
                         <>
-                          <Chips
-                            options={(journeys ?? []).map((journey) => ({
-                              value: journey.id,
-                              label: journey.title,
-                            }))}
-                            selected={selectedJourneys}
-                            onToggle={(id) => {
-                              const next = selectedJourneys.includes(id)
-                                ? selectedJourneys.filter((value) => value !== id)
-                                : [...selectedJourneys, id];
-                              set({ journeyIds: next });
-                            }}
-                          />
+                          {/* Only the chosen journeys until asked: the full list is long. */}
+                          {pickJourneys || selectedJourneys.length === 0 ? (
+                            <Chips
+                              options={(journeys ?? []).map((journey) => ({
+                                value: journey.id,
+                                label: journey.title,
+                              }))}
+                              selected={selectedJourneys}
+                              onToggle={(id) => {
+                                const next = selectedJourneys.includes(id)
+                                  ? selectedJourneys.filter((value) => value !== id)
+                                  : [...selectedJourneys, id];
+                                set({ journeyIds: next });
+                              }}
+                            />
+                          ) : (
+                            <div className="chips">
+                              {(journeys ?? [])
+                                .filter((journey) => selectedJourneys.includes(journey.id))
+                                .map((journey) => (
+                                  <span key={journey.id} className="chip is-on">
+                                    {journey.title}
+                                  </span>
+                                ))}
+                            </div>
+                          )}
+                          {selectedJourneys.length > 0 && (
+                            <Button kind="quiet" onClick={() => setPickJourneys(!pickJourneys)}>
+                              {pickJourneys ? "選び終わる" : "旅程を変える"}
+                            </Button>
+                          )}
                           {draft.journeyIds === undefined && legacyJourneyIds.length > 0 && (
                             <Button
                               kind="quiet"

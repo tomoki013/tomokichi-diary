@@ -98,7 +98,7 @@ columns; existing rows start with music off and no defaults.
 ## SearchWord
 
 Readings and other spellings the site search answers to, edited in the admin
-(その他 → 検索の別名) or with `save_search_words`. Never shown on the site.
+with `save_search_words` (the admin has no screen for it). Never shown on the site.
 
 - `word` — a spelling the articles use ("CHAGEE"); `also` — what readers type
   instead ("チャジー", "霸王茶姬"). Stored as a JSON column; a spelling appears once
