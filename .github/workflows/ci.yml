@@ -51,6 +51,7 @@ jobs:
             echo "SKIP_PERF=1" >> "$GITHUB_ENV"
           fi
       - uses: jdx/mise-action@v5
+      - run: node -p "'Node ' + process.version + ' / V8 ' + process.versions.v8"
       - uses: actions/cache@v6
         with:
           path: .cache/images
@@ -86,6 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+      - run: node -p "'Node ' + process.version + ' / V8 ' + process.versions.v8"
       # Any lockfile change misses the exact prefix, so it falls back to the
       # latest cache of any build rather than starting empty (which re-fetches
       # every derivative, ~4 minutes). That is safe: media:build checks each
