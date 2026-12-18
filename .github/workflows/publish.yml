@@ -36,6 +36,7 @@ jobs:
           echo '| Step | Result | Duration |' >> "$GITHUB_STEP_SUMMARY"
           echo '| --- | --- | --- |' >> "$GITHUB_STEP_SUMMARY"
       - uses: jdx/mise-action@v5
+      - run: node -p "'Node ' + process.version + ' / V8 ' + process.versions.v8"
       - name: Locate dependency store
         id: store
         run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
