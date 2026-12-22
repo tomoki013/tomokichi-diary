@@ -4,14 +4,14 @@
 
 ## Requirements
 
-| もの     | 版                           | 出所                                                                                                                 |
-| -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Node     | **26.15.1**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）                                                                |
-| pnpm     | **11.11.0**                  | `mise.toml` / `package.json` `packageManager`                                                                        |
-| mise     | 任意だが推奨                 | `mise install` で上の 2 つが揃う。CI も `jdx/mise-action`                                                            |
-| Chrome   | Lighthouse 用（`pnpm perf`） | ローカルの `Google Chrome.app`。headless で起動                                                                      |
-| cf       | 各アプリの devDependency     | deploy / D1 / secret / rollback。手元で使う人だけ `cf auth login`                                                    |
-| wrangler | 各アプリの devDependency     | cf のビルド実装（`cf-wrangler`）と、R2 の Cache-Control 付きアップロード（`media:sync`）、chagee の Astro アダプター |
+| もの     | 版                           | 出所                                                                                     |
+| -------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| Node     | **26.15.1**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）                                    |
+| pnpm     | **11.11.0**                  | `mise.toml` / `package.json` `packageManager`                                            |
+| mise     | 任意だが推奨                 | `mise install` で上の 2 つが揃う。CI も `jdx/mise-action`                                |
+| Chrome   | Lighthouse 用（`pnpm perf`） | ローカルの `Google Chrome.app`。headless で起動                                          |
+| cf       | 各アプリの devDependency     | deploy / D1 / secret / rollback。手元で使う人だけ `cf auth login`                        |
+| wrangler | 各アプリの devDependency     | cf のビルド実装（`cf-wrangler`）と、R2 の Cache-Control 付きアップロード（`media:sync`） |
 
 ## Setup
 
@@ -80,7 +80,7 @@ Worker の設定は各アプリの `cloudflare.config.ts`（cf の形式）。`w
 | R2 へのメディア送信 | `pnpm media:sync`（wrangler）                                                                                                                                                                           | `cf r2 objects put` は Cache-Control を付けられない                                                                                   |
 | rollback            | `cf workers versions list --worker <Worker 名>` で前の version を見て、`cf workers deployments create --worker <Worker 名> --strategy percentage --versions '[{"version_id":"<id>","percentage":100}]'` | 前の version に 100% を向ける（wrangler rollback と同じ）                                                                             |
 
-cf は release candidate（`1.0.0-rc.*` を exact で固定。cf は wrangler 4.163 以上を要する）。Vite / Astro を cf のフレームワーク連携で直接ビルドするには `@cloudflare/vite-plugin` v2 と Astro の Cloudflare adapter（Astro 7.4 以上）が要るので、それまでは上の `--prebuilt` で運用する。
+cf は exact で固定する。`apps/chagee` だけは Astro の Cloudflare アダプター（15 以上）が `cloudflare.config.ts` を読んで `astro build` で `.cloudflare/output/v1/` に書き出すので、`cf-wrangler` を使わず `astro build && cf deploy --prebuilt` で配信する。ほかのアプリは上の `cf-wrangler build` で運用する。
 
 ## Debug
 

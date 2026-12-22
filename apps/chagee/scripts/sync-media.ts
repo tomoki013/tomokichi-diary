@@ -41,7 +41,7 @@ for (const file of files) {
         "image/webp",
         // Local R2 lives beside the D1 state that `astro dev` (the Cloudflare
         // Vite plugin) reads.
-        ...(remote ? [] : ["--local", "--persist-to", ".wrangler/state"]),
+        ...(remote ? [] : ["--local", "--persist-to", ".cloudflare/state"]),
       ],
       { cwd: root, stdio: "inherit" },
     );
