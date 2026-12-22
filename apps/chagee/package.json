@@ -9,23 +9,22 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "vitest run",
-    "db:migrate:local": "cf d1 migrations apply 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --dir migrations --local --persist-to .wrangler/state",
+    "db:migrate:local": "cf d1 migrations apply 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --dir migrations --local --persist-to .cloudflare/state",
     "db:migrate": "cf d1 migrations apply 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --dir migrations",
-    "db:seed:local": "tsx scripts/build-seed.ts && cf d1 raw 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --local --persist-to .wrangler/state --batch @.seed/seed.json",
-    "db:seed": "tsx scripts/build-seed.ts && cf d1 raw 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --batch @.seed/seed.json",
+    "db:seed:local": "tsx scripts/build-seed.ts && cf d1 raw 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --local --persist-to .cloudflare/state --batch \"$(cat .seed/seed.json)\"",
+    "db:seed": "tsx scripts/build-seed.ts && cf d1 raw 7701e919-d2a6-4a58-9fd3-281dc7f789d9 --batch \"$(cat .seed/seed.json)\"",
     "media:sync:local": "tsx scripts/sync-media.ts --local",
     "media:sync": "tsx scripts/sync-media.ts --remote",
-    "deploy": "astro build && wrangler deploy"
+    "deploy": "astro build && cf deploy --prebuilt"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.10",
+    "@astrojs/cloudflare": "^15.0.0",
     "@inquiry-platform/sdk": "github:tomoki013/inquiry-platform#v0.27.0&path:/packages/sdk",
     "astro": "^7.4.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.5",
     "@cloudflare/workers-types": "^5.20260925.1",
-    "cf": "1.1.0",
-    "wrangler": "^4.171.0"
+    "cf": "1.1.0"
   }
 }

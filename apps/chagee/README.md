@@ -22,11 +22,11 @@ pnpm --filter @tomokichi/chagee media:sync:local
 pnpm --filter @tomokichi/chagee dev            # http://localhost:4321
 ```
 
-ローカルの D1/R2 は `apps/chagee/.wrangler/` に入る（`astro dev` が読む場所。`db:*` と `media:sync` の cf も `--persist-to .wrangler/state` で同じ場所に書く）。CSS を変えても反映されないときは dev サーバーを再起動する。
+ローカルの D1/R2 は `apps/chagee/.cloudflare/state` に入る（`astro dev` が読む場所。`db:*` と `media:sync` の cf も `--persist-to .cloudflare/state` で同じ場所に書く）。CSS を変えても反映されないときは dev サーバーを再起動する。
 
 ### Cloudflare CLI
 
-D1・R2・secret の操作は `cf`。`db:*` は D1 を ID（`wrangler.jsonc` の `database_id`）で指定する。Worker の設定だけは `wrangler.jsonc` のまま、デプロイも `astro build && wrangler deploy` のまま。Astro の Cloudflare アダプター（14.4 時点）は Cloudflare Vite プラグインに `config` と `prerenderWorker` を渡すため、`cloudflare.config.ts` を読むモード（`experimental.newConfig`）と併用できない。アダプターが対応したら `cloudflare.config.ts` と `cf deploy` に移す。
+D1・R2・secret の操作もデプロイも `cf`。`db:*` は D1 を ID（`cloudflare.config.ts` の `DB`）で指定する。Worker の設定は `cloudflare.config.ts`。Astro の Cloudflare アダプター（15 以上）がこのファイルを読み、`astro build` が `.cloudflare/output/v1/` に書いたものを `cf deploy --prebuilt` が配信する。
 
 ## 内容を更新する
 
@@ -47,7 +47,7 @@ D1・R2・secret の操作は `cf`。`db:*` は D1 を ID（`wrangler.jsonc` の
 
 ```bash
 cd apps/chagee
-pnpm exec cf d1 create --name chagee-guide      # 出力された ID を wrangler.jsonc と package.json の db:* に書く
+pnpm exec cf d1 create --name chagee-guide      # 出力された ID を cloudflare.config.ts と package.json の db:* に書く
 pnpm exec cf r2 buckets create --name chagee-guide-media
 pnpm db:migrate && pnpm db:seed && pnpm media:sync
 pnpm run deploy                                  # chagee.tomokichidiary.com のカスタムドメインも作られる
@@ -58,5 +58,5 @@ pnpm run deploy                                  # chagee.tomokichidiary.com の
 設定が揃うまでフォームは「準備中」と表示し、POST は 503 を返す（fail closed）。
 
 1. 共通お問い合わせ基盤に project `chagee-guide` を登録する
-2. `wrangler.jsonc` に `INQUIRY`（`tomokichi-admin-core` の `Intake`、`props.projects: ["chagee-guide"]`）と `CONTACT_RATE_LIMITER` を追加し、`TURNSTILE_SITE_KEY` を入れる
+2. `cloudflare.config.ts` に `INQUIRY`（`tomokichi-admin-core` の `Intake`、`props.projects: ["chagee-guide"]`）と `CONTACT_RATE_LIMITER` を追加し、`TURNSTILE_SITE_KEY` を入れる
 3. `pnpm exec cf workers secrets update TURNSTILE_SECRET_KEY --worker chagee-guide --type secret_text` と `IP_HASH_SALT` を設定する（値は対話プロンプトで入れる）
