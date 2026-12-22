@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import type { IntakeBinding } from "@inquiry-platform/sdk";
 
-/** Bindings declared in wrangler.jsonc. Optional ones close a feature when absent. */
+/** Bindings declared in cloudflare.config.ts. Optional ones close a feature when absent. */
 export interface GuideEnv {
   DB: D1Database;
   MEDIA: R2Bucket;
