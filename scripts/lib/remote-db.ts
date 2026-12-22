@@ -4,11 +4,14 @@ interface Query {
   sql: string;
   params: readonly unknown[];
 }
+/** The production database. The same id names its local copy. */
+export const D1_DATABASE_ID = "b799453b-ada9-454e-81dc-26999c2c29db";
+
 /** Build tooling uses the same repositories against D1's REST adapter. */
 export function remoteDatabase(): SqlDatabase {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
-  const database = process.env.D1_DATABASE_ID ?? "b799453b-ada9-454e-81dc-26999c2c29db";
+  const database = process.env.D1_DATABASE_ID ?? D1_DATABASE_ID;
   if (!account || !token) throw new Error("Cloudflare build credentials are required");
   const queryResults = async (input: Query | readonly Query[]): Promise<unknown[][]> => {
     const response = await fetch(

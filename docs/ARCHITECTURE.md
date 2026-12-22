@@ -222,8 +222,9 @@ Four Workers for the blog, no Pages, plus the separate CHAGEE guide Worker:
 `_redirects` and `_headers` are emitted into the build output from the route
 table, so redirects stay data rather than configuration.
 
-After a content change: `pnpm export:data`, commit, then `pnpm db:seed`,
-`pnpm media:build && pnpm media:sync`, and `pnpm deploy:web`.
+Article changes are made in D1 (admin or operator MCP) and published from there;
+`pnpm db:seed` is only for restoring or a batch edit made to `export/` first
+([OPERATIONS.md](OPERATIONS.md#editing-content-without-the-admin)).
 
 A push to `main` that passes CI is deployed by the `Deploy` job in the same
 workflow, running the release runbook in

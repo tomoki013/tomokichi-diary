@@ -124,7 +124,7 @@ export function buildSeedSql(snapshot: ContentSnapshot): string {
   return buildSeedStatements(snapshot).join("\n");
 }
 
-/** The same statements one by one, for `cf d1 raw --batch`. */
+/** The same statements one by one. */
 export function buildSeedStatements(snapshot: ContentSnapshot): string[] {
   // Old exports omit the added metadata: group shapes so omission cannot clear
   // a Slug or verified hash that was entered in the admin after the export.

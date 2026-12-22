@@ -279,9 +279,12 @@ Article text lives in production D1. Change it in the admin or through the
 operator MCP ([OPERATOR_MCP.md](OPERATOR_MCP.md)); editing `export/` or the
 local database does not reach the public site.
 
-`db:seed` upserts on each table's primary key (`scripts/lib/seed-sql.ts`), so
-it is safe to rerun against production: rows the export does not carry --
-reader likes, contact messages, admin drafts -- are left alone. It must never
+`db:seed` puts the articles in `export/` over the ones in D1. The export is
+usually the older copy, so it stops with `SEED_WOULD_REVERT` before writing
+anything when D1 holds newer edits; `pnpm db:seed --overwrite` is only for
+restoring an old state on purpose. It upserts on each table's primary key
+(`scripts/lib/seed-sql.ts`), so rows the export does not carry -- reader likes,
+contact messages, admin drafts -- are left alone. It must never
 go back to `INSERT OR REPLACE`: REPLACE deletes before inserting, and the
 `ON DELETE CASCADE` on `article_likes` and the revision tables turns that into
 a wipe (`scripts/lib/__tests__/seed-sql.test.ts` fails if it does).
