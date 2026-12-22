@@ -4,14 +4,14 @@
 
 ## Requirements
 
-| もの     | 版                           | 出所                                                                                     |
-| -------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| Node     | **26.15.1**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）                                    |
-| pnpm     | **11.11.0**                  | `mise.toml` / `package.json` `packageManager`                                            |
-| mise     | 任意だが推奨                 | `mise install` で上の 2 つが揃う。CI も `jdx/mise-action`                                |
-| Chrome   | Lighthouse 用（`pnpm perf`） | ローカルの `Google Chrome.app`。headless で起動                                          |
-| cf       | 各アプリの devDependency     | deploy / D1 / secret / rollback。手元で使う人だけ `cf auth login`                        |
-| wrangler | 各アプリの devDependency     | cf のビルド実装（`cf-wrangler`）と、R2 の Cache-Control 付きアップロード（`media:sync`） |
+| もの     | 版                           | 出所                                                                                                                            |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Node     | **26.15.1**                  | `mise.toml`（`latest` は使わない、`ARCHITECTURE.md`）                                                                           |
+| pnpm     | **11.11.0**                  | `mise.toml` / `package.json` `packageManager`                                                                                   |
+| mise     | 任意だが推奨                 | `mise install` で上の 2 つが揃う。CI も `jdx/mise-action`                                                                       |
+| Chrome   | Lighthouse 用（`pnpm perf`） | ローカルの `Google Chrome.app`。headless で起動                                                                                 |
+| cf       | 各アプリの devDependency     | deploy / D1 / secret / rollback。手元で使う人だけ `cf auth login`                                                               |
+| wrangler | 各アプリの devDependency     | cf のビルド実装（`cf-wrangler`）と、R2 の Cache-Control 付きアップロード（`media:sync`）、D1 への大きな SQL の投入（`db:seed`） |
 
 ## Setup
 
@@ -51,7 +51,7 @@ pnpm --filter @tomokichi/api dev        # http://localhost:8787（cf dev、ロ�
 pnpm --filter @tomokichi/mcp-server dev # 公開 MCP
 ```
 
-Claude Code の `.claude/launch.json` には `api`（8795）と `admin`（5173、`VITE_API_URL=http://localhost:8795`）もある。ローカル D1 が空なら `apps/api` で `cf d1 migrations apply <DB ID> --local --persist-to .cloudflare/state --dir ../../migrations` → `pnpm seed:sql` → `cf d1 raw <DB ID> --local --persist-to .cloudflare/state --batch @../../.artifacts/seed.batch.json`。DB ID は `apps/api/cloudflare.config.ts` の `DB`。`cf dev` が読むのは `apps/api/.cloudflare/state`（以前の `.wrangler/state` ではない）。`--persist-to` が無いと別の場所（`~/.config/cloudflare/state`）に書かれる。Admin の「問い合わせ」は `INQUIRY_OPERATOR`（別 Worker への Service Binding）、「MCP 接続」は `MCP_CONNECTIONS` が要るので、ローカルではそれぞれの Worker を同時に立てない限りエラー表示になる。
+Claude Code の `.claude/launch.json` には `api`（8795）と `admin`（5173、`VITE_API_URL=http://localhost:8795`）もある。ローカル D1 が空なら `apps/api` で `cf d1 migrations apply <DB ID> --local --persist-to .cloudflare/state --dir ../../migrations` → リポジトリ直下で `pnpm db:seed:local`。DB ID は `apps/api/cloudflare.config.ts` の `DB`。`cf dev` が読むのは `apps/api/.cloudflare/state`（以前の `.wrangler/state` ではない）。`--persist-to` が無いと別の場所（`~/.config/cloudflare/state`）に書かれる。Admin の「問い合わせ」は `INQUIRY_OPERATOR`（別 Worker への Service Binding）、「MCP 接続」は `MCP_CONNECTIONS` が要るので、ローカルではそれぞれの Worker を同時に立てない限りエラー表示になる。
 
 公開サイトは `export/` から静的生成するので、ローカルでは **D1 が無くても動く**（ADR 0006）。記事の正本は本番 D1 で、本番のビルドは D1 の公開版を取得して作る。Git の `export/` はローカル開発とコード CI 用のスナップショットなので、ここを直しても本番には出ない。記事を直すときは管理画面か operator MCP（[OPERATOR_MCP.md](OPERATOR_MCP.md)）。ローカルの DB は `.data/tomokichi.db`（`pnpm db:restore-local` で `export/` から作り直せる）。
 
@@ -75,7 +75,7 @@ Worker の設定は各アプリの `cloudflare.config.ts`（cf の形式）。`w
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | deploy              | `pnpm deploy:*` → `cf-wrangler build && cf deploy --prebuilt`                                                                                                                                           | `cf-wrangler` は cf が Wrangler に委ねるときと同じビルド実装。`--prebuilt` で cf に Vite / Astro をフレームワークとして再検出させない |
 | dev（api）          | `cf dev`                                                                                                                                                                                                | ローカル状態は `apps/api/.cloudflare/state`                                                                                           |
-| D1 migration / seed | `pnpm db:migrate` / `pnpm db:seed`                                                                                                                                                                      | cf の D1 コマンドは DB 名ではなく ID を取る                                                                                           |
+| D1 migration / seed | `pnpm db:migrate` / `pnpm db:seed`                                                                                                                                                                      | cf の D1 コマンドは DB 名ではなく ID を取る。`db:seed` は wrangler（cf は SQL ファイルを受け取れない）                                |
 | secret              | `cf workers secrets update <NAME> --worker tomokichi-diary-api --type secret_text`                                                                                                                      | `--text` を付けなければ値は対話プロンプトで入れるので、シェル履歴に残らない。確認は `cf workers secrets list --worker …`              |
 | R2 へのメディア送信 | `pnpm media:sync`（wrangler）                                                                                                                                                                           | `cf r2 objects put` は Cache-Control を付けられない                                                                                   |
 | rollback            | `cf workers versions list --worker <Worker 名>` で前の version を見て、`cf workers deployments create --worker <Worker 名> --strategy percentage --versions '[{"version_id":"<id>","percentage":100}]'` | 前の version に 100% を向ける（wrangler rollback と同じ）                                                                             |
