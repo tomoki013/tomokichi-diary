@@ -18,7 +18,7 @@
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.10",
+    "@astrojs/cloudflare": "^15.0.0",
     "@inquiry-platform/sdk": "github:tomoki013/inquiry-platform#v0.27.0&path:/packages/sdk",
     "astro": "^7.4.14"
   },
