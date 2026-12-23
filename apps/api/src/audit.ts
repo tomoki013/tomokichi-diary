@@ -14,6 +14,8 @@ export interface AuditContext {
   oauthGrantRef?: string;
   mcpToolName?: string;
   operatorWrite?: boolean;
+  /** May hand over affiliate report files, and write nothing else. */
+  operatorIngest?: boolean;
 }
 
 const clean = (value: unknown, max: number): string | undefined =>
@@ -42,6 +44,7 @@ export function parseOperatorAuditContext(request: Request): AuditContext | unde
       mcpToolName: clean(value["mcpToolName"], 100),
       // Analytics connections are read-only whatever they claim.
       operatorWrite: actorType === "remote-operator" && value["operatorWrite"] === true,
+      operatorIngest: actorType === "remote-operator" && value["operatorIngest"] === true,
     };
   } catch {
     return undefined;

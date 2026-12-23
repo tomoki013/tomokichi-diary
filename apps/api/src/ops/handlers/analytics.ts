@@ -28,7 +28,7 @@ type Names =
  * Every analytics operation is answered by Tomokichi Analytics (docs/analytics.md).
  * The Worker holds no analytics data; without the backend settings it refuses.
  */
-function backend(scope: OpScope) {
+export function backend(scope: OpScope) {
   const remote = remoteConfig(scope.env);
   if (!remote)
     throw new OpError(

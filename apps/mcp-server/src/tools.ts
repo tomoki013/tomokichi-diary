@@ -132,6 +132,8 @@ export interface OperationServerOptions {
   readonly surface: Exclude<OperationSurface, "admin-only">;
   /** Whether write tools are listed at all; the API refuses them anyway without the grant. */
   readonly writes: boolean;
+  /** Whether the tools of the narrower ingest grant are listed. */
+  readonly ingest?: boolean;
   readonly call: OperationCaller;
   readonly instructions?: string;
   /** Added to every result, e.g. how the analytics data must be read. */
@@ -144,12 +146,14 @@ export interface OperationServerOptions {
 export function toolsFor(
   surface: OperationServerOptions["surface"],
   writes: boolean,
+  ingest = false,
 ): [OperationName, OperationSpec][] {
   return (Object.entries(operations) as [OperationName, OperationSpec][]).filter(
     ([, spec]) =>
       spec.surface === surface &&
       spec.tool !== undefined &&
-      (spec.kind === "read" || (spec.kind === "write" && writes)),
+      (spec.kind === "read" ||
+        (spec.kind === "write" && (writes || (ingest && spec.grant === "ingest")))),
   );
 }
 
@@ -158,7 +162,7 @@ export function createOperationServer(options: OperationServerOptions): McpServe
     { name: options.name, version: "2.0.0" },
     options.instructions ? { instructions: options.instructions } : {},
   );
-  for (const [name, spec] of toolsFor(options.surface, options.writes)) {
+  for (const [name, spec] of toolsFor(options.surface, options.writes, options.ingest)) {
     const tool = spec.tool!;
     const shape = shapeOf(spec.input.schema ?? { type: "object" });
     const confirm = tool.confirm;
