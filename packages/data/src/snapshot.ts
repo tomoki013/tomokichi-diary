@@ -38,6 +38,8 @@ import type {
 export interface ContentSnapshot {
   readonly adPolicy?: { readonly adsEnabled: boolean; readonly anchorExperimentEnabled: boolean };
   readonly monetization?: readonly import("@tomokichi/contracts").PublicMonetization[];
+  /** The affiliate registry's public part. Absent in archives from before it. */
+  readonly affiliateProviders?: readonly import("@tomokichi/contracts").PublicAffiliateProvider[];
   readonly generatedAt: string;
   readonly articles: readonly Article[];
   readonly revisions: readonly ArticleRevision[];

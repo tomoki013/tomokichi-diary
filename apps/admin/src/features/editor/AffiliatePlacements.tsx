@@ -214,7 +214,7 @@ function PlacementRow({
     status: form.status,
     ...(displayOf(form) ? { display: displayOf(form) } : {}),
   };
-  const html = affiliatePreviewHtml(draft, preview.offers, photos);
+  const html = affiliatePreviewHtml(draft, preview.offers, preview.providers, photos);
   const isCard =
     form.variant === "card" || (form.variant === "" && offer?.format === "booking_card");
   return (

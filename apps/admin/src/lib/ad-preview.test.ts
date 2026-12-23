@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderArticleMarkdown } from "@tomokichi/contracts";
+import { LEGACY_AFFILIATE_PROVIDERS, renderArticleMarkdown } from "@tomokichi/contracts";
 import type { ArticleMonetization } from "@tomokichi/contracts";
 import {
   approvedInlineAffiliateUrls,
@@ -30,6 +30,7 @@ const config = (patch: Partial<ArticleMonetization> = {}): ArticleMonetization =
   updatedAt: null,
   ...patch,
 });
+const providers = LEGACY_AFFILIATE_PROVIDERS.map((p) => ({ ...p, status: "active" as const }));
 const preview = (patch: Partial<AdPreview> = {}): AdPreview => ({
   config: config(),
   offers: [
@@ -45,6 +46,7 @@ const preview = (patch: Partial<AdPreview> = {}): AdPreview => ({
       publicationApproved: true,
     },
   ],
+  providers,
   siteAdsEnabled: true,
   legacyKeys: [],
   ...patch,
@@ -106,14 +108,25 @@ describe("affiliatePreviewHtml", () => {
     const html = affiliatePreviewHtml(
       { ...slot, display: { variant: "compact", heading: "この記事の一言", ctaLabel: "見る" } },
       preview().offers,
+      providers,
     );
     expect(html).toContain("affiliate--compact");
     expect(html).toContain("この記事の一言");
     expect(html).toContain('href="https://www.trip.com/t/x"');
   });
+  it("shows nothing when the partnership is paused, as the build does", () => {
+    const paused = providers.map((p) => ({ ...p, status: "suspended" as const }));
+    expect(affiliatePreviewHtml(slot, preview().offers, paused)).toBeNull();
+  });
+  it("shows the registry's current name", () => {
+    const renamed = providers.map((p) => (p.id === "tripcom" ? { ...p, name: "Trip" } : p));
+    expect(affiliatePreviewHtml(slot, preview().offers, renamed)).toContain("広告・Trip<");
+  });
   it("shows nothing real for an offer that would not be published", () => {
     const offers = preview().offers.map((o) => ({ ...o, publicationApproved: false }));
-    expect(affiliatePreviewHtml(slot, offers)).toBeNull();
-    expect(affiliatePreviewHtml({ ...slot, offerId: null }, preview().offers)).toBeNull();
+    expect(affiliatePreviewHtml(slot, offers, providers)).toBeNull();
+    expect(
+      affiliatePreviewHtml({ ...slot, offerId: null }, preview().offers, providers),
+    ).toBeNull();
   });
 });

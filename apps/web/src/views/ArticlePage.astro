@@ -56,6 +56,7 @@ const adPlan = buildAdPlan(
 const affiliates = buildAffiliatePlan(
   snapshot.monetization?.find((c) => c.articleId === article.id),
   revision.bodyMarkdown,
+  snapshot.affiliateProviders ?? [],
   process.env.AFFILIATE_ENABLED !== "false",
 );
 

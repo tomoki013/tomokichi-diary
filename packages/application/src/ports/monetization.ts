@@ -1,3 +1,4 @@
+import type { AffiliateProvider } from "@tomokichi/contracts";
 import type {
   ArticleId,
   RevisionId,
@@ -9,6 +10,12 @@ import type {
 export interface MonetizationDraftChange {
   revisionId: RevisionId;
   now: string;
+}
+/** The affiliate provider registry. Providers are never deleted. */
+export interface AffiliateProviderRepository {
+  list(): Promise<AffiliateProvider[]>;
+  /** Stores the next revision and its history together; false when that revision already exists. */
+  save(provider: AffiliateProvider): Promise<boolean>;
 }
 export interface MonetizationRepository {
   settings(): Promise<MonetizationSettings>;

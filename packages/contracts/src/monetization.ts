@@ -1,3 +1,4 @@
+import { isAffiliateUrl, type AffiliateProvider } from "./affiliate-providers.js";
 import { v, type Validator } from "./validation.js";
 
 export interface MonetizationSettings {
@@ -103,7 +104,10 @@ export interface AdExperiment {
 export interface PublicAffiliatePlacement {
   key: string;
   position: "article_end" | "marker";
+  /** The value click measurement sends; fixed for the provider's life. */
   provider: string;
+  /** The provider's name for readers, when it is no longer the same. Set by the build. */
+  providerLabel?: string;
   heading: string;
   description: string;
   url: string;
@@ -136,12 +140,15 @@ export function affiliateVariantOf(
 }
 /** The button or link words when the article does not set its own. */
 export function affiliateCtaLabelOf(
-  p: Pick<PublicAffiliatePlacement, "ctaLabel" | "provider" | "heading" | "variant" | "format">,
+  p: Pick<
+    PublicAffiliatePlacement,
+    "ctaLabel" | "provider" | "providerLabel" | "heading" | "variant" | "format"
+  >,
 ): string {
   if (p.ctaLabel?.trim()) return p.ctaLabel.trim();
   return affiliateVariantOf(p) === "text" && !p.variant
     ? p.heading
-    : `${p.provider}で料金・予約を見る`;
+    : `${p.providerLabel ?? p.provider}で料金・予約を見る`;
 }
 /** Published presentation and click attribution only. */
 export interface PublicMonetization {
@@ -306,6 +313,8 @@ export interface MonetizationOverviewDto {
     needsPublication?: boolean;
   }[];
   offers: AffiliateOffer[];
+  /** The registry the offers belong to. */
+  providers: AffiliateProvider[];
   experiments: AdExperiment[];
   /** Preview URLs of the photos affiliate cards use, by media ID. */
   photos?: Record<string, string>;
@@ -374,46 +383,6 @@ export function isAdExperimentForArticle(value: unknown, articleId: string): val
   );
 }
 
-/** Approved network hosts and their tracking-link shapes; never accepts arbitrary redirects. */
-export function isAffiliateUrl(provider: string, value: unknown): value is string {
-  if (typeof value !== "string" || value.length > 2048) return false;
-  try {
-    const u = new URL(value);
-    if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
-    if (provider === "Trip.com")
-      return (
-        (u.hostname === "www.trip.com" && /^\/t\/[A-Za-z0-9]+$/.test(u.pathname)) ||
-        (u.hostname === "jp.trip.com" &&
-          /^\d+$/.test(u.searchParams.get("Allianceid") ?? "") &&
-          /^\d+$/.test(u.searchParams.get("SID") ?? ""))
-      );
-    if (provider === "Agoda")
-      return (
-        u.hostname === "www.agoda.com" &&
-        u.pathname.toLowerCase() === "/partners/partnersearch.aspx" &&
-        /^[1-9]\d*$/.test(u.searchParams.get("cid") ?? "")
-      );
-    if (
-      provider === "Omio" &&
-      u.hostname === "omio.sjv.io" &&
-      /^\/(?:[A-Za-z0-9]+|c\/\d+\/\d+\/\d+)$/.test(u.pathname)
-    ) {
-      const target = u.searchParams.get("u");
-      if (!target) return true;
-      const destination = new URL(target);
-      return (
-        destination.protocol === "https:" &&
-        !destination.username &&
-        !destination.password &&
-        !destination.port &&
-        ["www.omio.com", "www.omio.jp", "www.omio.co.uk"].includes(destination.hostname)
-      );
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
 const trimmed = (value: string | undefined, max: number) => {
   const text = value?.trim();
   return text ? text.slice(0, max) : undefined;
@@ -487,12 +456,16 @@ function isPublicAffiliateImage(value: unknown): value is PublicAffiliateImage {
 }
 const optionalText = (value: unknown, max: number) =>
   value === undefined || (typeof value === "string" && value.length <= max);
-export function isPublicAffiliatePlacement(value: unknown): value is PublicAffiliatePlacement {
+export function isPublicAffiliatePlacement(
+  value: unknown,
+  providers: readonly Pick<AffiliateProvider, "id" | "links">[],
+): value is PublicAffiliatePlacement {
   if (!value || typeof value !== "object") return false;
   const p = value as PublicAffiliatePlacement;
   return (
     (p.variant === undefined || (AFFILIATE_VARIANTS as readonly string[]).includes(p.variant)) &&
     optionalText(p.ctaLabel, AFFILIATE_TEXT_LIMITS.ctaLabel) &&
+    optionalText(p.providerLabel, 60) &&
     (p.image === undefined || isPublicAffiliateImage(p.image)) &&
     (p.routes === undefined ||
       (Array.isArray(p.routes) &&
@@ -513,6 +486,6 @@ export function isPublicAffiliatePlacement(value: unknown): value is PublicAffil
     p.heading.length <= 200 &&
     typeof p.description === "string" &&
     p.description.length <= 2000 &&
-    isAffiliateUrl(p.provider, p.url)
+    isAffiliateUrl(p.provider, p.url, providers)
   );
 }

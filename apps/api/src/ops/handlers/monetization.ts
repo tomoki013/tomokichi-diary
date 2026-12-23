@@ -47,12 +47,13 @@ const refuse = (message: string) => new OpError("MONETIZATION_INVALID", message,
 
 async function overview(ctx: AppContext): Promise<MonetizationOverviewDto> {
   const repos = ctx.repos;
-  const [configs, offers, experiments, articles, settings] = await Promise.all([
+  const [configs, offers, experiments, articles, settings, providers] = await Promise.all([
     repos.monetization.listArticles(),
     repos.monetization.offers(),
     repos.monetization.experiments(),
     repos.articles.listAll(),
     repos.monetization.settings(),
+    repos.affiliateProviders.list(),
   ]);
   // Only what is live matters here; every older revision's metadata is not read.
   const metadata = await repos.publicationMetadata.listByRevisions(
@@ -87,6 +88,7 @@ async function overview(ctx: AppContext): Promise<MonetizationOverviewDto> {
       };
     }),
     offers,
+    providers,
     experiments,
     photos: await cardPhotos(ctx, configs),
   };

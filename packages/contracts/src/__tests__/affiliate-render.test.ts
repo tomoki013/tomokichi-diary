@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_AFFILIATE_PROVIDERS } from "../affiliate-providers.js";
 import { renderAffiliatePlacement } from "../affiliate-render.js";
 import { isPublicAffiliatePlacement, type PublicAffiliatePlacement } from "../monetization.js";
 
@@ -105,22 +106,24 @@ describe("renderAffiliatePlacement", () => {
   });
 });
 
+const isPublic = (value: unknown) => isPublicAffiliatePlacement(value, LEGACY_AFFILIATE_PROVIDERS);
+
 describe("isPublicAffiliatePlacement", () => {
   it("accepts the new optional fields and refuses bad ones", () => {
     expect(
-      isPublicAffiliatePlacement({
+      isPublic({
         ...base,
         variant: "compact",
         ctaLabel: "見る",
         routes: ["A → B"],
       }),
     ).toBe(true);
-    expect(isPublicAffiliatePlacement({ ...base, variant: "banner" })).toBe(false);
-    expect(isPublicAffiliatePlacement({ ...base, routes: [""] })).toBe(false);
-    expect(isPublicAffiliatePlacement({ ...base, routes: Array(7).fill("A") })).toBe(false);
-    expect(isPublicAffiliatePlacement({ ...base, ctaLabel: "x".repeat(41) })).toBe(false);
+    expect(isPublic({ ...base, variant: "banner" })).toBe(false);
+    expect(isPublic({ ...base, routes: [""] })).toBe(false);
+    expect(isPublic({ ...base, routes: Array(7).fill("A") })).toBe(false);
+    expect(isPublic({ ...base, ctaLabel: "x".repeat(41) })).toBe(false);
     const image = { storageKey: "images/a.jpg", alt: "写真", width: 10, height: 20 };
-    expect(isPublicAffiliatePlacement({ ...base, image })).toBe(true);
+    expect(isPublic({ ...base, image })).toBe(true);
     for (const bad of [
       { ...image, storageKey: "https://evil.example/a.jpg" },
       { ...image, storageKey: "images/../secret" },
@@ -129,6 +132,6 @@ describe("isPublicAffiliatePlacement", () => {
       { ...image, width: -1 },
       { ...image, focusY: 101 },
     ])
-      expect(isPublicAffiliatePlacement({ ...base, image: bad })).toBe(false);
+      expect(isPublic({ ...base, image: bad })).toBe(false);
   });
 });

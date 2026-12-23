@@ -30,6 +30,7 @@ export * from "./analytics-catalog.js";
 
 export * from "./ports/monetization.js";
 export * from "./use-cases/monetization/manage-monetization.js";
+export * from "./use-cases/monetization/manage-providers.js";
 export * from "./use-cases/taxonomy/taxonomy-use-cases.js";
 export * from "./use-cases/rankings/ranking-use-cases.js";
 export * from "./use-cases/search/search-word-use-cases.js";

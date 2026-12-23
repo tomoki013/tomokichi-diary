@@ -118,7 +118,7 @@ it("keeps offer content private, archives referenced offers, and retains assignm
   const offer = {
     id: "offer-one",
     name: "PRIVATE_OFFER",
-    provider: "未選定",
+    provider: "Agoda",
     category: "宿泊",
     heading: "予約",
     description: "PRIVATE_DESCRIPTION",
@@ -130,6 +130,9 @@ it("keeps offer content private, archives referenced offers, and retains assignm
     checkedAt: null,
     updatedAt: null,
   };
+  const unregistered = await request("/offers/offer-one", { ...offer, provider: "未選定" });
+  expect(unregistered.status).toBe(400);
+  expect(await unregistered.text()).toContain("登録されていません");
   expect((await request("/offers/offer-one", offer)).status).toBe(200);
   const config = {
     ...defaultArticleMonetization(),

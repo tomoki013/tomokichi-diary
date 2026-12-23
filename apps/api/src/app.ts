@@ -16,6 +16,7 @@ import type { ProjectOperatorClient } from "@inquiry-platform/sdk";
 import { createInquiryOperator } from "./inquiry-operator.js";
 import { runStatusProbe } from "./status-probe.js";
 import { readAnalyticsCatalog } from "./analytics-catalog.js";
+import { affiliateProviderManifest } from "@tomokichi/contracts";
 import type { AuditContext } from "./audit.js";
 
 /** Verifies a Turnstile token. Injected so the HTTP layer stays testable. */
@@ -188,6 +189,23 @@ export function createApp(options: AppOptions = {}) {
     }
     const catalog = await readAnalyticsCatalog(fromD1(c.env.DB), new Date().toISOString());
     return c.json(catalog, 200, { "cache-control": "no-store" });
+  });
+
+  /**
+   * The affiliate provider registry for Tomokichi Analytics, behind the same
+   * token. Its collector checks it once a day against what a save sent it
+   * (`provider.sync`), so a failed send repairs itself.
+   */
+  app.get("/v1/analytics/affiliate-providers", async (c) => {
+    const expected = c.env.ANALYTICS_CATALOG_TOKEN?.trim();
+    const provided = c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+    if (!expected || !secretsMatch(expected, provided)) {
+      return errorResponse(c, "API_NOT_FOUND", `no route for ${c.req.path}`, 404);
+    }
+    const providers = await c.get("ctx").repos.affiliateProviders.list();
+    return c.json(affiliateProviderManifest(providers, new Date().toISOString()), 200, {
+      "cache-control": "no-store",
+    });
   });
 
   /*

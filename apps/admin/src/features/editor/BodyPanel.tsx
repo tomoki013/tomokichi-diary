@@ -2,8 +2,10 @@ import { useMemo, useRef, useState } from "react";
 import {
   enhanceAppleMusic,
   enhanceInlineAffiliates,
+  renderAffiliatePolicy,
   renderArticleMarkdown,
   replaceLoneLinks,
+  type AffiliateProvider,
 } from "@tomokichi/contracts";
 import { insertAppleMusic } from "../../lib/apple-music";
 import { insertMarkdownImage } from "../../lib/markdown-image";
@@ -42,10 +44,13 @@ export function BodyPanel({
   body,
   onChange,
   adPreview = null,
+  policyProviders,
 }: {
   body: string;
   onChange: (body: string) => void;
   adPreview?: AdPreview | null;
+  /** For a fixed page: fills in the affiliate policy's list as the build does. */
+  policyProviders?: readonly AffiliateProvider[];
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const [picking, setPicking] = useState(false);
@@ -54,7 +59,10 @@ export function BodyPanel({
   const stats = bodyStats(body);
   const html = useMemo(() => {
     if (!preview) return "";
-    const placement = previewAdBody(body, adPreview);
+    const placement = previewAdBody(
+      policyProviders ? renderAffiliatePolicy(body, policyProviders) : body,
+      adPreview,
+    );
     return replaceLoneLinks(
       enhanceInlineAffiliates(
         enhanceAppleMusic(
@@ -68,7 +76,7 @@ export function BodyPanel({
       ),
       linkCardPreview,
     );
-  }, [preview, body, adPreview]);
+  }, [preview, body, adPreview, policyProviders]);
   const place = (next: { body: string; cursor: number }) => {
     onChange(next.body);
     requestAnimationFrame(() => area.current?.setSelectionRange(next.cursor, next.cursor));

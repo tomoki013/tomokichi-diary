@@ -1,7 +1,9 @@
 import {
   MAX_AFFILIATE_PLACEMENTS,
+  findAffiliateProvider,
   isPublicAffiliatePlacement,
   isAdExperimentForArticle,
+  type PublicAffiliateProvider,
   type PublicMonetization,
 } from "@tomokichi/contracts";
 const key = (s: unknown): s is string =>
@@ -10,26 +12,39 @@ const unit = (s: unknown): s is string => typeof s === "string" && /^\d{1,20}$/.
 const trackingOfferId = (s: unknown): s is string =>
   typeof s === "string" && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(s);
 
-/** Build boundary repeats the allowlist, even if a stored JSON document has extra properties. */
+/**
+ * Build boundary repeats the allowlist, even if a stored JSON document has
+ * extra properties. The registry decides last: links of a partnership that has
+ * stopped disappear here, and a renamed provider shows its new name, without
+ * republishing the articles.
+ */
 export function publicMonetizationOnly(
   values: readonly PublicMonetization[],
+  providers: readonly PublicAffiliateProvider[],
 ): PublicMonetization[] {
   return values.flatMap((c) => {
     if (!c || typeof c.articleId !== "string" || typeof c.enabled !== "boolean") return [];
     const p = c.placement;
     const e = c.experiment;
+    const affiliates =
+      Array.isArray(c.affiliates) &&
+      c.affiliates.length <= MAX_AFFILIATE_PLACEMENTS &&
+      c.affiliates.every((item) => isPublicAffiliatePlacement(item, providers)) &&
+      new Set(c.affiliates.map((item) => item.key)).size === c.affiliates.length
+        ? c.affiliates.flatMap((item) => {
+            const provider = findAffiliateProvider(providers, item.provider);
+            return provider?.active ? [{ item, provider }] : [];
+          })
+        : [];
     return [
       {
-        ...(Array.isArray(c.affiliates) &&
-        c.affiliates.length &&
-        c.affiliates.length <= MAX_AFFILIATE_PLACEMENTS &&
-        c.affiliates.every(isPublicAffiliatePlacement) &&
-        new Set(c.affiliates.map((item) => item.key)).size === c.affiliates.length
+        ...(affiliates.length
           ? {
-              affiliates: c.affiliates.map((item) => ({
+              affiliates: affiliates.map(({ item, provider }) => ({
                 key: item.key,
                 position: item.position,
                 provider: item.provider,
+                ...(provider.name !== item.provider ? { providerLabel: provider.name } : {}),
                 heading: item.heading,
                 description: item.description,
                 url: item.url,

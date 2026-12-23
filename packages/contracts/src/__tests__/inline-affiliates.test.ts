@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_AFFILIATE_PROVIDERS as P } from "../affiliate-providers.js";
 import {
   bodyAdPlacementProblem,
   enhanceInlineAffiliates,
@@ -46,9 +47,12 @@ describe("enhanceInlineAffiliates", () => {
   });
 
   it("flags bare tracking links and allows editorial or marked links", () => {
-    expect(undisclosedAffiliateLinks(`予約先は[Omio](${URL})です。`)).toEqual([URL]);
+    expect(undisclosedAffiliateLinks(`予約先は[Omio](${URL})です。`, P)).toEqual([URL]);
     expect(
-      undisclosedAffiliateLinks(`予約先は[Omio](${URL} "広告")です。[公式](https://www.omio.com/)`),
+      undisclosedAffiliateLinks(
+        `予約先は[Omio](${URL} "広告")です。[公式](https://www.omio.com/)`,
+        P,
+      ),
     ).toEqual([]);
   });
 

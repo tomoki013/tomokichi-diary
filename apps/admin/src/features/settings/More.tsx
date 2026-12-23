@@ -27,8 +27,8 @@ export function More() {
         />
         <Row
           href={href.affiliate()}
-          title="アフィリエイトの取り込み"
-          meta="Trip.com などの実レポートのファイル"
+          title="アフィリエイト"
+          meta="提携先の登録と、実績レポートの取り込み"
         />
         <Row href={href.connections()} title="MCP 接続" meta="ChatGPT・Claude などの接続と失効" />
       </Rows>

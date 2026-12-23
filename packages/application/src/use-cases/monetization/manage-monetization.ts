@@ -15,6 +15,7 @@ import {
 import type { AppContext } from "../../context.js";
 import {
   type AffiliateImageSource,
+  findAffiliateProvider,
   isAffiliateUrl,
   isAdExperimentForArticle,
   undisclosedAffiliateLinks,
@@ -125,18 +126,33 @@ export async function saveAffiliateOffer(ctx: AppContext, offer: AffiliateOffer)
   const old = (await ctx.repos.monetization.offers()).find((o) => o.id === offer.id);
   if (old?.status === "archived" && offer.status !== "archived")
     return invalid("アーカイブした案件は再開できません。新しい案件を作成してください");
+  const providers = await ctx.repos.affiliateProviders.list();
+  const provider = findAffiliateProvider(providers, offer.provider);
+  if (!provider && offer.status !== "archived")
+    return invalid(
+      `提携先「${offer.provider}」が登録されていません。先に提携先を登録してください（登録済み: ${providers.map((p) => p.eventName).join("、")}）`,
+    );
+  if (offer.publicationApproved && provider?.status !== "active")
+    return invalid(
+      `${provider?.name ?? offer.provider} は提携中ではないため、公開を承認できません`,
+    );
   if (
     offer.publicationApproved &&
     (offer.status !== "ready" ||
       !offer.checkedAt ||
       !offer.heading.trim() ||
       !["text", "booking_card"].includes(offer.format) ||
-      !isAffiliateUrl(offer.provider, offer.url))
+      !isAffiliateUrl(offer.provider, offer.url, providers))
   )
     return invalid(
       "公開承認には掲載準備済み・確認日時・見出し・正式な提携URL・対応表示形式が必要です",
     );
-  const saved = { ...offer, updatedAt: ctx.clock.now() };
+  // Clicks and offers share one spelling per provider, whatever the caller typed.
+  const saved = {
+    ...offer,
+    provider: provider?.eventName ?? offer.provider,
+    updatedAt: ctx.clock.now(),
+  };
   const affected = (await ctx.repos.monetization.listArticles()).filter((a) =>
     a.config.placements.some((p) => p.offerId === offer.id),
   );
@@ -228,7 +244,7 @@ export async function validateArticleMonetization(
   const markdown = revision?.bodyMarkdown ?? "";
   const errors = validateMonetization(config, markdown, settings);
   errors.push(...unbackedInlineAffiliates(config, await ctx.repos.monetization.offers(), markdown));
-  if (undisclosedAffiliateLinks(markdown).length)
+  if (undisclosedAffiliateLinks(markdown, await ctx.repos.affiliateProviders.list()).length)
     errors.push({
       code: "MONETIZATION_INVALID",
       field: "monetization",
@@ -294,6 +310,7 @@ export async function projectArticleMonetization(ctx: AppContext, id: ArticleId)
     (await ctx.repos.monetization.experiments()).find((e) => e.id === config.experimentId) ?? null,
     await ctx.repos.monetization.offers(),
     (mediaId) => photos.get(mediaId) ?? null,
+    await ctx.repos.affiliateProviders.list(),
   );
 }
 const isPhoto = (mimeType: string) =>

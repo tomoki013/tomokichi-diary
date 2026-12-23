@@ -4,9 +4,9 @@
 
 ## 画面の構成
 
-スマホ前提です。管理画面にあるのは、記事・日記・写真・問い合わせの4つと、例外として残した3つ（事実の確認、MCP 接続の失効、アフィリエイトの実レポートの取り込み）だけです（2026-12-17 の所有者判断）。下のバー（PC では左）に「記事・日記・写真・問い合わせ・その他」があり、開くと記事の一覧から始まります。画面上部の右には、サイトへの反映状態がいつも出ます。失敗したときは押すとやり直せます。
+スマホ前提です。管理画面にあるのは、記事・日記・写真・問い合わせの4つと、例外として残した3つ（事実の確認、MCP 接続の失効、アフィリエイト）だけです（2026-12-17 の所有者判断）。下のバー（PC では左）に「記事・日記・写真・問い合わせ・その他」があり、開くと記事の一覧から始まります。画面上部の右には、サイトへの反映状態がいつも出ます。失敗したときは押すとやり直せます。
 
-- **その他**：固定ページ、旅の知識（事実の確認）、アフィリエイトの取り込み、MCP 接続。
+- **その他**：固定ページ、旅の知識（事実の確認）、アフィリエイト（提携先の登録と実績の取り込み）、MCP 接続。
 
 シリーズ・タグ、ランキング、検索の別名、よくある質問、収益化（広告の共通設定・紹介案件）、分析、広告の実験、サイト反映の詳細、操作ログは管理画面にはありません。operator MCP から同じ操作を使います（下の各節にツール名）。
 
@@ -133,11 +133,11 @@ MCP の `publication_status` で、サイト全体の工程（データ → 画�
 
 ## 分析
 
-分析は管理画面にはありません。MCP（`get_analytics_dashboard`・`list_analytics_reports`・`get_ad_experiment_report`・`recollect_analytics` など）か、分析基盤の MCP で、PV・検索・AdSense・アフィリエイト・いいね・取得状況を見ます。アフィリエイトの実レポートのファイル取り込みだけは「その他 → アフィリエイトの取り込み」で行い、取り込み状況は MCP の `get_affiliate_import_status` でも読めます。数字は Tomokichi Analytics から読みます。—は欠損・未対応、0は確認済みの0です。仕組みと設定は [analytics.md](analytics.md)。
+分析は管理画面にはありません。MCP（`get_analytics_dashboard`・`list_analytics_reports`・`get_ad_experiment_report`・`recollect_analytics` など）か、分析基盤の MCP で、PV・検索・AdSense・アフィリエイト・いいね・取得状況を見ます。アフィリエイトの実レポートのファイル取り込みだけは「その他 → アフィリエイト」で行い、取り込み状況は MCP の `get_affiliate_import_status` でも読めます。数字は Tomokichi Analytics から読みます。—は欠損・未対応、0は確認済みの0です。仕組みと設定は [analytics.md](analytics.md)。
 
 ## 収益化
 
-広告の共通設定と紹介案件は MCP（`get_monetization`・`save_monetization_settings`・`create_affiliate_offer`・`update_affiliate_offer`・`archive_affiliate_offer`）で扱います。アンカー広告の比較結果は `get_ad_experiment_report` で見ます。新しく公開した旅行記事も対象です。個別にテストを開始したり、設定のために記事を一括公開したりする手順はありません。
+広告の共通設定と紹介案件は MCP（`get_monetization`・`save_monetization_settings`・`create_affiliate_offer`・`update_affiliate_offer`・`archive_affiliate_offer`）で扱います。提携先（Trip.com・Klook など）の登録と変更は「その他 → アフィリエイト」か MCP の `save_affiliate_provider` の1か所だけで、案件の選択肢・計測・ポリシーの一覧・分析基盤に反映されます（[提携先の台帳](features/affiliate-providers.md)）。アンカー広告の比較結果は `get_ad_experiment_report` で見ます。新しく公開した旅行記事も対象です。個別にテストを開始したり、設定のために記事を一括公開したりする手順はありません。
 
 - 広告ありの記事では末尾に1枠、見出しがあり本文を600字以上読み進めた位置に適切な段落があるときは本文中にも1枠表示します。写真・カードに隣接する位置は避けます。
 - テストを有効にすると、ページ表示ごとに半数を通常配置、半数を通常配置＋画面下部のアンカー広告に割り当てます。本文が短い記事も参加します。

@@ -1,11 +1,13 @@
 import type {
   AffiliateOffer,
+  AffiliateProvider,
   ArticleMonetization,
   MonetizationPlacement,
 } from "@tomokichi/contracts";
 import {
   adLayoutOf,
   affiliateDisplayFor,
+  findAffiliateProvider,
   isAffiliateUrl,
   renderAffiliatePlacement,
   resolveStandardAdBody,
@@ -26,6 +28,8 @@ export interface AdPreview {
     | "status"
     | "publicationApproved"
   >[];
+  /** The registry: which links count as ads, and the names readers see. */
+  providers: readonly Pick<AffiliateProvider, "id" | "name" | "links" | "status">[];
   siteAdsEnabled: boolean;
   legacyKeys: string[];
   /** Preview URLs of card photos, by media ID. */
@@ -65,16 +69,18 @@ const box = (kind: string, label: string, note: string) =>
 export function affiliatePreviewHtml(
   slot: MonetizationPlacement,
   offers: AdPreview["offers"],
+  providers: AdPreview["providers"],
   photos: AdPreview["photos"] = {},
 ): string | null {
   const offer = offers.find((o) => o.id === slot.offerId);
+  const active = providers.filter((p) => p.status === "active");
   if (
     slot.kind !== "affiliate" ||
     !offer ||
     offer.status !== "ready" ||
     !offer.publicationApproved ||
     !["text", "booking_card"].includes(offer.format) ||
-    !isAffiliateUrl(offer.provider, offer.url)
+    !isAffiliateUrl(offer.provider, offer.url, active)
   )
     return null;
   // The preview stands the media ID in for the library path, then looks its URL up.
@@ -87,6 +93,7 @@ export function affiliatePreviewHtml(
       key: slot.key,
       position: slot.position,
       provider: offer.provider,
+      providerLabel: findAffiliateProvider(active, offer.provider)?.name,
       url: offer.url,
       format: offer.format as "text" | "booking_card",
       ...display,
@@ -126,7 +133,12 @@ export function withAdMocks(
         slot ? "一時停止中・読者には出ません" : "設定のない枠・公開前チェックで止まります",
       );
     if (slot.kind === "affiliate") {
-      const rendered = affiliatePreviewHtml(slot, preview.offers, preview.photos);
+      const rendered = affiliatePreviewHtml(
+        slot,
+        preview.offers,
+        preview.providers,
+        preview.photos,
+      );
       if (rendered) return rendered;
       const offer = preview.offers.find((o) => o.id === slot.offerId);
       return box(

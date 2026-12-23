@@ -186,3 +186,11 @@ articles can move incrementally rather than through a destructive rewrite.
 The first migrated slice covers Mirador del Valle, CHAGEE menu explanations and
 Aswan → Abu Simbel. Facts not evidenced by the existing articles or owner-provided
 architecture notes were deliberately not invented.
+
+## Affiliate providers
+
+`affiliate_providers` is the one registry of affiliate partners and
+`affiliate_provider_revisions` keeps every saved version. `affiliate_offers.provider_id`
+points at it; an offer's `provider` stays the GA4 event name so history keeps its
+key. The public snapshot carries names and link shapes only. Migration 0040 is
+expand-only. See [affiliate-providers.md](features/affiliate-providers.md).

@@ -32,7 +32,7 @@ export function renderAffiliatePlacement(
   const variant = affiliateVariantOf(p);
   const cta = escape(affiliateCtaLabelOf(p));
   const href = escape(p.url);
-  const provider = escape(p.provider);
+  const provider = escape(p.providerLabel ?? p.provider);
   const attrs = `data-affiliate-placement="${escape(p.key)}" data-affiliate-variant="${variant}"`;
   const link = (className: string) =>
     `<a class="${className}" href="${href}" rel="${AFFILIATE_LINK_REL}">${cta}<span class="affiliate__arrow" aria-hidden="true">↗</span></a>`;
