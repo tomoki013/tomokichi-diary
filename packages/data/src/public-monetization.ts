@@ -16,7 +16,8 @@ const trackingOfferId = (s: unknown): s is string =>
  * Build boundary repeats the allowlist, even if a stored JSON document has
  * extra properties. The registry decides last: links of a partnership that has
  * stopped disappear here, and a renamed provider shows its new name, without
- * republishing the articles.
+ * republishing the articles. A link that no longer fits is dropped alone: the
+ * other providers' links in the same article stay.
  */
 export function publicMonetizationOnly(
   values: readonly PublicMonetization[],
@@ -29,9 +30,9 @@ export function publicMonetizationOnly(
     const affiliates =
       Array.isArray(c.affiliates) &&
       c.affiliates.length <= MAX_AFFILIATE_PLACEMENTS &&
-      c.affiliates.every((item) => isPublicAffiliatePlacement(item, providers)) &&
-      new Set(c.affiliates.map((item) => item.key)).size === c.affiliates.length
+      new Set(c.affiliates.map((item) => item?.key)).size === c.affiliates.length
         ? c.affiliates.flatMap((item) => {
+            if (!isPublicAffiliatePlacement(item, providers)) return [];
             const provider = findAffiliateProvider(providers, item.provider);
             return provider?.active ? [{ item, provider }] : [];
           })

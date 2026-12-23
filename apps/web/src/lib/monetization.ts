@@ -107,8 +107,7 @@ export function buildAffiliatePlan(
     config.affiliates.length > MAX_AFFILIATE_PLACEMENTS
   )
     return [];
-  if (!config.affiliates.every((p) => isPublicAffiliatePlacement(p, providers))) return [];
-  if (new Set(config.affiliates.map((p) => p.key)).size !== config.affiliates.length) return [];
+  if (new Set(config.affiliates.map((p) => p?.key)).size !== config.affiliates.length) return [];
   return config.affiliates.filter((p) => {
     if (
       !isPublicAffiliatePlacement(p, providers) ||
