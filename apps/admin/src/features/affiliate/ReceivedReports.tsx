@@ -4,6 +4,7 @@ import type {
   AffiliateReportCollectionDto,
   AffiliateReportDto,
   AffiliateReportStatus,
+  AffiliateReportType,
 } from "@tomokichi/contracts";
 import { op } from "../../data/client";
 import { useAction, useOp } from "../../data/hooks";
@@ -29,11 +30,22 @@ const STATES: Record<AffiliateReportCollectionDto["reports"][number]["state"], [
   stale: ["データが古い", "warn"],
   attention: ["要確認", "warn"],
 };
-const TYPES = { booking: "予約", commission: "報酬" } as const;
+const TYPES: Record<AffiliateReportType, string> = {
+  booking: "予約",
+  departure: "宿泊完了",
+  commission: "報酬",
+  ticket: "チケット",
+  monthly: "月次",
+};
+const SUPPORT = { import: "", preview: "・形式未確認（確認だけ）", store: "・原本の保管だけ" };
+/** Files the platform refuses to import whatever the owner says. */
+const BLOCKED = ["REPORT_TYPE_UNSUPPORTED", "FORMAT_UNVERIFIED", "ADJUSTMENT_LINES"];
 
-/** Whether the owner can import it now. A failed import may be tried again. */
-const importable = (r: AffiliateReportDto) =>
-  !r.reasons.some((x) => x.code === "REPORT_TYPE_UNSUPPORTED") &&
+const has = (r: AffiliateReportDto, codes: readonly string[]) =>
+  r.reasons.some((x) => codes.includes(x.code));
+/** Whether its rows can be shown. A failed import may be tried again. */
+const readable = (r: AffiliateReportDto) =>
+  !has(r, ["REPORT_TYPE_UNSUPPORTED"]) &&
   (r.status === "preview_ready" ||
     r.status === "needs_review" ||
     (r.status === "failed" && Boolean(r.importId)));
@@ -56,6 +68,7 @@ export function ReceivedReports() {
                   <li key={`${r.provider}/${r.reportType}`}>
                     {r.provider} {TYPES[r.reportType]} <Badge tone={tone}>{label}</Badge>{" "}
                     {r.coveredThrough ? `${r.coveredThrough} まで取得済み` : "取得済みの期間なし"}
+                    {r.support && SUPPORT[r.support]}
                     {r.missing.length > 0 &&
                       `・未取得 ${r.missing.map((m) => `${m.start}〜${m.end}`).join("、")}`}
                   </li>
@@ -95,7 +108,7 @@ function Report({ report }: { report: AffiliateReportDto }) {
           ⚠ {r.message}
         </p>
       ))}
-      {importable(report) && (
+      {readable(report) && (
         <div className="inline">
           <Button
             busy={busy === "preview"}
@@ -109,7 +122,7 @@ function Report({ report }: { report: AffiliateReportDto }) {
           </Button>
           <Button
             kind="primary"
-            disabled={!preview || Boolean(preview.importBlocked)}
+            disabled={!preview || Boolean(preview.importBlocked) || has(report, BLOCKED)}
             busy={busy === "commit"}
             onClick={() => {
               if (!preview) return;

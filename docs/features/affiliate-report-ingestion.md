@@ -12,7 +12,7 @@ create（受付・30分）→ 元ファイルを送る → finalize（検証）�
 
 | MCP ツール                         | 必要な許可        | 入力                                                                                                                                                     | 出力                                                                     |
 | ---------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `create_affiliate_report_upload`   | `operator:ingest` | `provider`(tripcom) `reportType`(booking/commission) `periodStart` `periodEnd` `basis?` `scope` `acquisitionMethod`(muse/manual) `fileName` `sizeBytes?` | `uploadId` `expiresAt` `transfer.uploadUrl` `transfer.maxBytes` `status` |
+| `create_affiliate_report_upload`   | `operator:ingest` | `provider`(tripcom/agoda/klook) `reportType`(下の表) `periodStart` `periodEnd` `basis?` `scope` `acquisitionMethod`(muse/manual) `fileName` `sizeBytes?` | `uploadId` `expiresAt` `transfer.uploadUrl` `transfer.maxBytes` `status` |
 | `upload_affiliate_report_file`     | `operator:ingest` | `uploadId` `contentBase64`                                                                                                                               | `receivedSize` `sha256` `status`                                         |
 | `finalize_affiliate_report_upload` | `operator:ingest` | `uploadId` `expectedSha256?`                                                                                                                             | `status` `reasons` `records` `money` `hashVerified`                      |
 | `get_affiliate_ingestion_status`   | `operator:read`   | `uploadId`                                                                                                                                               | 上と同じ＋`reflection`                                                   |
@@ -60,6 +60,19 @@ create（受付・30分）→ 元ファイルを送る → finalize（検証）�
 5. 失敗・期限切れ・確認待ちのときだけ、本人に通知する。通知に入れるのは提携先・種類・期間・`uploadId`・`status`・`reasons[].code`・次の対応だけ。
 
 取得の時刻の案（JST、未承認）：booking は毎週木曜 15:00、commission は毎月6日 15:00。週次・月次の分析より前に終わらせる。
+
+## 提携先とレポートの種類
+
+ツール・送信画面・保管先は全提携先で共通。種類と対応範囲の表は分析基盤の `internal/app/reports.go` の1か所にある。
+
+| provider | reportType                       | 画面で選ぶもの                                          | 対応                                                                                          |
+| -------- | -------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| tripcom  | booking / commission             | Booking Report / Commission Report                      | 本人が確定すると取り込む                                                                      |
+| agoda    | booking / departure / commission | Reports の Booking Date / Departure Date / Payment Date | 検証と内容の確認だけ（`FORMAT_UNVERIFIED`）                                                   |
+| klook    | ticket                           | チケット一覧（現行 AID に絞る）                         | 同上。分析基盤が台帳に従う設定（active）になるまで受付もできない（`PROVIDER_NOT_REGISTERED`） |
+| klook    | monthly                          | 月次レポート                                            | 原本の保管だけ（`REPORT_TYPE_UNSUPPORTED`）                                                   |
+
+Agoda と Klook は、空でない実物で列・キー・状態・通貨・日付を確かめ、本人が承認したら取り込めるようにする。保管済みのファイルはもう一度 finalize すればよい。どの提携先の失敗も、ほかの提携先の受付を止めない。
 
 ## 実証の状況（2026-12-23）
 

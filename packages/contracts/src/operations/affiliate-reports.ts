@@ -4,8 +4,7 @@ import { operation } from "./spec.js";
 import { v } from "../validation.js";
 
 /**
- * Report files a client downloaded from a provider (Trip.com has no reporting
- * API) and hands over: announce, send, finalize, read the state. The analytics
+ * Report files a client downloaded from a provider without a reporting API and hands over: announce, send, finalize, read the state. The analytics
  * platform keeps the file and does every check; importing it is the owner's
  * step in the admin. Nothing here returns a row of the file except `preview`.
  */
@@ -24,6 +23,16 @@ export const AFFILIATE_REPORT_STATUSES = [
 ] as const;
 export type AffiliateReportStatus = (typeof AFFILIATE_REPORT_STATUSES)[number];
 
+/** Which provider has which of these, and how far each can go, is the analytics platform's table. */
+export const AFFILIATE_REPORT_TYPES = [
+  "booking",
+  "departure",
+  "commission",
+  "ticket",
+  "monthly",
+] as const;
+export type AffiliateReportType = (typeof AFFILIATE_REPORT_TYPES)[number];
+
 export interface AffiliateReportReasonDto {
   readonly code: string;
   readonly message: string;
@@ -31,7 +40,7 @@ export interface AffiliateReportReasonDto {
 export interface AffiliateReportDto {
   readonly uploadId: string;
   readonly provider: string;
-  readonly reportType: "booking" | "commission";
+  readonly reportType: AffiliateReportType;
   readonly periodStart: string;
   readonly periodEnd: string;
   readonly basis?: string;
@@ -75,9 +84,11 @@ export interface AffiliateReportUploadDto extends AffiliateReportDto {
 export interface AffiliateReportCollectionDto {
   readonly reports: readonly {
     readonly provider: string;
-    readonly reportType: "booking" | "commission";
+    readonly reportType: AffiliateReportType;
     readonly state: "never" | "ok" | "stale" | "attention";
     readonly certainty: "provisional" | "confirmed";
+    /** import: can be confirmed. preview: format not proven, look only. store: original kept. */
+    readonly support?: "import" | "preview" | "store";
     readonly lastSucceededAt: string | null;
     readonly coveredThrough: string | null;
     /** Not collected, never zero. */
@@ -96,7 +107,7 @@ export interface AffiliateReportCollectionDto {
   readonly generatedAt: string;
 }
 
-const provider = v.literalUnion(["tripcom"] as const);
+const provider = v.literalUnion(["tripcom", "agoda", "klook"] as const);
 const uploadId = v.describe(
   v.string({ min: 52, max: 52, pattern: /^up_\d{8}t\d{6}z_[0-9a-f]{32}$/ }),
   "create_affiliate_report_upload が返した uploadId",
@@ -111,17 +122,17 @@ export const affiliateReportOperations = {
     input: v.object({
       provider,
       reportType: v.describe(
-        v.literalUnion(["booking", "commission"] as const),
-        "booking は予約レポート、commission は予約ごとの報酬額が入った報酬レポート。同じ予約IDは1件にまとまり、足し合わされない",
+        v.literalUnion(AFFILIATE_REPORT_TYPES),
+        "tripcom は booking（予約）と commission（報酬）、agoda は booking（Booking Date）・departure（Departure Date）・commission（Payment Date）、klook は ticket（チケット一覧）と monthly（月次）。agoda と klook は実物の形式を確認するまで検証と確認だけで、取り込まれない",
       ),
-      periodStart: v.describe(plainDate, "管理画面で選んだ期間の開始日（GMT+8 の表示のまま）"),
+      periodStart: v.describe(plainDate, "提携先の画面で選んだ期間の開始日（表示のまま）"),
       periodEnd: v.describe(
         plainDate,
-        "終了日。GMT+8 で終わった日まで、最大3か月。commission は月初から月末まで",
+        "終了日。終わった日まで。tripcom は GMT+8 で最大3か月、commission は月初から月末まで。agoda と klook は時間帯が不明なので2日前までなら確実",
       ),
       basis: v.describe(
         v.maybe(v.literalUnion(["event", "departure", "payment"] as const)),
-        "booking の日付の種類。予約日=event（省略時）、利用日=departure、支払日=payment。commission では指定しない",
+        "tripcom の booking の日付の種類。予約日=event（省略時）、利用日=departure、支払日=payment。ほかのレポートでは省略する",
       ),
       scope: v.describe(
         v.string({ min: 1, max: 40, pattern: /^[A-Za-z0-9_-]{1,40}$/ }),
