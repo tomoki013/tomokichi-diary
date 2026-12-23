@@ -1,4 +1,4 @@
-import { createMonetizationRepository } from "./monetization.js";
+import { createAffiliateProviderRepository, createMonetizationRepository } from "./monetization.js";
 import type {
   AIArtifactRepository,
   PublicationMetadataRepository,
@@ -756,6 +756,7 @@ export function createRepositories(db: SqlDatabase): Repositories {
   return {
     articles,
     monetization: createMonetizationRepository(db),
+    affiliateProviders: createAffiliateProviderRepository(db),
     publicationMetadata,
     articleLikes,
     mediaLikes,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_AFFILIATE_PROVIDERS } from "@tomokichi/contracts";
 import {
   AFFILIATE_ENABLED,
   AFFILIATE_RELEASE_APPROVED,
@@ -48,6 +49,8 @@ it("preserves an article's enrollment when it is published during a site-wide pa
     false,
   );
 });
+
+const providers = LEGACY_AFFILIATE_PROVIDERS.map((p) => ({ ...p, status: "active" as const }));
 
 describe("affiliate introductions (2026-12 redesign)", () => {
   const offer = {
@@ -99,6 +102,8 @@ describe("affiliate introductions (2026-12 redesign)", () => {
       settings,
       null,
       [offer],
+      undefined,
+      providers,
     );
     expect(result.affiliates).toEqual([
       expect.objectContaining({
@@ -125,6 +130,8 @@ describe("affiliate introductions (2026-12 redesign)", () => {
       settings,
       null,
       [offer],
+      undefined,
+      providers,
     );
     expect(result.affiliates?.[0]).toEqual({
       key: "old",
@@ -184,6 +191,7 @@ describe("affiliate introductions (2026-12 redesign)", () => {
       null,
       [offer],
       (id) => (id === "photo" ? { storageKey: "images/a.jpg", width: 509, height: 904 } : null),
+      providers,
     );
     const photo = {
       storageKey: "images/a.jpg",

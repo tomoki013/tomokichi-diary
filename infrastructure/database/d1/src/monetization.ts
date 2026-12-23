@@ -1,4 +1,5 @@
-import type { MonetizationRepository } from "@tomokichi/application";
+import type { AffiliateProviderRepository, MonetizationRepository } from "@tomokichi/application";
+import { findAffiliateProvider, type AffiliateProvider } from "@tomokichi/contracts";
 import {
   type ArticleId,
   type RevisionId,
@@ -10,6 +11,43 @@ import {
   type AdExperiment,
 } from "@tomokichi/domain";
 import type { SqlDatabase, SqlStatement } from "./sql.js";
+export function createAffiliateProviderRepository(db: SqlDatabase): AffiliateProviderRepository {
+  const list = async () =>
+    (
+      await db
+        .prepare("SELECT payload FROM affiliate_providers ORDER BY id")
+        .all<{ payload: string }>()
+    ).map((r) => JSON.parse(r.payload) as AffiliateProvider);
+  return {
+    list,
+    save: async (p) => {
+      const payload = JSON.stringify(p);
+      try {
+        await db.batch([
+          // Only the revision that follows the stored one moves the row; the
+          // history insert below then fails for anyone who lost the race.
+          db
+            .prepare(
+              `INSERT INTO affiliate_providers(id,status,revision,payload,updated_at) VALUES(?,?,?,?,?)
+               ON CONFLICT(id) DO UPDATE SET status=excluded.status,revision=excluded.revision,payload=excluded.payload,updated_at=excluded.updated_at
+               WHERE affiliate_providers.revision=excluded.revision-1`,
+            )
+            .bind(p.id, p.status, p.revision, payload, p.updatedAt),
+          db
+            .prepare(
+              "INSERT INTO affiliate_provider_revisions(provider_id,revision,payload,saved_at) VALUES(?,?,?,?)",
+            )
+            .bind(p.id, p.revision, payload, p.updatedAt),
+        ]);
+        return true;
+      } catch (error) {
+        const stored = (await list()).find((s) => s.id === p.id);
+        if (stored && stored.revision >= p.revision) return false;
+        throw error;
+      }
+    },
+  };
+}
 export function createMonetizationRepository(db: SqlDatabase): MonetizationRepository {
   async function read<T>(table: string): Promise<T[]> {
     return (
@@ -94,13 +132,17 @@ export function createMonetizationRepository(db: SqlDatabase): MonetizationRepos
     },
     offers: () => read<AffiliateOffer>("affiliate_offers"),
     saveOffer: async (o, changes = []) => {
+      const providers = await db
+        .prepare("SELECT id FROM affiliate_providers")
+        .all<{ id: string }>();
+      const providerId = findAffiliateProvider(providers, o.provider)?.id ?? null;
       await db.batch([
         ...changes.flatMap((c) => draftStatements(c.articleId, c.revisionId, c.now)),
         db
           .prepare(
-            "INSERT INTO affiliate_offers(id,status,payload,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,payload=excluded.payload,updated_at=excluded.updated_at",
+            "INSERT INTO affiliate_offers(id,status,payload,updated_at,provider_id) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET provider_id=excluded.provider_id,status=excluded.status,payload=excluded.payload,updated_at=excluded.updated_at",
           )
-          .bind(o.id, o.status, JSON.stringify(o), o.updatedAt),
+          .bind(o.id, o.status, JSON.stringify(o), o.updatedAt, providerId),
       ]);
     },
     experiments: () => read<AdExperiment>("ad_experiments"),

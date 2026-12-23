@@ -1,5 +1,10 @@
 import { contentChangedAtOf } from "@tomokichi/domain";
 import { publicMonetizationOnly } from "@tomokichi/data";
+import {
+  hasAffiliatePolicyMarker,
+  publicAffiliateProviders,
+  renderAffiliatePolicy,
+} from "@tomokichi/contracts";
 import type { AppContext } from "../../context.js";
 import type { ContentSnapshot } from "@tomokichi/data";
 import { canonicalImageLinks } from "./media-links.js";
@@ -49,6 +54,7 @@ export async function loadContentSnapshot(ctx: AppContext): Promise<ContentSnaps
     publicationMetadata,
     adSettings,
     offers,
+    providers,
   ] = await Promise.all([
     repos.revisions.listByIds(revisionIds),
     repos.embeds.listByRevisions(revisionIds),
@@ -79,6 +85,7 @@ export async function loadContentSnapshot(ctx: AppContext): Promise<ContentSnaps
     repos.publicationMetadata.listAll(),
     repos.monetization.settings(),
     repos.monetization.offers(),
+    repos.affiliateProviders.list(),
   ]);
   const history = await historyRead;
   const publishedIds = new Set<string>(
@@ -100,7 +107,28 @@ export async function loadContentSnapshot(ctx: AppContext): Promise<ContentSnaps
     usagesByArticle.set(usage.articleId, [...(usagesByArticle.get(usage.articleId) ?? []), usage]);
   const articleMedia = articles.flatMap((article) => usagesByArticle.get(article.id) ?? []);
 
+  // The affiliate policy names its programs with a marker. The build writes the
+  // registry in, so a change needs a rebuild and never a new revision; the page
+  // is dated by whichever changed last, its text or the list.
+  const pages = new Set<string>(articles.filter((a) => a.kind === "page").map((a) => a.id));
+  const listChangedAt = providers
+    .flatMap((p) => p.policyUpdatedAt ?? [])
+    .toSorted()
+    .at(-1);
+  const isPolicy = (revision: (typeof revisions)[number]) =>
+    pages.has(revision.articleId) && hasAffiliatePolicyMarker(revision.bodyMarkdown);
+  const datedAt = (revision: (typeof revisions)[number]) => {
+    const changed =
+      contentChangedAtOf(historyByArticle.get(revision.articleId) ?? [], revision.id) ??
+      revision.createdAt;
+    return isPolicy(revision) && listChangedAt && listChangedAt > changed
+      ? (listChangedAt as typeof changed)
+      : changed;
+  };
+
+  const affiliateProviders = publicAffiliateProviders(providers);
   const snapshot: ContentSnapshot = {
+    affiliateProviders,
     adPolicy: {
       adsEnabled: adSettings.adsEnabled,
       anchorExperimentEnabled: adSettings.anchorExperimentEnabled ?? true,
@@ -113,10 +141,14 @@ export async function loadContentSnapshot(ctx: AppContext): Promise<ContentSnaps
     // update (publicModifiedAt, the sitemap and structured data use it).
     revisions: revisions.map((revision) => ({
       ...revision,
-      createdAt:
-        contentChangedAtOf(historyByArticle.get(revision.articleId) ?? [], revision.id) ??
-        revision.createdAt,
-      bodyMarkdown: canonicalImageLinks(revision.bodyMarkdown, media, mediaSlugAliases),
+      createdAt: datedAt(revision),
+      bodyMarkdown: canonicalImageLinks(
+        isPolicy(revision)
+          ? renderAffiliatePolicy(revision.bodyMarkdown, providers)
+          : revision.bodyMarkdown,
+        media,
+        mediaSlugAliases,
+      ),
     })),
     embeds,
     routes,
@@ -178,6 +210,7 @@ export async function loadContentSnapshot(ctx: AppContext): Promise<ContentSnaps
   const groupedMemberships = membershipsByArticle(memberships);
   const monetization = publicMonetizationOnly(
     [...metadataByArticle.values()].flatMap((m) => (m.monetization ? [m.monetization] : [])),
+    affiliateProviders,
   );
   // Old publication snapshots predate click attribution. Only an exact,
   // unambiguous match can associate one of their public links with an offer.

@@ -232,7 +232,10 @@ export interface AffiliateProviderDto {
   readonly adapter: string;
   readonly mode: "api" | "file";
   readonly disabled: boolean;
-  readonly state: "ok" | "error" | "not_configured" | "never" | "disabled";
+  /** unsupported: the platform has no working import for it yet. */
+  readonly state: "ok" | "error" | "not_configured" | "never" | "disabled" | "unsupported";
+  /** Why it is unsupported, for the owner. */
+  readonly stateReason?: string;
   readonly fileAdapters: readonly string[];
   readonly coverage: AffiliateCoverageDto | null;
 }
@@ -253,10 +256,21 @@ export interface AffiliateImportDto {
   readonly fileSha256: string | null;
   readonly error: string | null;
 }
+/** The registry copy the platform holds. */
+export interface AffiliateRegistryCopyDto {
+  /** off: not used. shadow: received and compared only. active: decides the providers. */
+  readonly mode: "off" | "shadow" | "active";
+  readonly revision: number | null;
+  readonly receivedAt: string | null;
+  /** How it differs from the platform's own settings file. */
+  readonly differences: readonly string[];
+}
 export interface AffiliateStatusResultDto {
   readonly property: string;
   readonly enabled: boolean;
   readonly providers: readonly AffiliateProviderDto[];
+  /** Absent before the platform knew the registry. */
+  readonly registry?: AffiliateRegistryCopyDto | null;
   readonly imports: readonly AffiliateImportDto[] | null;
   readonly maxFileMB: number;
   readonly generatedAt: string;
@@ -309,6 +323,8 @@ export interface AffiliatePreviewResultDto {
       }[]
     | null;
   readonly sameFile: AffiliateImportDto | null;
+  /** Why this file may be looked at but not stored (its format is not verified yet). */
+  readonly importBlocked?: string;
 }
 export interface AffiliateImportResultDto {
   readonly importId: string;

@@ -10,6 +10,7 @@ import { useAction, useOp, useTitle } from "../../data/hooks";
 import { href } from "../../app/router";
 import { formatDateTime } from "../../lib/labels";
 import type { Tone } from "../../lib/article-state";
+import { ProviderRegistry } from "./ProviderRegistry";
 import {
   Badge,
   Button,
@@ -29,6 +30,7 @@ const STATES: Record<AffiliateProviderDto["state"], [string, Tone]> = {
   not_configured: ["未設定", "warn"],
   never: ["未取得", "neutral"],
   disabled: ["無効", "neutral"],
+  unsupported: ["取り込み未対応", "warn"],
 };
 const BASES = [
   { value: "event", label: "予約日・成果発生日" },
@@ -63,10 +65,11 @@ function toBase64(buffer: ArrayBuffer): string {
  * nothing here is stored in D1 and no credential is ever shown.
  */
 export function AffiliateImport() {
-  useTitle("アフィリエイトの取り込み");
+  useTitle("アフィリエイト");
   const status = useOp("analytics.affiliateStatus");
   return (
-    <Page title="アフィリエイトの取り込み" back={{ href: href.more(), label: "その他" }}>
+    <Page title="アフィリエイト" back={{ href: href.more(), label: "その他" }}>
+      <ProviderRegistry platform={status.data ?? null} />
       <Loaded resource={status} lines={6}>
         {(data) =>
           !data.enabled ? (
@@ -87,7 +90,7 @@ export function AffiliateImport() {
 function Providers({ data }: { data: AffiliateStatusResultDto }) {
   return (
     <Panel
-      title="Provider"
+      title="実績の取得状況"
       hint="直近28日。クリック数はサイト側（GA4）と Provider 側を別々に数えます"
     >
       <div className="table-wrap">
@@ -128,9 +131,17 @@ function Providers({ data }: { data: AffiliateStatusResultDto }) {
           </tbody>
         </table>
       </div>
+      {data.providers.map(
+        (p) =>
+          p.stateReason && (
+            <p key={p.id} className="muted">
+              {p.label}：{p.stateReason}
+            </p>
+          ),
+      )}
       <p className="muted">
-        API の Provider
-        は毎日の収集で取り直します。抜けた期間は「取得状況」タブの再集計で取り直せます。
+        API の Provider は毎日の収集で取り直します。抜けた期間は MCP の recollect_analytics
+        で取り直せます。
       </p>
     </Panel>
   );
@@ -138,8 +149,10 @@ function Providers({ data }: { data: AffiliateStatusResultDto }) {
 
 function Upload({ data }: { data: AffiliateStatusResultDto }) {
   const { busy, run } = useAction();
-  const [provider, setProvider] = useState(data.providers[0]?.id ?? "");
-  const current = data.providers.find((p) => p.id === provider);
+  const importable = data.providers.filter((p) => !p.disabled && p.fileAdapters.length > 0);
+  const [picked, setProvider] = useState("");
+  const current = importable.find((p) => p.id === picked) ?? importable[0];
+  const provider = current?.id ?? "";
   const [adapter, setAdapter] = useState("");
   const [basis, setBasis] = useState<Basis>("event");
   const [start, setStart] = useState("");
@@ -173,7 +186,10 @@ function Upload({ data }: { data: AffiliateStatusResultDto }) {
         <Select
           label="Provider"
           value={provider}
-          options={data.providers.map((p) => ({ value: p.id, label: p.label }))}
+          options={importable.map((p) => ({
+            value: p.id,
+            label: p.state === "unsupported" ? `${p.label}（取り込み未対応・確認のみ）` : p.label,
+          }))}
           onChange={(v) => {
             setProvider(v);
             setAdapter("");
@@ -258,7 +274,7 @@ function Upload({ data }: { data: AffiliateStatusResultDto }) {
         </Button>
         <Button
           kind="primary"
-          disabled={!input || !preview}
+          disabled={!input || !preview || Boolean(preview.importBlocked)}
           busy={busy === "import"}
           onClick={() => {
             if (!input || !preview) return;
@@ -299,6 +315,7 @@ function Preview({ data }: { data: AffiliatePreviewResultDto }) {
   const p = data.parsed;
   return (
     <>
+      {data.importBlocked && <p className="error-box">{data.importBlocked}</p>}
       <p>
         {data.records}件（新規 {data.new}・変更 {data.changed}・変化なし {data.unchanged}）／期間{" "}
         {p.window.start}〜{p.window.end}（

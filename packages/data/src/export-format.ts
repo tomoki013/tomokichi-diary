@@ -1,4 +1,5 @@
 import { publicMonetizationOnly } from "./public-monetization.js";
+import { LEGACY_AFFILIATE_PROVIDERS } from "@tomokichi/contracts";
 import { NO_ARTICLE_DEFAULTS } from "@tomokichi/domain";
 import type { ContentSnapshot } from "./snapshot.js";
 
@@ -84,6 +85,7 @@ export function articleMarkdownFiles(snapshot: ContentSnapshot): ExportFile[] {
 
 const JSON_PARTS = [
   "monetization",
+  "affiliateProviders",
   "articles",
   "revisions",
   "embeds",
@@ -115,6 +117,7 @@ const JSON_PARTS = [
 
 const FILE_NAMES: Record<(typeof JSON_PARTS)[number], string> = {
   monetization: "monetization.json",
+  affiliateProviders: "affiliate-providers.json",
   articles: "articles.json",
   revisions: "revisions.json",
   embeds: "embeds.json",
@@ -163,10 +166,11 @@ export function buildExportFiles(snapshot: ContentSnapshot): ExportFile[] {
       )}\n`,
     },
   ];
+  const providers = snapshot.affiliateProviders ?? LEGACY_AFFILIATE_PROVIDERS;
   for (const part of JSON_PARTS) {
     files.push({
       path: FILE_NAMES[part],
-      contents: `${JSON.stringify(part === "monetization" ? publicMonetizationOnly(snapshot.monetization ?? []) : (snapshot[part] ?? []), null, 2)}\n`,
+      contents: `${JSON.stringify(part === "monetization" ? publicMonetizationOnly(snapshot.monetization ?? [], providers) : part === "affiliateProviders" ? providers : (snapshot[part] ?? []), null, 2)}\n`,
     });
   }
   files.push(...articleMarkdownFiles(snapshot));
@@ -191,6 +195,11 @@ export function parseExportFiles(read: (path: string) => string | null): Content
     JSON_PARTS.map((name) => [name, part(FILE_NAMES[name])]),
   ) as unknown as Omit<ContentSnapshot, "generatedAt" | "aiArtifacts">;
 
+  // An archive from before the registry knows only the providers of its time.
+  const affiliateProviders =
+    read(FILE_NAMES.affiliateProviders) === null
+      ? LEGACY_AFFILIATE_PROVIDERS
+      : (parts.affiliateProviders ?? []);
   return {
     generatedAt: metadata.generatedAt ?? new Date(0).toISOString(),
     adPolicy: {
@@ -199,7 +208,8 @@ export function parseExportFiles(read: (path: string) => string | null): Content
     },
     aiArtifacts: [],
     ...parts,
-    monetization: publicMonetizationOnly(parts.monetization ?? []),
+    affiliateProviders,
+    monetization: publicMonetizationOnly(parts.monetization ?? [], affiliateProviders),
     // Archives written before experience tags existed have no such field; they
     // read as "none yet" rather than as a malformed article.
     articles: parts.articles.map((article) => ({

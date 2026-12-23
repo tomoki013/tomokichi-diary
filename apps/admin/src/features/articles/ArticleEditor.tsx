@@ -91,6 +91,7 @@ function Editor({
             updatedAt: null,
           },
           offers: monetization.data.offers,
+          providers: monetization.data.providers,
           photos: monetization.data.photos ?? {},
           siteAdsEnabled: monetization.data.settings.adsEnabled,
           legacyKeys: monetization.data.experiments
@@ -248,6 +249,7 @@ function Editor({
             body={draft.bodyMarkdown}
             onChange={(bodyMarkdown) => set({ bodyMarkdown })}
             adPreview={adPreview}
+            policyProviders={page ? monetization.data?.providers : undefined}
           />
         </div>
         <div className="editor__side">

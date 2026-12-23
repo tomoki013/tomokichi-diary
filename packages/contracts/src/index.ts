@@ -2,6 +2,7 @@ export * from "./error-codes.js";
 export * from "./validation.js";
 export * from "./dto.js";
 export * from "./analytics.js";
+export * from "./affiliate-providers.js";
 export * from "./monetization.js";
 export * from "./affiliate-render.js";
 export * from "./apple-music.js";

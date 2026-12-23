@@ -6,6 +6,7 @@ import { knowledgeOperations } from "./knowledge.js";
 import { mediaOperations } from "./media.js";
 import { monetizationOperations } from "./monetization.js";
 import { noteOperations } from "./notes.js";
+import { providerOperations } from "./providers.js";
 import { siteOperations } from "./site.js";
 import type { OperationSpec } from "./spec.js";
 
@@ -15,6 +16,7 @@ export * from "./notes.js";
 export * from "./curation.js";
 export * from "./media.js";
 export * from "./monetization.js";
+export * from "./providers.js";
 export * from "./knowledge.js";
 export * from "./site.js";
 export * from "./analytics.js";
@@ -28,6 +30,7 @@ export const operations = {
   ...curationOperations,
   ...mediaOperations,
   ...monetizationOperations,
+  ...providerOperations,
   ...knowledgeOperations,
   ...analyticsOperations,
   ...inquiryOperations,

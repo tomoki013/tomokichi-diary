@@ -1,4 +1,4 @@
-import type { MonetizationRepository } from "./monetization.js";
+import type { AffiliateProviderRepository, MonetizationRepository } from "./monetization.js";
 import type {
   AIArtifact,
   Article,
@@ -278,6 +278,7 @@ export interface SearchWordRepository {
 /** Everything a use case may reach for, assembled at the composition root. */
 export interface Repositories {
   readonly monetization: MonetizationRepository;
+  readonly affiliateProviders: AffiliateProviderRepository;
   readonly articles: ArticleRepository;
   readonly publicationMetadata: PublicationMetadataRepository;
   readonly articleLikes: ArticleLikeRepository;

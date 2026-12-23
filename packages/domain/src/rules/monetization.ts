@@ -4,6 +4,7 @@ import {
   bodyAdPlacementProblem,
   isAffiliateUrl,
   type AffiliateOffer,
+  type AffiliateProvider,
   type MonetizationPlacement,
 } from "@tomokichi/contracts";
 import type {
@@ -17,6 +18,7 @@ import type { DomainError } from "../primitives/result.js";
 export type {
   AdExperiment,
   AffiliateOffer,
+  AffiliateProvider,
   ArticleMonetization,
   MonetizationPlacement,
   MonetizationSettings,
@@ -130,7 +132,10 @@ export function publicMonetization(
   experiment: AdExperiment | null,
   offers: readonly AffiliateOffer[] = [],
   imageOf: (mediaId: string) => AffiliateImageSource | null = () => null,
+  providers: readonly Pick<AffiliateProvider, "id" | "links" | "status">[] = [],
 ): PublicMonetization {
+  // A partnership that is not running publishes nothing, whatever its offers say.
+  const active = providers.filter((p) => p.status === "active");
   // The manifest applies the global switch to all articles together at build time.
   // Publishing during a site-wide pause must preserve the article's own choice.
   const enabled = config.adsEnabled && ["ads", "hybrid"].includes(config.mode);
@@ -166,7 +171,7 @@ export function publicMonetization(
               o.checkedAt &&
               o.heading.trim() &&
               ["text", "booking_card"].includes(o.format) &&
-              isAffiliateUrl(o.provider, o.url)
+              isAffiliateUrl(o.provider, o.url, active)
               ? [
                   {
                     key: p.key,

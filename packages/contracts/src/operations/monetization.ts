@@ -109,7 +109,7 @@ export const monetizationOperations = {
     surface: "operator",
     input: v.object({ offer: v.unknown() }),
     description:
-      "アフィリエイト案件を登録します。offer には name, provider, category, heading, description, imageUrl, url, format（text / booking_card / photo_card）, notes, status（draft / ready / paused）, checkedAt, publicationApproved を渡します（id は自動）。",
+      "アフィリエイト案件を登録します。offer には name, provider（list_affiliate_providers に登録済みの提携先）, category, heading, description, imageUrl, url, format（text / booking_card / photo_card）, notes, status（draft / ready / paused）, checkedAt, publicationApproved を渡します（id は自動）。",
     tool: { name: "create_affiliate_offer", title: "Create affiliate offer" },
     target: { type: "ad" },
   }),

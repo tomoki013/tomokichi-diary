@@ -5,7 +5,7 @@ import {
   EMPTY_SNAPSHOT,
   publicMonetizationOnly,
 } from "../index.js";
-import type { PublicMonetization } from "@tomokichi/contracts";
+import { LEGACY_AFFILIATE_PROVIDERS as P, type PublicMonetization } from "@tomokichi/contracts";
 it("repeats the public allowlist on export and import, independent of affiliate flags", () => {
   const raw = {
     articleId: "test",
@@ -26,7 +26,7 @@ it("repeats the public allowlist on export and import, independent of affiliate 
   const snapshot = parseExportFiles((path) =>
     path === "monetization.json" ? JSON.stringify([raw]) : null,
   );
-  expect(snapshot.monetization).toEqual(publicMonetizationOnly([raw]));
+  expect(snapshot.monetization).toEqual(publicMonetizationOnly([raw], P));
   expect(JSON.stringify(snapshot)).not.toContain("SECRET_");
 });
 it("rechecks approved presentation and strips private fields at both export boundaries", () => {
@@ -48,19 +48,21 @@ it("rechecks approved presentation and strips private fields at both export boun
     experiment: null,
     affiliates: [affiliate],
   } as unknown as PublicMonetization;
-  const result = publicMonetizationOnly([raw]);
+  const result = publicMonetizationOnly([raw], P);
   expect(result[0]?.affiliates).toHaveLength(1);
   expect(JSON.stringify(result)).not.toContain("SECRET_");
   for (const url of ["https://evil.test/", "javascript:alert(1)"])
     expect(
-      publicMonetizationOnly([
-        { ...raw, affiliates: [{ ...affiliate, url }] } as PublicMonetization,
-      ])[0]?.affiliates,
+      publicMonetizationOnly(
+        [{ ...raw, affiliates: [{ ...affiliate, url }] } as PublicMonetization],
+        P,
+      )[0]?.affiliates,
     ).toBeUndefined();
   expect(
-    publicMonetizationOnly([
-      { ...raw, affiliates: [affiliate, affiliate] } as PublicMonetization,
-    ])[0]?.affiliates,
+    publicMonetizationOnly(
+      [{ ...raw, affiliates: [affiliate, affiliate] } as PublicMonetization],
+      P,
+    )[0]?.affiliates,
   ).toBeUndefined();
 });
 const item = (key: string, extra: Record<string, unknown>) => ({
@@ -95,7 +97,7 @@ it("passes the article's look and wording through, up to three introductions", (
       item("c", { variant: "text" }),
     ],
   } as unknown as PublicMonetization;
-  const [result] = publicMonetizationOnly([raw]);
+  const [result] = publicMonetizationOnly([raw], P);
   expect(result?.affiliates?.map((p) => [p.key, p.variant, p.ctaLabel, p.routes])).toEqual([
     ["a", "compact", "空席・料金を見る", undefined],
     ["b", "card", undefined, ["バルセロナ → マドリード"]],
@@ -109,5 +111,27 @@ it("passes the article's look and wording through, up to three introductions", (
   });
   expect(JSON.stringify(result)).not.toContain("SECRET_");
   const four = { ...raw, affiliates: [...raw.affiliates!, item("d", {})] } as PublicMonetization;
-  expect(publicMonetizationOnly([four])[0]?.affiliates).toBeUndefined();
+  expect(publicMonetizationOnly([four], P)[0]?.affiliates).toBeUndefined();
+});
+
+const change = (id: string, patch: object) => P.map((p) => (p.id === id ? { ...p, ...patch } : p));
+it("lets the registry decide last: a stopped partnership's links go, a new name shows", () => {
+  const raw = {
+    articleId: "article",
+    enabled: true,
+    placement: null,
+    experiment: null,
+    affiliates: [
+      item("a", {}),
+      item("b", { provider: "Trip.com", url: "https://www.trip.com/t/FixtureLink" }),
+    ],
+  } as unknown as PublicMonetization;
+  expect(
+    publicMonetizationOnly([raw], change("omio", { active: false }))[0]?.affiliates?.map(
+      (a) => a.key,
+    ),
+  ).toEqual(["b"]);
+  const renamed = publicMonetizationOnly([raw], change("omio", { name: "オミオ" }))[0]?.affiliates;
+  expect(renamed?.[0]).toMatchObject({ provider: "Omio", providerLabel: "オミオ" });
+  expect(renamed?.[1]).not.toHaveProperty("providerLabel");
 });

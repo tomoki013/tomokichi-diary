@@ -7,6 +7,7 @@ import {
   isPublicAffiliatePlacement,
   type PublicAffiliatePlacement,
   isAdExperimentForArticle,
+  type PublicAffiliateProvider,
   type PublicMonetization,
 } from "@tomokichi/contracts";
 import {
@@ -97,6 +98,7 @@ export function buildAdPlan(
 export function buildAffiliatePlan(
   config: PublicMonetization | undefined,
   markdown: string,
+  providers: readonly PublicAffiliateProvider[],
   enabled = true,
 ): PublicAffiliatePlacement[] {
   if (
@@ -105,11 +107,11 @@ export function buildAffiliatePlan(
     config.affiliates.length > MAX_AFFILIATE_PLACEMENTS
   )
     return [];
-  if (!config.affiliates.every(isPublicAffiliatePlacement)) return [];
+  if (!config.affiliates.every((p) => isPublicAffiliatePlacement(p, providers))) return [];
   if (new Set(config.affiliates.map((p) => p.key)).size !== config.affiliates.length) return [];
   return config.affiliates.filter((p) => {
     if (
-      !isPublicAffiliatePlacement(p) ||
+      !isPublicAffiliatePlacement(p, providers) ||
       p.key === config.placement?.key ||
       p.key === config.experiment?.markerKey ||
       p.key === config.experiment?.markerKeyA

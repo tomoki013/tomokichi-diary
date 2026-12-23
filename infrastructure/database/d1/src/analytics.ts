@@ -1,4 +1,8 @@
-import type { AnalyticsArticleLabel } from "@tomokichi/contracts";
+import {
+  affiliateProviderHosts,
+  type AffiliateProvider,
+  type AnalyticsArticleLabel,
+} from "@tomokichi/contracts";
 import type { SqlDatabase } from "./sql.js";
 
 /**
@@ -36,14 +40,25 @@ export async function analyticsArticleLabels(db: SqlDatabase, ids: readonly stri
     });
   return labels;
 }
-/** Hosts the affiliate offers link to (any status: an archived offer's clicks still count). Never the URLs. */
+/**
+ * Hosts of affiliate links: the registry's (any provider past draft, so a
+ * partnership that ended keeps its history), then any other host an offer
+ * links to, whatever its status. Never the URLs.
+ */
 export async function analyticsAffiliateHosts(db: SqlDatabase) {
   const rows = await db
     .prepare(
       "SELECT json_extract(payload,'$.provider') AS provider,json_extract(payload,'$.url') AS url FROM affiliate_offers",
     )
     .all<{ provider: string | null; url: string | null }>();
+  const providers = await db
+    .prepare("SELECT payload FROM affiliate_providers WHERE status<>'draft' ORDER BY id")
+    .all<{ payload: string }>();
   const hosts = new Map<string, string>();
+  for (const row of providers) {
+    const provider = JSON.parse(row.payload) as AffiliateProvider;
+    for (const host of affiliateProviderHosts(provider)) hosts.set(host, provider.eventName);
+  }
   for (const row of rows) {
     if (!URL.canParse(row.url ?? "")) continue;
     const host = new URL(row.url!).hostname.toLowerCase();

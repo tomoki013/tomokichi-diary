@@ -85,7 +85,8 @@ export async function call<T = Json>(
   }
   if (response.status === 400 && code === "INVALID_RANGE")
     throw new OpError("ANALYTICS_INVALID_RANGE", message || "期間が正しくありません", 400);
-  if (response.status === 400 || response.status === 404)
+  // 409 says why it cannot be done now (an older registry, a parser not verified yet).
+  if (response.status === 400 || response.status === 404 || response.status === 409)
     throw new OpError(
       "ANALYTICS_INVALID_DATA",
       message || "分析基盤が要求を受け付けませんでした",

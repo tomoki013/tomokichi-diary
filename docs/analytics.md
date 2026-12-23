@@ -27,6 +27,10 @@
 
 `GET /v1/analytics/catalog`（API Worker）。公開記事のタイトル・正規パス・公開日時・タグ、記事へ解決される全パス（リダイレクト経由も）、アフィリエイト提携先のホスト。下書き・本文・提携 URL は出さない。`ANALYTICS_CATALOG_TOKEN`（secret）が一致しないと存在しないルートとして 404。実装は `apps/api/src/analytics-catalog.ts`。
 
+## 提携先の台帳（分析基盤が読む）
+
+`GET /v1/analytics/affiliate-providers`。カタログと同じ token。提携先の名前・状態・取得方法・ホストだけを返し、保存のたびに分析基盤へも送る。詳細は [features/affiliate-providers.md](features/affiliate-providers.md)。
+
 ## 管理画面と MCP からの読み取り
 
 `analytics.*` の操作（Diary の MCP。管理画面には 2026-12-17 から分析の画面はなく、アフィリエイトのファイル取り込みだけが残る）は、API Worker が Access サービストークンを付けて分析基盤へ転送し、応答をこのサイトの形（`themes`・`anchorTest`・`chageePageViews`）に戻す（`apps/api/src/ops/handlers/analytics-remote.ts`）。Worker は分析の数字を持たない。

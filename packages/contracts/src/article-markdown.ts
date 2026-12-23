@@ -1,6 +1,6 @@
 import Slugger from "github-slugger";
 import { Marked } from "marked";
-import { isAffiliateUrl } from "./monetization.js";
+import { isAffiliateUrl, type AffiliateProvider } from "./affiliate-providers.js";
 
 /**
  * The one Markdown renderer for article bodies. The public site and the admin
@@ -309,7 +309,10 @@ const DISCLOSURE =
   '<small class="affiliate-inline-disclosure">広告：このリンク経由の予約で当サイトが報酬を受け取る場合があります。料金・条件は予約先でご確認ください。</small>';
 
 /** Find tracking links that need the article's disclosure syntax before publishing. */
-export function undisclosedAffiliateLinks(markdown: string): string[] {
+export function undisclosedAffiliateLinks(
+  markdown: string,
+  providers: readonly Pick<AffiliateProvider, "id" | "links">[],
+): string[] {
   const html = renderArticleMarkdown(markdown);
   const supported = html.replace(/<(p|li)\b[^>]*>[\s\S]*?<\/\1>/gi, (block) =>
     block.replace(/<a\b[^>]*>/gi, (tag) => {
@@ -323,9 +326,7 @@ export function undisclosedAffiliateLinks(markdown: string): string[] {
   );
   return [...supported.matchAll(/<a\b[^>]*\shref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)]
     .map((match) => (match[1] ?? match[2] ?? match[3]!).replaceAll("&amp;", "&"))
-    .filter((url) =>
-      ["Trip.com", "Agoda", "Omio"].some((provider) => isAffiliateUrl(provider, url)),
-    );
+    .filter((url) => providers.some((provider) => isAffiliateUrl(provider.id, url, providers)));
 }
 
 /**

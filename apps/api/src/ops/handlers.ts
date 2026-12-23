@@ -7,6 +7,7 @@ import { knowledgeHandlers } from "./handlers/knowledge.js";
 import { mediaHandlers } from "./handlers/media.js";
 import { monetizationHandlers } from "./handlers/monetization.js";
 import { noteHandlers } from "./handlers/notes.js";
+import { providerHandlers } from "./handlers/providers.js";
 import { siteHandlers } from "./handlers/site.js";
 
 /** One handler per operation. The type makes a missing or extra one a compile error. */
@@ -17,6 +18,7 @@ export const handlers: Handlers = {
   ...curationHandlers,
   ...mediaHandlers,
   ...monetizationHandlers,
+  ...providerHandlers,
   ...knowledgeHandlers,
   ...analyticsHandlers,
   ...inquiryHandlers,
