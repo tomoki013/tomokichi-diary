@@ -177,11 +177,11 @@ export const affiliateReportOperations = {
       uploadId,
       expectedSha256: v.describe(
         v.maybe(sha256),
-        "元ファイルから計算した SHA-256。受信側と違えば処理を止める。計算できないときは省略し、返された sha256 を写して渡さない",
+        "元ファイルから計算した SHA-256。自動の取り込みに必要。受信側と違えば処理を止める。計算できないときは省略し、返された sha256 を写して渡さない",
       ),
     }),
     description:
-      "送ったレポートを検証します。結果の status は preview_ready（問題なし・本人の確定待ち）、needs_review（本人の確認が必要）、failed（取り込めない）、succeeded（取り込み済み）です。分析への取り込みは本人が管理画面で確定したあとです。何度呼んでも二重に取り込まれません。",
+      "送ったレポートを検証します。tripcom は expectedSha256 が一致し問題が無ければ、そのまま分析に取り込みます（本人の確定は不要）。結果の status は succeeded（取り込み済み）、needs_review（確認が必要。取り込まれていない）、preview_ready（検証は通ったが自動では取り込まない。expectedSha256 が無いときなど）、failed（取り込めない）です。確認待ちや取り込み失敗（IMPORT_FAILED）は、もう一度呼ぶと検証か取り込みをやり直します。何度呼んでも二重に取り込まれません。",
     tool: {
       name: "finalize_affiliate_report_upload",
       title: "Check a sent affiliate report file",
