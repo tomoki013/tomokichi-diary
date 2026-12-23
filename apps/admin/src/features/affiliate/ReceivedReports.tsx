@@ -57,7 +57,10 @@ const readable = (r: AffiliateReportDto) =>
 export function ReceivedReports() {
   const list = useOp("affiliateReport.collection", {});
   return (
-    <Panel title="受け取ったレポート" hint="MCP から届いたファイル。確定するまで分析には入りません">
+    <Panel
+      title="受け取ったレポート"
+      hint="MCP から届いたファイル。Trip.com は検証を通れば自動で取り込み、確認が要るものだけ残ります"
+    >
       <Loaded resource={list} lines={3}>
         {(data) => (
           <>
