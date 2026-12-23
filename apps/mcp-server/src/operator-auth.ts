@@ -4,10 +4,13 @@ import type { D1Like } from "@tomokichi/infra-d1";
 import { clientIdDigest, toolNameFromRequest } from "./request-context.js";
 import { createOperatorServer } from "./operator-server.js";
 import { operationCaller } from "./tools.js";
+import { uploadPage } from "./report-upload.js";
 import { CONSENT_ORIGIN, escapeHtml, MCP_ORIGIN, ownerIdentity } from "./analytics-auth.js";
 
 export const OPERATOR_READ = "operator:read";
 export const OPERATOR_WRITE = "operator:write";
+/** Hand over affiliate report files, beside reading. No other write. */
+export const OPERATOR_INGEST = "operator:ingest";
 // Its own issuer, beside the analytics one: separate metadata, clients,
 // grants and tokens, so neither connection can be used as the other.
 export const OPERATOR_ISSUER = `${MCP_ORIGIN}/operator`;
@@ -81,7 +84,7 @@ function createOperatorAuthorization(issuer: string, resource: string, consentOr
     authorizeEndpoint: `${consentOrigin}${CONSENT_PATH}`,
     tokenEndpoint: `${issuer}/oauth/token`,
     clientRegistrationEndpoint: `${issuer}/oauth/register`,
-    scopesSupported: [OPERATOR_READ, OPERATOR_WRITE, "offline_access"],
+    scopesSupported: [OPERATOR_READ, OPERATOR_WRITE, OPERATOR_INGEST, "offline_access"],
     accessTokenTTL: 3600,
     // Writes can publish to the site: the connection lapses sooner than analytics'.
     refreshTokenTTL: 30 * 86400,
@@ -117,6 +120,7 @@ function createOperatorResource(
         const api = env.OPERATOR_API;
         if (!api) return new Response("Operator unavailable", { status: 503 });
         const writes = ctx.auth.scope.includes(OPERATOR_WRITE);
+        const ingest = ctx.auth.scope.includes(OPERATOR_INGEST);
         const requestId = crypto.randomUUID();
         const clientId = await clientIdDigest(ctx.auth.clientId ?? ctx.props.clientId);
         const toolName = await toolNameFromRequest(request);
@@ -129,13 +133,14 @@ function createOperatorResource(
           clientTrust: ctx.props.clientTrust ?? "unknown",
           oauthGrantRef: ctx.props.grantRef,
           operatorWrite: writes,
+          operatorIngest: ingest,
           ...(toolName ? { mcpToolName: toolName } : {}),
         };
         const call = operationCaller((req) => api.fetch(req), "https://api.tomokichidiary.com", {
           "x-request-id": requestId,
           "x-operator-audit-context": JSON.stringify(auditContext),
         });
-        return createMcpHandler(() => createOperatorServer(call, writes), {
+        return createMcpHandler(() => createOperatorServer(call, writes, ingest), {
           route: "/operator/mcp",
         })(request, env, ctx);
       },
@@ -156,12 +161,17 @@ export async function operatorConsent(request: Request, env: OperatorEnv): Promi
     return new Response("Not found", { status: 404 });
   const subject = await ownerIdentity(request, env, env.OPERATOR_OWNER_SUBJECT);
   if (!subject) return new Response("Owner login required", { status: 403 });
+  // The same Access-protected page takes a report file a client could not send itself.
+  const upload = url.searchParams.get("upload");
+  if (upload !== null) return uploadPage(request, env, subject, upload);
   const oauth = operatorAuthorization.getOAuthApi(oauthEnv(env));
   if (request.method === "GET") {
     const auth = await oauth.parseAuthRequest(request);
     if (
       !auth.scope.includes(OPERATOR_READ) ||
-      auth.scope.some((s) => ![OPERATOR_READ, OPERATOR_WRITE, "offline_access"].includes(s))
+      auth.scope.some(
+        (s) => ![OPERATOR_READ, OPERATOR_WRITE, OPERATOR_INGEST, "offline_access"].includes(s),
+      )
     )
       return new Response("Unsupported scope", { status: 400 });
     const info = await oauth.describeConsent(auth);
@@ -176,7 +186,7 @@ export async function operatorConsent(request: Request, env: OperatorEnv): Promi
       `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${new URL(info.redirectUri).origin}; frame-ancestors 'none'; base-uri 'none'`,
     );
     return new Response(
-      `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Diary管理操作の接続</title><style>body{font:17px/1.8 system-ui;max-width:640px;padding:32px 20px;margin:auto;color:#24313b;background:#fbfaf7}button{font:inherit;padding:10px 22px;margin:8px;border-radius:8px;border:1px solid #456}button[value=read]{background:#23443b;color:white}p{overflow-wrap:anywhere}</style><h1>非公開の管理操作を接続</h1><p>クライアント名（自己申告）: <strong>${escapeHtml(info.clientName)}</strong><br>client_id: <code>${escapeHtml(info.clientId)}</code><br>認証後の戻り先: <strong>${escapeHtml(info.redirectHost)}</strong>${info.clientDomain ? `<br>client_idのドメイン: ${escapeHtml(info.clientDomain)}（アプリ名は自己申告）` : ""}</p>${info.redirectIsLoopback ? "<p>ローカルアプリが戻り先です。他のローカルプロセスが受信する可能性があります。</p>" : ""}<p>読み取り（operator:read）: 記事・下書き本文・公開状態・分類・写真・広告設定・操作ログを読めます。問い合わせは、管理画面の問い合わせ設定で MCP からの閲覧を許可しているときだけ読めます（相手のアドレスとやり取りを含む）。</p><p>読み書き（operator:write も）: 管理画面でできる操作（記事・日記・シリーズ・ランキング・写真・広告・旅の知識の候補など）を実行でき、公開・取り下げは記事のIDや確認語を明示したときだけ行います。削除、問い合わせへの返信や状態の変更、事実の確認、接続の失効はできません。</p><p>接続の有効期間: 最大30日（アクセストークンは1時間）</p><form method="post" action="${CONSENT_PATH}"><input type="hidden" name="handle" value="${escapeHtml(transaction.handle)}"><button name="decision" value="read">読み取りのみ許可</button><button name="decision" value="write">読み書きを許可</button><button name="decision" value="deny">キャンセル</button></form></html>`,
+      `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Diary管理操作の接続</title><style>body{font:17px/1.8 system-ui;max-width:640px;padding:32px 20px;margin:auto;color:#24313b;background:#fbfaf7}button{font:inherit;padding:10px 22px;margin:8px;border-radius:8px;border:1px solid #456}button[value=read]{background:#23443b;color:white}p{overflow-wrap:anywhere}</style><h1>非公開の管理操作を接続</h1><p>クライアント名（自己申告）: <strong>${escapeHtml(info.clientName)}</strong><br>client_id: <code>${escapeHtml(info.clientId)}</code><br>認証後の戻り先: <strong>${escapeHtml(info.redirectHost)}</strong>${info.clientDomain ? `<br>client_idのドメイン: ${escapeHtml(info.clientDomain)}（アプリ名は自己申告）` : ""}</p>${info.redirectIsLoopback ? "<p>ローカルアプリが戻り先です。他のローカルプロセスが受信する可能性があります。</p>" : ""}<p>読み取り（operator:read）: 記事・下書き本文・公開状態・分類・写真・広告設定・操作ログを読めます。問い合わせは、管理画面の問い合わせ設定で MCP からの閲覧を許可しているときだけ読めます（相手のアドレスとやり取りを含む）。</p><p>読み書き（operator:write も）: 管理画面でできる操作（記事・日記・シリーズ・ランキング・写真・広告・旅の知識の候補など）を実行でき、公開・取り下げは記事のIDや確認語を明示したときだけ行います。削除、問い合わせへの返信や状態の変更、事実の確認、接続の失効はできません。</p><p>レポートの受付（operator:read と operator:ingest）: 読み取りに加えて、アフィリエイト管理画面からダウンロードしたレポートファイルを送れます。記事・広告・設定の変更や公開はできず、分析への取り込みは本人が管理画面で確定します。</p><p>接続の有効期間: 最大30日（アクセストークンは1時間）</p><form method="post" action="${CONSENT_PATH}"><input type="hidden" name="handle" value="${escapeHtml(transaction.handle)}"><button name="decision" value="read">読み取りのみ許可</button><button name="decision" value="ingest">読み取りとレポートの受付を許可</button><button name="decision" value="write">読み書きを許可</button><button name="decision" value="deny">キャンセル</button></form></html>`,
       { headers },
     );
   }
@@ -192,9 +202,15 @@ export async function operatorConsent(request: Request, env: OperatorEnv): Promi
     headers.set("location", denied.redirectTo);
     return new Response(null, { status: 303, headers });
   }
-  if (decision !== "read" && decision !== "write")
-    return new Response("Invalid decision", { status: 400 });
-  const scope = decision === "write" ? [OPERATOR_READ, OPERATOR_WRITE] : [OPERATOR_READ];
+  const scope =
+    decision === "read"
+      ? [OPERATOR_READ]
+      : decision === "ingest"
+        ? [OPERATOR_READ, OPERATOR_INGEST]
+        : decision === "write"
+          ? [OPERATOR_READ, OPERATOR_WRITE]
+          : null;
+  if (!scope) return new Response("Invalid decision", { status: 400 });
   const approved = await oauth.approveConsent(request, handle, { scope });
   const client = await oauth.lookupClient(approved.request.clientId);
   const clientName = client?.clientName?.slice(0, 120) ?? "unknown";

@@ -1,3 +1,4 @@
+import { affiliateReportOperations } from "./affiliate-reports.js";
 import { analyticsOperations } from "./analytics.js";
 import { articleOperations } from "./articles.js";
 import { curationOperations } from "./curation.js";
@@ -20,6 +21,7 @@ export * from "./providers.js";
 export * from "./knowledge.js";
 export * from "./site.js";
 export * from "./analytics.js";
+export * from "./affiliate-reports.js";
 export * from "./inquiry.js";
 
 /** Every operation there is. The API, the admin and the MCP servers all read this. */
@@ -33,6 +35,7 @@ export const operations = {
   ...providerOperations,
   ...knowledgeOperations,
   ...analyticsOperations,
+  ...affiliateReportOperations,
   ...inquiryOperations,
 };
 
@@ -69,4 +72,7 @@ export const ADMIN_ONLY_OPERATIONS: Readonly<Record<string, string>> = {
   "analytics.affiliatePreview": "アフィリエイトのファイル検証は取り込みの一部なので管理画面だけ",
   "analytics.affiliateImport":
     "アフィリエイトの取り込みは管理画面だけ。MCP は取り込み・設定・認証情報に触れない",
+  "affiliateReport.preview": "受け取ったレポートの明細（予約番号を含む）を見るのは管理画面だけ",
+  "affiliateReport.commit":
+    "受け取ったレポートを分析に入れる確定は管理画面の本人だけ。MCP は受付と状態の確認まで",
 };

@@ -103,7 +103,7 @@ operator MCP の `list_rankings` / `get_ranking` / `create_ranking` / `update_ra
 
 ## AI から操作する
 
-ChatGPT や Claude から、サイトの操作を MCP で行えます。管理画面にない操作（シリーズ・ランキング・収益化・分析・サイト反映・操作ログなど）も MCP にあります。MCP に出さないのは、削除・問い合わせの返信や状態の変更・事実の確認・接続の失効・アフィリエイトのファイル取り込みです。接続と権限は [OPERATOR_MCP.md](OPERATOR_MCP.md)。「その他 → MCP 接続」で接続の確認・名前付け・失効をします。誰がどの経路で何をしたかは、記事編集の「履歴」か MCP の `list_activity` で見ます。
+ChatGPT や Claude から、サイトの操作を MCP で行えます。管理画面にない操作（シリーズ・ランキング・収益化・分析・サイト反映・操作ログなど）も MCP にあります。MCP に出さないのは、削除・問い合わせの返信や状態の変更・事実の確認・接続の失効・アフィリエイトの実績の取り込みの確定です。接続と権限は [OPERATOR_MCP.md](OPERATOR_MCP.md)。「その他 → MCP 接続」で接続の確認・名前付け・失効をします。誰がどの経路で何をしたかは、記事編集の「履歴」か MCP の `list_activity` で見ます。
 
 ## 自動反映の初回設定
 
@@ -133,7 +133,7 @@ MCP の `publication_status` で、サイト全体の工程（データ → 画�
 
 ## 分析
 
-分析は管理画面にはありません。MCP（`get_analytics_dashboard`・`list_analytics_reports`・`get_ad_experiment_report`・`recollect_analytics` など）か、分析基盤の MCP で、PV・検索・AdSense・アフィリエイト・いいね・取得状況を見ます。アフィリエイトの実レポートのファイル取り込みだけは「その他 → アフィリエイト」で行い、取り込み状況は MCP の `get_affiliate_import_status` でも読めます。数字は Tomokichi Analytics から読みます。—は欠損・未対応、0は確認済みの0です。仕組みと設定は [analytics.md](analytics.md)。
+分析は管理画面にはありません。MCP（`get_analytics_dashboard`・`list_analytics_reports`・`get_ad_experiment_report`・`recollect_analytics` など）か、分析基盤の MCP で、PV・検索・AdSense・アフィリエイト・いいね・取得状況を見ます。アフィリエイトの実レポートのファイル取り込みだけは「その他 → アフィリエイト」で行い、取り込み状況は MCP の `get_affiliate_import_status` でも読めます。MCP から届いたレポートは同じ画面の「受け取ったレポート」に並び、内容を確認して「取り込む」を押すまで分析に入りません（[受け取りの仕組み](features/affiliate-report-ingestion.md)）。数字は Tomokichi Analytics から読みます。—は欠損・未対応、0は確認済みの0です。仕組みと設定は [analytics.md](analytics.md)。
 
 ## 収益化
 

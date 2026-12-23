@@ -1,0 +1,78 @@
+# アフィリエイトのレポートファイルの受け取り（Trip.com）
+
+Trip.com には実績 API が確認できていないため、管理画面からダウンロードした Excel の原本を Operator MCP で受け取り、分析基盤（Tomokichi Analytics）の既存の取り込みに渡します。検証・正規化・保存は分析基盤が行い、この Worker は転送だけをします。原本・状態の置き場所と検証の中身は分析基盤の `docs/PROVIDERS.md`（Received report files）。
+
+API や定期配信が使えるようになったら、差し替えるのは「受付」と「送信」だけです。
+
+## 流れ
+
+```
+create（受付・30分）→ 元ファイルを送る → finalize（検証）→ 本人が管理画面で確定 → BigQuery → 集計に反映
+```
+
+| MCP ツール                         | 必要な許可        | 入力                                                                                                                                                     | 出力                                                                     |
+| ---------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `create_affiliate_report_upload`   | `operator:ingest` | `provider`(tripcom) `reportType`(booking/commission) `periodStart` `periodEnd` `basis?` `scope` `acquisitionMethod`(muse/manual) `fileName` `sizeBytes?` | `uploadId` `expiresAt` `transfer.uploadUrl` `transfer.maxBytes` `status` |
+| `upload_affiliate_report_file`     | `operator:ingest` | `uploadId` `contentBase64`                                                                                                                               | `receivedSize` `sha256` `status`                                         |
+| `finalize_affiliate_report_upload` | `operator:ingest` | `uploadId` `expectedSha256?`                                                                                                                             | `status` `reasons` `records` `money` `hashVerified`                      |
+| `get_affiliate_ingestion_status`   | `operator:read`   | `uploadId`                                                                                                                                               | 上と同じ＋`reflection`                                                   |
+| `get_affiliate_collection_status`  | `operator:read`   | `provider?`                                                                                                                                              | 種類ごとの最終成功・取得済みの最終日・`missing`・直近の受付              |
+
+`uploadId` が受付と取り込みの両方の ID です。`operator:write` の接続も同じツールを使えますが、レポートの送信だけなら `operator:ingest` で許可します。この許可では記事・広告・設定の変更はできません。
+
+## 送り方
+
+- **A 直接転送**：ファイルのバイト列をプログラムで Base64 にして `upload_affiliate_report_file` に渡せる場合だけ。文字起こし・再生成したものを送らない。
+- **B ブラウザ**：`transfer.uploadUrl`（`https://mcp.tomokichidiary.com/operator-connect?upload=…`）を開き、ファイル選択で送る。接続の許可画面と同じ Cloudflare Access で本人のログインが要ります。
+- **どちらもできないとき**：自動化を止め、管理画面「その他 → アフィリエイト」の手動の取り込みを使う。
+
+`expectedSha256` は元ファイルから計算した値です。受信側の `sha256` を写して渡すと照合の意味がなくなります。計算できなければ省略します（`hashVerified: false` のまま、本人が確定すれば取り込めます）。
+
+## 状態と次の対応
+
+| `status`                    | 意味                                     | 次の対応                                                                                     |
+| --------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `awaiting_upload`           | ファイル待ち                             | 30分以内に送る                                                                               |
+| `uploaded`                  | 受信済み                                 | finalize を呼ぶ                                                                              |
+| `validating` / `committing` | 処理中                                   | 少し待って状態を読む。3分たっても変わらなければもう一度呼ぶ                                  |
+| `preview_ready`             | 問題なし                                 | 本人が管理画面で確定                                                                         |
+| `needs_review`              | 確認が必要（`reasons`）                  | 本人が確認して確定、または取り直す                                                           |
+| `succeeded`                 | BigQuery に保存済み                      | `reflection: reflected` で集計にも反映済み。`duplicateOf` があれば取り込み済みの同じファイル |
+| `failed`                    | 取り込んでいない。以前のデータはそのまま | `reasons` を直して受付からやり直す（`IMPORT_FAILED` は管理画面からもう一度取り込める）       |
+| `expired`                   | 期限切れ                                 | 受付からやり直す                                                                             |
+
+呼び出しの成功・受信の成功・保存の成功・集計への反映は、別々の状態です。
+
+## 決めていること
+
+- 確定は管理画面の本人だけ。自動の確定は分析基盤の設定（`auto_commit`）で、既定は無効。実ファイルで金額と件数を照合し、本人が承認してから有効にする。
+- **booking は暫定、commission は確定の数字で、足さない。** commission はまだ読み取り処理がなく、原本を保管して `needs_review`（`REPORT_TYPE_UNSUPPORTED`）で止まる。
+- ファイルに無い予約を取り消しとみなさない。未取得は `missing` で、0件ではない。0件のレポートは本人が確認する。
+- 期間は Trip.com の表示どおり GMT+8 の日付。1回最大3か月、commission は月単位。実行時刻（JST）とは別。
+- MCP・操作ログ・通知に、予約番号・明細・ファイルの中身を出さない。明細の見本は管理画面だけ。
+
+## Muse への引き継ぎ（受け入れ試験が終わるまで本番の定期実行をしない）
+
+1. MCP 接続をやり直し、許可画面で「読み取りとレポートの受付を許可」を選ぶ。
+2. `get_affiliate_collection_status` で `missing` を読み、取得する期間を決める。
+3. Trip.com の管理画面で期間とサイトを選び、画面の表示と一致することを確かめて Excel をダウンロードする。ログイン・MFA・CAPTCHA・画面の変更に当たったら、回避せずに止める。
+4. 受付 → A か B で送信 → finalize → 状態の確認。
+5. 失敗・期限切れ・確認待ちのときだけ、本人に通知する。通知に入れるのは提携先・種類・期間・`uploadId`・`status`・`reasons[].code`・次の対応だけ。
+
+取得の時刻の案（JST、未承認）：booking は毎週木曜 15:00、commission は毎月6日 15:00。週次・月次の分析より前に終わらせる。
+
+## 実証の状況（2026-12-23）
+
+| 項目                                                                                     | 結果                                                 |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| ダミー Excel を A・B の両方で受付から検証まで送る（手元で MCP・API・分析基盤をつないで） | 送信元と受信側の SHA-256 が一致、400件を検証         |
+| Muse がファイルを送れるか                                                                | 未実証                                               |
+| Trip.com の実ファイル（列・シート・通貨・状態・明細のキー）                              | 未確認。予約 ID が重複するファイルは取り込まず止まる |
+| 本番の GCS・BigQuery での動作                                                            | 未実施（反映前）                                     |
+| Trip.com の利用条件で自動操作が認められるか                                              | 回答待ち                                             |
+
+## 有効にする順番と戻し方
+
+分析基盤の `docs/OPERATIONS.md`（Received report files）の順に、分析基盤 → API → MCP → 管理画面。D1 のマイグレーションはありません。分析基盤が未対応の間、ツールは「まだ有効になっていません」と答えます。
+
+止めるときは管理画面「MCP 接続」でその接続を失効します。戻すときは各 Worker を直前のバージョンに戻します。`operator:ingest` で許可した接続は、戻したあとは読み取り専用として動きます。

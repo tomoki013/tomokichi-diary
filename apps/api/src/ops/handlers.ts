@@ -1,4 +1,5 @@
 import type { Handlers } from "./scope.js";
+import { affiliateReportHandlers } from "./handlers/affiliate-reports.js";
 import { analyticsHandlers } from "./handlers/analytics.js";
 import { articleHandlers } from "./handlers/articles.js";
 import { curationHandlers } from "./handlers/curation.js";
@@ -21,5 +22,6 @@ export const handlers: Handlers = {
   ...providerHandlers,
   ...knowledgeHandlers,
   ...analyticsHandlers,
+  ...affiliateReportHandlers,
   ...inquiryHandlers,
 };

@@ -53,6 +53,8 @@ export interface OperationSpec<Parsed = unknown, Output = unknown, Input = Parse
   readonly target: OperationTarget;
   /** Starts a site build, so the audit entry stays "requested" until it lands. */
   readonly publishes?: boolean;
+  /** A write a connection may also run with this narrower grant (`operator:ingest`). */
+  readonly grant?: "ingest";
   /** Type-level only: what the handler returns. */
   readonly __output?: Output;
 }
@@ -73,12 +75,13 @@ export type OperationChannel = "admin" | "operator" | "analytics";
 
 /** Whether a caller on `channel` may run `spec`. The one rule; nothing else lists paths. */
 export function isOperationAllowed(
-  spec: Pick<OperationSpec, "kind" | "surface">,
+  spec: Pick<OperationSpec, "kind" | "surface" | "grant">,
   channel: OperationChannel,
   allowWrites: boolean,
+  allowIngest = false,
 ): boolean {
   if (channel === "admin") return true;
   if (spec.surface !== channel) return false;
   if (spec.kind === "read") return true;
-  return spec.kind === "write" && allowWrites;
+  return spec.kind === "write" && (allowWrites || (allowIngest && spec.grant === "ingest"));
 }

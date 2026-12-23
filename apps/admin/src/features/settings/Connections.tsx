@@ -49,6 +49,7 @@ function Connection({ item }: { item: ConnectionDto }) {
   const [name, setName] = useState(item.clientName);
   const { busy, run } = useAction();
   const writes = item.scopes.includes("operator:write");
+  const ingest = item.scopes.includes("operator:ingest");
   return (
     <Panel
       title={item.clientName}
@@ -60,7 +61,8 @@ function Connection({ item }: { item: ConnectionDto }) {
       }
     >
       <p className="muted">
-        戻り先 {item.redirectHost ?? "不明"} · {writes ? "読み書き" : "読み取り"} · 許可{" "}
+        戻り先 {item.redirectHost ?? "不明"} ·{" "}
+        {writes ? "読み書き" : ingest ? "読み取り・レポートの受付" : "読み取り"} · 許可{" "}
         {formatDateTime(item.approvedAt)} · 最終利用 {formatDateTime(item.lastUsedAt)} · 期限{" "}
         {formatDateTime(item.expiresAt)}
       </p>

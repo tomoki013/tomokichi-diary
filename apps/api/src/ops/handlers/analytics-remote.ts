@@ -46,6 +46,7 @@ export async function call<T = Json>(
     method?: "GET" | "POST";
     query?: Record<string, string | number | undefined>;
     body?: unknown;
+    timeoutMs?: number;
   } = {},
   fetcher: Fetcher = fetch,
 ): Promise<T> {
@@ -64,7 +65,7 @@ export async function call<T = Json>(
       },
       ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
       redirect: "manual",
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(init.timeoutMs ?? 25000),
     });
   } catch {
     throw new OpError(
@@ -91,6 +92,12 @@ export async function call<T = Json>(
       "ANALYTICS_INVALID_DATA",
       message || "分析基盤が要求を受け付けませんでした",
       400,
+    );
+  if (response.status === 503 && code === "INGESTION_UNAVAILABLE")
+    throw new OpError(
+      "ANALYTICS_UNCONFIGURED",
+      "分析基盤でレポートの受け取りがまだ有効になっていません",
+      503,
     );
   if (response.status === 429)
     throw new OpError(

@@ -95,7 +95,7 @@ const send = (env: OperatorEnv, url: string, init?: RequestInit) =>
   operatorFetch(new Request(url, init), env, context);
 
 /** Registers a client and runs consent → PKCE code exchange, granting `decision`. */
-async function connect(env: OperatorEnv, decision: "read" | "write") {
+async function connect(env: OperatorEnv, decision: "read" | "ingest" | "write") {
   const issuer = OPERATOR_ISSUER;
   const resource = OPERATOR_RESOURCE;
   const consentOrigin = origin;
@@ -218,7 +218,12 @@ describe("remote operator authorization", () => {
     expect(server.authorization_endpoint).toBe(`${origin}/operator-connect`);
     expect(server.token_endpoint).toBe(`${OPERATOR_ISSUER}/oauth/token`);
     expect(server.registration_endpoint).toBe(`${OPERATOR_ISSUER}/oauth/register`);
-    expect(server.scopes_supported).toEqual(["operator:read", "operator:write", "offline_access"]);
+    expect(server.scopes_supported).toEqual([
+      "operator:read",
+      "operator:write",
+      "operator:ingest",
+      "offline_access",
+    ]);
     expect(server.code_challenge_methods_supported).toEqual(["S256"]);
   });
 
@@ -294,6 +299,26 @@ describe("remote operator tools", () => {
     });
     expect(adminCalls[0]!.headers.get("x-request-id")).toBeTruthy();
     expect(auditRows).toHaveLength(0);
+  });
+
+  it("lets an ingest grant hand over report files and write nothing else", async () => {
+    const { env, adminCalls } = fixture();
+    const read = await toolNames(env, await connect(env, "read"));
+    const token = await connect(env, "ingest");
+    const names = await toolNames(env, token);
+    expect(names.filter((name) => !read.includes(name))).toEqual([
+      "create_affiliate_report_upload",
+      "upload_affiliate_report_file",
+      "finalize_affiliate_report_upload",
+    ]);
+    await rpc(env, token, {
+      method: "tools/call",
+      params: { name: "get_affiliate_collection_status", arguments: {} },
+    });
+    expect(JSON.parse(adminCalls[0]!.headers.get("x-operator-audit-context")!)).toMatchObject({
+      operatorWrite: false,
+      operatorIngest: true,
+    });
   });
 
   it("lists write tools for a write grant, still requiring the publish confirmation", async () => {

@@ -11,6 +11,7 @@ import { href } from "../../app/router";
 import { formatDateTime } from "../../lib/labels";
 import type { Tone } from "../../lib/article-state";
 import { ProviderRegistry } from "./ProviderRegistry";
+import { ReceivedReports } from "./ReceivedReports";
 import {
   Badge,
   Button,
@@ -77,6 +78,7 @@ export function AffiliateImport() {
           ) : (
             <>
               <Providers data={data} />
+              <ReceivedReports />
               <Upload data={data} />
               <History data={data} />
             </>
@@ -311,7 +313,7 @@ function Upload({ data }: { data: AffiliateStatusResultDto }) {
   );
 }
 
-function Preview({ data }: { data: AffiliatePreviewResultDto }) {
+export function Preview({ data }: { data: AffiliatePreviewResultDto }) {
   const p = data.parsed;
   return (
     <>

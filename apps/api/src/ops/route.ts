@@ -29,12 +29,20 @@ export interface OperationRouteOptions {
 }
 
 /** Which side of the policy a caller is on, from what the admin gate established. */
-export function channelOf(audit: AuditContext): { channel: OperationChannel; writes: boolean } {
+export function channelOf(audit: AuditContext): {
+  channel: OperationChannel;
+  writes: boolean;
+  ingest?: boolean;
+} {
   if (audit.source === "admin") return { channel: "admin", writes: true };
   if (audit.source === "local-mcp") return { channel: "operator", writes: true };
   return audit.actorType === "remote-analytics"
     ? { channel: "analytics", writes: false }
-    : { channel: "operator", writes: audit.operatorWrite === true };
+    : {
+        channel: "operator",
+        writes: audit.operatorWrite === true,
+        ingest: audit.operatorIngest === true,
+      };
 }
 
 const idOf = (value: unknown): string | null =>
@@ -64,7 +72,11 @@ export function operationRoutes(options: OperationRouteOptions) {
   );
 
   // Affiliate report files travel as base64 in JSON; the platform checks them again.
-  for (const path of ["/analytics.affiliatePreview", "/analytics.affiliateImport"])
+  for (const path of [
+    "/analytics.affiliatePreview",
+    "/analytics.affiliateImport",
+    "/affiliateReport.upload",
+  ])
     routes.use(
       path,
       bodyLimit({
@@ -80,8 +92,8 @@ export function operationRoutes(options: OperationRouteOptions) {
     if (!spec) return errorResponse(c, "API_NOT_FOUND", `no operation ${name}`, 404);
 
     const audit = c.get("auditContext");
-    const { channel, writes } = channelOf(audit);
-    if (!isOperationAllowed(spec, channel, writes)) {
+    const { channel, writes, ingest } = channelOf(audit);
+    if (!isOperationAllowed(spec, channel, writes, ingest)) {
       c.get("ctx").logger.warn("operation.refused", { code: "API_FORBIDDEN", name, channel });
       return errorResponse(c, "API_FORBIDDEN", "この接続ではこの操作を実行できません", 403);
     }
