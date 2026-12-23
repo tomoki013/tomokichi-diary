@@ -12,7 +12,7 @@ create（受付・30分）→ 元ファイルを送る → finalize（検証）�
 
 | MCP ツール                         | 必要な許可        | 入力                                                                                                                                                     | 出力                                                                     |
 | ---------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `create_affiliate_report_upload`   | `operator:ingest` | `provider`(tripcom) `reportType`(booking/commission) `periodStart` `periodEnd` `basis?` `scope` `acquisitionMethod`(muse/manual) `fileName` `sizeBytes?` | `uploadId` `expiresAt` `transfer.uploadUrl` `transfer.maxBytes` `status` |
+| `create_affiliate_report_upload`   | `operator:ingest` | `provider`(tripcom/agoda/klook) `reportType`(下の表) `periodStart` `periodEnd` `basis?` `scope` `acquisitionMethod`(muse/manual) `fileName` `sizeBytes?` | `uploadId` `expiresAt` `transfer.uploadUrl` `transfer.maxBytes` `status` |
 | `upload_affiliate_report_file`     | `operator:ingest` | `uploadId` `contentBase64`                                                                                                                               | `receivedSize` `sha256` `status`                                         |
 | `finalize_affiliate_report_upload` | `operator:ingest` | `uploadId` `expectedSha256?`                                                                                                                             | `status` `reasons` `records` `money` `hashVerified`                      |
 | `get_affiliate_ingestion_status`   | `operator:read`   | `uploadId`                                                                                                                                               | 上と同じ＋`reflection`                                                   |
@@ -46,7 +46,7 @@ create（受付・30分）→ 元ファイルを送る → finalize（検証）�
 ## 決めていること
 
 - 確定は管理画面の本人だけ。自動の確定は分析基盤の設定（`auto_commit`）で、既定は無効。実ファイルで金額と件数を照合し、本人が承認してから有効にする。
-- **booking は暫定、commission は確定の数字で、足さない。** commission はまだ読み取り処理がなく、原本を保管して `needs_review`（`REPORT_TYPE_UNSUPPORTED`）で止まる。
+- **booking と commission は足さない。** 同じ予約IDの1件にまとまり、報酬額は commission から入る。booking には報酬の列がないので `NO_REWARD_COLUMN` の確認待ちになる。commission に調整の行（マイナス、`Type` が `base` 以外、同じ予約の2行目）があると `ADJUSTMENT_LINES` で止まり、確定もできない。以前 `REPORT_TYPE_UNSUPPORTED` で保管したファイルは、もう一度 finalize すれば検証される。
 - ファイルに無い予約を取り消しとみなさない。未取得は `missing` で、0件ではない。0件のレポートは本人が確認する。
 - 期間は Trip.com の表示どおり GMT+8 の日付。1回最大3か月、commission は月単位。実行時刻（JST）とは別。
 - MCP・操作ログ・通知に、予約番号・明細・ファイルの中身を出さない。明細の見本は管理画面だけ。
@@ -61,15 +61,28 @@ create（受付・30分）→ 元ファイルを送る → finalize（検証）�
 
 取得の時刻の案（JST、未承認）：booking は毎週木曜 15:00、commission は毎月6日 15:00。週次・月次の分析より前に終わらせる。
 
+## 提携先とレポートの種類
+
+ツール・送信画面・保管先は全提携先で共通。種類と対応範囲の表は分析基盤の `internal/app/reports.go` の1か所にある。
+
+| provider | reportType                       | 画面で選ぶもの                                          | 対応                                                                                          |
+| -------- | -------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| tripcom  | booking / commission             | Booking Report / Commission Report                      | 本人が確定すると取り込む                                                                      |
+| agoda    | booking / departure / commission | Reports の Booking Date / Departure Date / Payment Date | 検証と内容の確認だけ（`FORMAT_UNVERIFIED`）                                                   |
+| klook    | ticket                           | チケット一覧（現行 AID に絞る）                         | 同上。分析基盤が台帳に従う設定（active）になるまで受付もできない（`PROVIDER_NOT_REGISTERED`） |
+| klook    | monthly                          | 月次レポート                                            | 原本の保管だけ（`REPORT_TYPE_UNSUPPORTED`）                                                   |
+
+Agoda と Klook は、空でない実物で列・キー・状態・通貨・日付を確かめ、本人が承認したら取り込めるようにする。保管済みのファイルはもう一度 finalize すればよい。どの提携先の失敗も、ほかの提携先の受付を止めない。
+
 ## 実証の状況（2026-12-23）
 
-| 項目                                                                                     | 結果                                                 |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| ダミー Excel を A・B の両方で受付から検証まで送る（手元で MCP・API・分析基盤をつないで） | 送信元と受信側の SHA-256 が一致、400件を検証         |
-| Muse がファイルを送れるか                                                                | 未実証                                               |
-| Trip.com の実ファイル（列・シート・通貨・状態・明細のキー）                              | 未確認。予約 ID が重複するファイルは取り込まず止まる |
-| 本番の GCS・BigQuery での動作                                                            | 未実施（反映前）                                     |
-| Trip.com の利用条件で自動操作が認められるか                                              | 回答待ち                                             |
+| 項目                                                                                     | 結果                                                                                       |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ダミー Excel を A・B の両方で受付から検証まで送る（手元で MCP・API・分析基盤をつないで） | 送信元と受信側の SHA-256 が一致、400件を検証                                               |
+| Muse がファイルを送れるか                                                                | 本番で2件（予約・報酬）とも成功、SHA-256 一致                                              |
+| Trip.com の実ファイル                                                                    | 予約・報酬とも列を確認し、手元で全行を読めた。報酬の確定・取消・マイナス行の実例はまだない |
+| 本番での動作                                                                             | 受付・保管・検証は確認済み。取り込みと集計は未実施                                         |
+| Trip.com の利用条件で自動操作が認められるか                                              | 回答待ち                                                                                   |
 
 ## 有効にする順番と戻し方
 

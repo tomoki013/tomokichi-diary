@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { operations, validate } from "@tomokichi/contracts";
 import { createTestContext } from "@tomokichi/infra-d1/testing-context";
 import { createApp } from "../app.js";
 import type { AuditContext } from "../audit.js";
@@ -131,5 +132,27 @@ describe("affiliate report files", () => {
     const response = await run("affiliateReport.finalize", { uploadId }, ingest);
     expect(response.status).toBe(503);
     expect(await response.text()).toContain("ANALYTICS_UNCONFIGURED");
+  });
+});
+
+const accepts = (input: unknown) => validate(operations["affiliateReport.create"].input, input).ok;
+
+describe("announcing a report", () => {
+  const base = {
+    periodStart: "2026-12-14",
+    periodEnd: "2026-12-20",
+    scope: "account",
+    acquisitionMethod: "muse",
+    fileName: "report.xlsx",
+  };
+  it("is one operation for every provider", () => {
+    for (const [provider, reportType] of [
+      ["tripcom", "commission"],
+      ["agoda", "departure"],
+      ["klook", "ticket"],
+    ])
+      expect(accepts({ ...base, provider, reportType })).toBe(true);
+    expect(accepts({ ...base, provider: "omio", reportType: "booking" })).toBe(false);
+    expect(accepts({ ...base, provider: "agoda", reportType: "invoice" })).toBe(false);
   });
 });

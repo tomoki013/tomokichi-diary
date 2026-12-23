@@ -321,7 +321,9 @@ export function Preview({ data }: { data: AffiliatePreviewResultDto }) {
       <p>
         {data.records}件（新規 {data.new}・変更 {data.changed}・変化なし {data.unchanged}）／期間{" "}
         {p.window.start}〜{p.window.end}（
-        {BASES.find((b) => b.value === p.window.basis)?.label ?? p.window.basis}
+        {p.window.basis === "commission"
+          ? "報酬の対象月"
+          : (BASES.find((b) => b.value === p.window.basis)?.label ?? p.window.basis)}
         {p.window.complete ? "・全件" : ""}）／形式 {p.format}
         {p.skippedRows > 0 ? `／読み飛ばした行 ${p.skippedRows}` : ""}
       </p>
