@@ -131,6 +131,11 @@ it("lets the registry decide last: a stopped partnership's links go, a new name 
       (a) => a.key,
     ),
   ).toEqual(["b"]);
+  // A link shape taken out of the registry costs only that provider's links.
+  for (const links of [[], ["omio.sjv.io/c/{n}/{n}/{n}"]])
+    expect(
+      publicMonetizationOnly([raw], change("omio", { links }))[0]?.affiliates?.map((a) => a.key),
+    ).toEqual(["b"]);
   const renamed = publicMonetizationOnly([raw], change("omio", { name: "オミオ" }))[0]?.affiliates;
   expect(renamed?.[0]).toMatchObject({ provider: "Omio", providerLabel: "オミオ" });
   expect(renamed?.[1]).not.toHaveProperty("providerLabel");
