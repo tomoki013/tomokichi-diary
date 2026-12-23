@@ -29,11 +29,11 @@ const STATES: Record<AffiliateReportCollectionDto["reports"][number]["state"], [
   stale: ["データが古い", "warn"],
   attention: ["要確認", "warn"],
 };
-const TYPES = { booking: "予約（暫定）", commission: "報酬（確定）" } as const;
+const TYPES = { booking: "予約", commission: "報酬" } as const;
 
 /** Whether the owner can import it now. A failed import may be tried again. */
 const importable = (r: AffiliateReportDto) =>
-  r.reportType === "booking" &&
+  !r.reasons.some((x) => x.code === "REPORT_TYPE_UNSUPPORTED") &&
   (r.status === "preview_ready" ||
     r.status === "needs_review" ||
     (r.status === "failed" && Boolean(r.importId)));

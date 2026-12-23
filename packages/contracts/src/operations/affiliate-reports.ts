@@ -112,7 +112,7 @@ export const affiliateReportOperations = {
       provider,
       reportType: v.describe(
         v.literalUnion(["booking", "commission"] as const),
-        "booking は予約レポート（暫定）、commission は報酬レポート（確定）。commission は原本を保管するだけで、まだ集計に入らない",
+        "booking は予約レポート、commission は予約ごとの報酬額が入った報酬レポート。同じ予約IDは1件にまとまり、足し合わされない",
       ),
       periodStart: v.describe(plainDate, "管理画面で選んだ期間の開始日（GMT+8 の表示のまま）"),
       periodEnd: v.describe(
