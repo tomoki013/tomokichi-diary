@@ -35,9 +35,9 @@ describe("site-wide anchor test", () => {
     expect(plan.marker).toEqual({ key: "body-ad", unit: "7152502134" });
     expect(plan.experiment).toBe("anchor-v1");
     expect(plan).toMatchObject({
-      mobileExperiment: "top-ad-v1",
+      mobileExperiment: null,
       mobileAnchor: true,
-      top: { unit: "7152502134" },
+      top: null,
     });
   });
 
