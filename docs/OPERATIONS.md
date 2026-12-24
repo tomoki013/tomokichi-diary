@@ -156,6 +156,9 @@ failure in the system: it loses traffic and rankings.
 - Check `migration/legacy-routes.json` for the URL.
 - If the page moved on purpose, add a redirect route rather than deleting the
   old one: `POST /admin/routes/move`, or add it in the importer.
+- Article addresses from before 2026-05 that Search Console recorded (mixed case,
+  or renamed) are listed in `apps/web/src/integrations/legacy-paths.ts`. They are
+  not routes: the build adds them to `_redirects` while the article is published.
 - Re-run: `pnpm check:routes`.
 
 ### `ROUTE_DUPLICATE_PATH` / `ROUTE_TARGET_MISSING` / `ROUTE_REDIRECT_LOOP`

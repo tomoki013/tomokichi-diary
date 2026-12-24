@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { AstroIntegration } from "astro";
 import type { Route } from "@tomokichi/domain";
 import { mediaBaseUrl } from "../lib/site.js";
+import { legacyPathRedirects } from "./legacy-paths.js";
 
 /**
  * Redirects are route data, not configuration: this emits Cloudflare's
@@ -20,6 +21,8 @@ export function routeArtifacts(routes: readonly Route[]): AstroIntegration {
         const redirects = routes
           .filter((route) => route.targetType === "redirect" && route.redirectTo !== null)
           .map((route) => `${route.path} ${route.redirectTo} ${route.redirectStatus ?? 301}`);
+
+        redirects.push(...legacyPathRedirects(routes));
 
         // Media moved to object storage; the previous site's image URLs are
         // indexed and linked, so they are redirected rather than dropped.
