@@ -1,3 +1,5 @@
+import { crc32 } from "./image-location.js";
+
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 100_000_000;
 
@@ -49,12 +51,7 @@ export function inspectImage(body: ArrayBuffer): ImageContent | null {
       const size = v.getUint32(at);
       const kind = ascii(at + 4, 4);
       if (size > b.length - at - 12) return null;
-      let crc = 0xffffffff;
-      for (let i = at + 4; i < at + 8 + size; i++) {
-        crc ^= b[i]!;
-        for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-      }
-      if ((crc ^ 0xffffffff) >>> 0 !== v.getUint32(at + 8 + size)) return null;
+      if (crc32(b, at + 4, at + 8 + size) !== v.getUint32(at + 8 + size)) return null;
       if (kind === "IDAT" && size > 0) data = true;
       at += 12 + size;
       if (kind === "IEND")
