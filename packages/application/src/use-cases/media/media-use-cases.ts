@@ -17,6 +17,7 @@ import {
   MAX_UPLOAD_BYTES,
   sha256Hex,
 } from "./image-content.js";
+import { stripLocation } from "./image-location.js";
 export {
   extensionFor,
   hasAiProvenance,
@@ -55,7 +56,8 @@ export async function uploadMediaWithResult(
       message: "画像の内容・形式を確認してください（JPEG / PNG / WebP / AVIF / GIF）",
       field: "file",
     });
-  const sha256 = await sha256Hex(input.body);
+  const body = stripLocation(input.body);
+  const sha256 = await sha256Hex(body);
   const existing = await ctx.repos.media.findBySha256(sha256);
   if (existing) return ok({ asset: existing, duplicate: true });
   const slug = input.slug?.trim() ? parseSlug(input.slug) : ok(null);
@@ -71,7 +73,7 @@ export async function uploadMediaWithResult(
     mimeType: content.mimeType,
     width: content.width,
     height: content.height,
-    size: input.body.byteLength,
+    size: body.byteLength,
     sha256,
     contentSha256: sha256,
     originalName:
@@ -80,7 +82,7 @@ export async function uploadMediaWithResult(
         .join("")
         .slice(0, 255) || null,
     slug: slug.value,
-    aiGenerated: hasAiProvenance(input.body),
+    aiGenerated: hasAiProvenance(body),
     createdAt: ctx.clock.now(),
   };
   if (!(await ctx.repos.media.reserveUpload(asset))) {
@@ -102,7 +104,7 @@ export async function uploadMediaWithResult(
       await ctx.repos.media.releaseUpload(sha256, asset.id);
       return ok({ asset: ready, duplicate: true });
     }
-    await ctx.storage.put(asset.storageKey, input.body, asset.mimeType);
+    await ctx.storage.put(asset.storageKey, body, asset.mimeType);
     await ctx.repos.media.completeUpload(asset);
     ctx.logger.info("media.uploaded", { mediaId: asset.id, size: asset.size });
     return ok({ asset, duplicate: false });

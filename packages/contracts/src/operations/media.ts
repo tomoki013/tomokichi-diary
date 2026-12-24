@@ -36,7 +36,8 @@ export const mediaOperations = {
         "ファイルの SHA-256（16進小文字）",
       ),
     }),
-    description: "同じ内容の画像がすでにライブラリにあるかを、ファイルの SHA-256 で調べます。",
+    description:
+      "同じ内容の画像がすでにライブラリにあるかを、ファイルの SHA-256 で調べます。位置情報つきの写真は消してから保存するため、手元のファイルのハッシュでは見つかりません（アップロードすれば重複と判定されます）。",
     tool: { name: "find_media_by_hash", title: "Find media by hash" },
     target: { type: "media" },
   }),
