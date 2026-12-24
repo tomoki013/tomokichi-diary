@@ -130,7 +130,7 @@ D1 → 公開版 → 一時export → Astro/MCPという既存の経路を使用
 
 ### 2026-12 以降の広告実験
 
-- スマホ：アンカーは全員。`top-ad-v1` で記事ヘッダー直下の1枠（B のみ）を比べる。A の読者にも枠の HTML はあるが `display: none` で、AdSense に要求しない（`mountArticleAd` が B 以外の `top_slot` を無視する）。
+- スマホ：アンカーは全員。以下の `top-ad-v1` は 2026-12-25 に中止し、枠の HTML も出していない。`top-ad-v1` で記事ヘッダー直下の1枠（B のみ）を比べる。A の読者にも枠の HTML はあるが `display: none` で、AdSense に要求しない（`mountArticleAd` が B 以外の `top_slot` を無視する）。
 - PC・タブレット：`anchor-v1` を継続。
 - どちらの実験も管理画面「収益化 → 広告設定」の実験スイッチ（`anchorExperimentEnabled`）とビルド時の `AD_EXPERIMENTS_ENABLED` で止まる。止めてもスマホのアンカーは残る（採用済みのため）。
 - 先頭枠は今は末尾と同じユニットを使う。ユニット別レポートで分けたいときは専用ユニットを作る。群の収益はカスタムチャネルで分かるので、判定には不要。

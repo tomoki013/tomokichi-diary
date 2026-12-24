@@ -22,7 +22,7 @@ export interface AdPlan {
   markdown: string;
   /** Desktop and tablet: the anchor test (anchor-v1). */
   experiment: typeof ANCHOR_AD_EXPERIMENT | null;
-  /** Mobile: the ad-under-the-header test (top-ad-v1). */
+  /** Mobile: the ad-under-the-header test (top-ad-v1), null since it was stopped on 2026-12-25. */
   mobileExperiment: typeof TOP_AD_EXPERIMENT | null;
   /** Mobile shows the bottom anchor to every reader (adopted 2026-12-11), test or not. */
   mobileAnchor: boolean;
@@ -88,9 +88,10 @@ export function buildAdPlan(
       : null,
     markdown: body.markdown,
     experiment: flags.experiments ? ANCHOR_AD_EXPERIMENT : null,
-    mobileExperiment: flags.experiments ? TOP_AD_EXPERIMENT : null,
+    // Stopped 2026-12-25 (docs/DECISIONS.md): fewer mobile readers got into the story with an ad above it.
+    mobileExperiment: null,
     mobileAnchor: true,
-    top: flags.experiments ? { unit: endUnit } : null,
+    top: null,
   };
 }
 
