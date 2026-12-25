@@ -42,7 +42,7 @@ const structured = [
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {meta.noindex && <meta name="robots" content="noindex" />}
+    <meta name="robots" content={meta.noindex ? "noindex" : "max-image-preview:large"} />
     <meta name="theme-color" content="#b61e24" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link

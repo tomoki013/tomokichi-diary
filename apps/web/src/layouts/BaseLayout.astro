@@ -310,7 +310,7 @@ const socialLinks = [
             />
           </label>
           <div class="header-search__suggestions" data-search-suggestions>
-            <p>よく読まれている旅先から</p>
+            <p>記事の多い旅先から</p>
             {suggestions.map((term) => (
               <button type="button" data-search-suggestion={term}>
                 {term}
@@ -629,16 +629,19 @@ const socialLinks = [
         // Same rule as the article list: every word must be found, and a hit
         // in the title or slug comes before one in the summary or tags.
         const terms = searchTerms(query);
-        const matches = (searchRecords ?? [])
+        const found = (searchRecords ?? [])
           .map((record) => ({ record, score: matchScore(record.heading, record.text, terms) }))
           .filter((entry) => entry.score > 0)
           .toSorted(
             (a, b) => b.score - a.score || b.record.publishedAt.localeCompare(a.record.publishedAt),
-          )
-          .slice(0, 6)
-          .map((entry) => entry.record);
+          );
+        const matches = found.slice(0, 6).map((entry) => entry.record);
         searchStatus.textContent =
-          matches.length > 0 ? `${matches.length}件の候補` : "一致する記事がありません。";
+          found.length === 0
+            ? "一致する記事がありません。短い言葉か、国・都市名でお試しください。"
+            : found.length > matches.length
+              ? `${found.length}件中${matches.length}件`
+              : `${found.length}件`;
         matches.forEach((record) => {
           const link = document.createElement("a");
           link.href = record.url;

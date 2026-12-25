@@ -372,7 +372,7 @@ const labelOf = (target: Route): string => {
         )}
       </header>
 
-      <section class="posts-discovery" aria-labelledby="all-stories-heading">
+      <section class="posts-discovery" id="results" aria-labelledby="all-stories-heading">
         <div class="posts-discovery__heading">
           <h2 id="all-stories-heading">すべてのブログ</h2>
           <p>
@@ -467,7 +467,7 @@ const labelOf = (target: Route): string => {
             </button>
           </div>
         </div>
-        <div class="posts-results" id="results">
+        <div class="posts-results">
           <ul class="card-grid posts-grid" data-article-list>
             {archiveArticles.map((view, index) => (
               <ArticleCard
@@ -484,7 +484,7 @@ const labelOf = (target: Route): string => {
             ))}
           </ul>
           <p class="posts-empty" data-archive-empty hidden>
-            まだ記録のない旅先です。別の条件でも探してみてください。
+            条件に合う記事は見つかりませんでした。短い言葉か、国・都市名でお試しください。
           </p>
           <p class="posts-empty" data-archive-liked-empty hidden>
             このブラウザには、まだいいねした旅がありません。

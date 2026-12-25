@@ -19,6 +19,7 @@ import ArticleTocInline from "../components/ArticleTocInline.astro";
 import JourneyProgress from "../components/JourneyProgress.astro";
 import NextRead from "../components/NextRead.astro";
 import { closesWithLinkTo } from "../lib/closing-link";
+import { japanDay } from "../lib/dates";
 import { articleHeadings } from "../lib/article-headings";
 import { getEntry } from "astro:content";
 import { renderArticleMarkdown } from "@tomokichi/contracts";
@@ -101,8 +102,8 @@ const samePlace = content.inSameCountry(article.id, 3, shown);
 const countryRoute = country ? content.routes.canonicalFor("location", country.id) : undefined;
 const countryName = country ? content.locations.nameOf(country.id, "ja") : null;
 const leadExperience = article.experienceTags[0];
-const published = article.publishedAt?.slice(0, 10);
-const updated = publicModifiedAt(article, revision).slice(0, 10);
+const published = article.publishedAt ? japanDay(article.publishedAt) : undefined;
+const updated = japanDay(publicModifiedAt(article, revision));
 const travel =
   article.travelStartDate &&
   (article.travelEndDate && article.travelEndDate !== article.travelStartDate

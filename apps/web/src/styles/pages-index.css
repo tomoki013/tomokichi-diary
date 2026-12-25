@@ -1616,8 +1616,10 @@
     margin: 0;
   }
 
+  /* The words over it are white, so the wait for the photograph is dark too. */
   .gallery-hero__slides {
     z-index: -1;
+    background: #3a352d;
   }
 
   .gallery-hero__slides::after {
