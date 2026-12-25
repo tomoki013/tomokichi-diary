@@ -139,10 +139,10 @@
        offset themselves without guessing. */
     --header-h: 4.5rem;
 
-    /* How much of the screen's bottom is covered by the cookie notice or the
-       anchor ad (both set from script on <html>), so buttons fixed to the
-       bottom sit above whichever is taller. */
-    --bottom-overlay-space: max(var(--cookie-banner-space, 0px), var(--ad-anchor-space, 0px));
+    /* How much of the screen's bottom is covered by the anchor ad and the
+       cookie notice above it (both set from script on <html>), so buttons
+       fixed to the bottom sit above the two. */
+    --bottom-overlay-space: calc(var(--cookie-banner-space, 0px) + var(--ad-anchor-space, 0px));
 
     color-scheme: light;
   }
