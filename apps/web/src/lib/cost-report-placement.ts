@@ -12,7 +12,9 @@ export function placeCostReport(html: string): string {
   if (!heading) return html;
 
   const sectionStart = heading.index + heading[0].length;
-  const nextBlock = /<table\b|<h[23]\b/.exec(body.slice(sectionStart));
-  const place = nextBlock?.[0] === "<table" ? sectionStart + nextBlock.index : sectionStart;
+  const nextBlock = /(?:<div class="table-scroll"[^>]*>)?<table\b|<h[23]\b/.exec(
+    body.slice(sectionStart),
+  );
+  const place = nextBlock?.[0].endsWith("<table") ? sectionStart + nextBlock.index : sectionStart;
   return `${body.slice(0, place)}\n${marker[0]}\n${body.slice(place)}`;
 }
