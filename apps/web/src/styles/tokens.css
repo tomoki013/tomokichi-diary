@@ -16,9 +16,9 @@
     --color-background-base: #faf8f4;
     --color-surface-base: #ffffff;
     --color-surface-warm: #ebd5ca;
-    /* Warm Slate taken almost to black: the original #4c565b read as washed
-       out on a phone. The hue stays, so it is still the brand ink. */
-    --color-text-primary: #1b2022;
+    /* Near-black without a tint: slate shades (#4c565b, then #1b2022) still
+       read as washed out on a phone. */
+    --color-text-primary: #111111;
     --color-text-secondary: #3a4246;
     --color-brand-soft: #c9927d;
     --color-brand-strong: #97594e;
