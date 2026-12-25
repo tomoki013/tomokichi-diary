@@ -132,7 +132,7 @@
 | background.base    | #FAF8F4 | ページ背景                 |
 | surface.base       | #FFFFFF | カード・入力面             |
 | surface.warm       | #EBD5CA | 柔らかい強調領域           |
-| text.primary       | #1B2022 | 主要文字                   |
+| text.primary       | #111111 | 主要文字                   |
 | text.secondary     | #3A4246 | 補助文字                   |
 | brand.soft         | #C9927D | 装飾・背景                 |
 | brand.strong       | #97594E | CTA・重要リンク            |
@@ -147,7 +147,7 @@
 
 | 組み合わせ                      |    比率 | 用途判定               |
 | ------------------------------- | ------: | ---------------------- |
-| Warm Slate / Milk Ivory         | 15.51:1 | 通常文字可、AAA        |
+| Primary Text / Milk Ivory       | 17.80:1 | 通常文字可、AAA        |
 | Secondary Text / Milk Ivory     |  9.67:1 | 通常文字可、AAA        |
 | Strong Accent / Milk Ivory      |  5.14:1 | リンク・通常文字可、AA |
 | White / Strong Accent           |  5.45:1 | CTA文字可、AA          |
