@@ -60,20 +60,21 @@
   },
   {
     "slug": "shanghai-pudong-airport-s2",
-    "name": "霸王茶姬（浦東空港S2国際店）",
-    "nameLocal": "霸王茶姬（浦东机场S2国际店）",
+    "name": "霸王茶姬（浦東空港T2 出発フロア）",
+    "nameLocal": null,
     "country": "cn",
     "city": "上海",
     "area": "上海浦東国際空港",
     "address": null,
     "openingHours": null,
-    "access": "国際線の出発ゲートへ向かう流れで利用できた",
+    "access": "T2の出発フロア。チェックインカウンターEの近くで、保安検査の前にある",
     "mapUrl": null,
     "mapLabel": null,
     "features": ["空港内"],
     "cautions": [
-      "空港内に複数店舗あり。「CHAGEE」検索で出た店舗はS2国際店ではなかった",
-      "「霸王茶姬」で検索して位置を確認するのがおすすめ"
+      "空港内のS1・S2にもCHAGEEがあるが、どちらも保安検査のあとにある別の店舗",
+      "「CHAGEE」で検索して出てきたのは、利用した店舗とは別の店舗だった。「霸王茶姬」で検索して位置を確認するのがおすすめ",
+      "以前はこの店舗を「S2国際店」と書いていたが、利用したのは保安検査の前にあるT2の店舗"
     ],
     "goodFor": ["国際線で帰国する前の最後の一杯"],
     "ordering": "店頭QRをAlipayで読み取ってモバイルオーダー",
@@ -87,7 +88,7 @@
       }
     ],
     "checkedAt": "2026-08-24",
-    "updatedAt": "2026-10-13"
+    "updatedAt": "2026-12-25"
   },
   {
     "slug": "kl-nu-sentral",
