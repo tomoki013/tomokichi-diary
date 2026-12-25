@@ -27,10 +27,18 @@ const articles = listPublicArticles({
   filter: { locationId, locationDescendants: descendants },
   now,
 });
-const views = articles.flatMap((article) => {
-  const view = content.viewOf(article.id);
-  return view ? [view] : [];
-});
+const places = new Set([locationId, ...descendants]);
+const isAbout = (articleId: (typeof articles)[number]["id"]) => {
+  const primary = content.primaryLocationOf(articleId);
+  return !!primary && places.has(primary.id);
+};
+// Articles mainly about this place lead those that only pass through it.
+const views = articles
+  .toSorted((a, b) => Number(isAbout(b.id)) - Number(isAbout(a.id)))
+  .flatMap((article) => {
+    const view = content.viewOf(article.id);
+    return view ? [view] : [];
+  });
 
 const children = content.locations.children(locationId).flatMap((child) => {
   const hub = content.routes.canonicalFor("location", child.id);
@@ -88,11 +96,7 @@ const siblings = location?.parentId
       })
       .slice(0, 6)
   : [];
-const photoLocations = new Set([locationId, ...descendants]);
-const localPhotoViews = views.filter((view) => {
-  const primary = content.primaryLocationOf(view.article.id);
-  return primary && photoLocations.has(primary.id);
-});
+const localPhotoViews = views.filter((view) => isAbout(view.article.id));
 const diaryViews = localPhotoViews.filter((view) =>
   content.collectionsOf(view.article.id).some((item) => item.slug === "travel-diary"),
 );
