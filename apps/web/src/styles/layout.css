@@ -956,13 +956,13 @@
     position: fixed;
     z-index: 50;
     right: max(var(--gutter), calc((100vw - var(--wide)) / 2 + var(--gutter)));
-    bottom: var(--gutter);
+    bottom: calc(var(--gutter) + var(--ad-anchor-space, 0px));
     left: max(var(--gutter), calc((100vw - var(--wide)) / 2 + var(--gutter)));
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-md);
-    padding: var(--space-sm) var(--space-md);
+    padding: var(--space-sm) 3.25rem var(--space-sm) var(--space-md);
     border: 1px solid var(--line-mid);
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--surface) 97%, transparent);
@@ -989,20 +989,29 @@
     font-size: var(--step-tiny);
   }
 
-  .cookie-banner p a {
-    color: inherit;
-    text-decoration: underline;
+  .cookie-banner__details {
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--line-mid);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    font-size: var(--step-small);
+    text-decoration: none;
+    white-space: nowrap;
   }
 
-  .cookie-banner__actions button {
-    min-height: 2.6rem;
-    padding: 0.6rem 1rem;
-    border-radius: var(--radius-sm);
-    font-size: var(--step-small);
-    white-space: nowrap;
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: #fff;
+  .cookie-banner__close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    font-size: 1.4rem;
+    line-height: 1;
   }
 
   /* On a phone the banner covered a fifth of the first screen of the article
@@ -1010,10 +1019,10 @@
   @media (max-width: 40rem) {
     .cookie-banner {
       right: var(--space-xs);
-      bottom: var(--space-xs);
+      bottom: calc(var(--space-xs) + var(--ad-anchor-space, 0px));
       left: var(--space-xs);
       gap: var(--space-xs);
-      padding: var(--space-xs) var(--space-sm);
+      padding: var(--space-xs) 2.75rem var(--space-xs) var(--space-sm);
     }
 
     .cookie-banner strong {
@@ -1023,11 +1032,12 @@
     .cookie-banner p {
       font-size: 0.72rem;
       line-height: 1.5;
+      text-wrap: balance;
     }
 
-    .cookie-banner__actions button {
-      min-height: 2.4rem;
-      padding: 0.35rem 0.9rem;
+    .cookie-banner__details {
+      padding: 0.45rem 0.7rem;
+      font-size: 0.75rem;
     }
   }
 

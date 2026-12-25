@@ -411,18 +411,21 @@ const socialLinks = [
       <aside class="cookie-banner" data-cookie-banner aria-label="Cookieのご案内" hidden>
         <div>
           <strong>Cookieについて</strong>
-          {/* The details link sits in the sentence, not beside the button:
-              as a second button it was where readers tapped to make the
-              banner go away, and it took them off the article. */}
-          <p>
-            アクセス解析・広告配信にCookieを利用します（<a href="/legal/cookies">詳細</a>）。
-          </p>
+          <p>アクセス解析・広告配信にCookieを利用します。</p>
         </div>
-        <div class="cookie-banner__actions">
-          <button type="button" data-cookie-accept>
-            同意する
-          </button>
-        </div>
+        {/* A notice, not a consent gate: analytics and ads run either way, and
+            Google's own message asks readers where consent is required. */}
+        <a class="cookie-banner__details" href="/legal/cookies" data-cookie-dismiss>
+          詳細を見る
+        </a>
+        <button
+          class="cookie-banner__close"
+          type="button"
+          data-cookie-dismiss
+          aria-label="Cookieのご案内を閉じる"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
       </aside>
     </div>
     <script>
@@ -450,8 +453,9 @@ const socialLinks = [
       const searchStatus = document.querySelector<HTMLElement>("[data-search-status]");
       const searchAll = document.querySelector<HTMLAnchorElement>("[data-search-all]");
       const cookieBanner = document.querySelector<HTMLElement>("[data-cookie-banner]");
-      const cookieAccept = document.querySelector<HTMLButtonElement>("[data-cookie-accept]");
-      const cookieConsentKey = "tomokichi-cookie-consent-v1";
+      // The key and value predate the notice losing its consent button; they stay
+      // so nobody who already closed it sees it again.
+      const cookieNoticeKey = "tomokichi-cookie-consent-v1";
       let searchRecords: Array<{
         title: string;
         summary: string;
@@ -464,38 +468,45 @@ const socialLinks = [
       }> | null = null;
       const scrollLocks = new Set<string>();
 
-      let cookieAccepted = document.cookie
+      let cookieNoticeClosed = document.cookie
         .split(";")
-        .some((part) => part.trim() === `${cookieConsentKey}=accepted`);
+        .some((part) => part.trim() === `${cookieNoticeKey}=accepted`);
       try {
-        cookieAccepted ||= localStorage.getItem(cookieConsentKey) === "accepted";
+        cookieNoticeClosed ||= localStorage.getItem(cookieNoticeKey) === "accepted";
       } catch {
         // Storage can be unavailable in hardened browser modes; the cookie fallback remains.
       }
-      // Buttons fixed to the bottom of the screen (the contents button, the
-      // series player's return) sit above the notice instead of under it.
-      const reserveCookieSpace = () =>
+      // The notice sits above the bottom anchor ad, and the buttons fixed to the
+      // bottom corner sit above the notice (--bottom-overlay-space).
+      const reserveCookieSpace = () => {
+        let space = 0;
+        if (cookieBanner && !cookieBanner.hidden) {
+          const root = document.documentElement;
+          const anchor = parseFloat(root.style.getPropertyValue("--ad-anchor-space")) || 0;
+          space = innerHeight - cookieBanner.getBoundingClientRect().top - anchor;
+        }
         document.documentElement.style.setProperty(
           "--cookie-banner-space",
-          cookieBanner && !cookieBanner.hidden
-            ? `${Math.max(0, innerHeight - cookieBanner.getBoundingClientRect().top)}px`
-            : "0px",
+          `${Math.max(0, Math.round(space))}px`,
         );
-      if (cookieBanner && !cookieAccepted) {
+      };
+      if (cookieBanner && !cookieNoticeClosed) {
         cookieBanner.hidden = false;
         reserveCookieSpace();
         addEventListener("resize", reserveCookieSpace, { passive: true });
       }
-      cookieAccept?.addEventListener("click", () => {
+      const closeCookieNotice = () => {
         try {
-          localStorage.setItem(cookieConsentKey, "accepted");
+          localStorage.setItem(cookieNoticeKey, "accepted");
         } catch {
           // The first-party cookie below is enough to prevent repeat display.
         }
-        document.cookie = `${cookieConsentKey}=accepted; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+        document.cookie = `${cookieNoticeKey}=accepted; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
         if (cookieBanner) cookieBanner.hidden = true;
         reserveCookieSpace();
-      });
+      };
+      for (const control of document.querySelectorAll("[data-cookie-dismiss]"))
+        control.addEventListener("click", closeCookieNotice);
 
       // The worker is registered after load so its install (the offline page
       // and its stylesheet) never competes with the first visit. Dev builds
