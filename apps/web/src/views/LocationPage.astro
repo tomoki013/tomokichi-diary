@@ -40,13 +40,33 @@ const children = content.locations.children(locationId).flatMap((child) => {
       (relation) => relation.articleId === view.article.id && childIds.has(relation.locationId),
     ),
   );
+  // An article can name several places, so its cover may show another country.
+  // Prefer the ones mainly about this place, the travel diary first.
+  const aboutChild = childViews.filter((view) => {
+    const primary = content.primaryLocationOf(view.article.id);
+    return primary && childIds.has(primary.id);
+  });
+  // A day that also moved on to another city may show that city instead.
+  const onlyChild = aboutChild.filter((view) =>
+    content.relations.locations.every(
+      (relation) => relation.articleId !== view.article.id || childIds.has(relation.locationId),
+    ),
+  );
+  const isDiary = (view: (typeof views)[number]) =>
+    content.collectionsOf(view.article.id).some((item) => item.slug === "travel-diary");
+  const coverView = [
+    ...onlyChild.filter(isDiary),
+    ...onlyChild,
+    ...aboutChild.filter(isDiary),
+    ...aboutChild,
+  ].find((view) => view.cover);
   return hub
     ? [
         {
           name: content.locations.nameOf(child.id, "ja"),
           path: hub.path,
           count: childViews.length,
-          cover: childViews.find((view) => view.cover)?.cover ?? null,
+          cover: coverView?.cover ?? null,
         },
       ]
     : [];

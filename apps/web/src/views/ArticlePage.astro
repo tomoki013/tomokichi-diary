@@ -18,6 +18,7 @@ import ArticleToc from "../components/ArticleToc.astro";
 import ArticleTocInline from "../components/ArticleTocInline.astro";
 import JourneyProgress from "../components/JourneyProgress.astro";
 import NextRead from "../components/NextRead.astro";
+import { closesWithLinkTo } from "../lib/closing-link";
 import { articleHeadings } from "../lib/article-headings";
 import { getEntry } from "astro:content";
 import { renderArticleMarkdown } from "@tomokichi/contracts";
@@ -149,16 +150,16 @@ const journeyRoute = journey ? content.routes.canonicalFor("journey", journey.id
 const viewByPath = new Map<string, (typeof articleViews)[number]>(
   articleViews.map((item) => [item.route.path, item]),
 );
+const viewOfHref = (href: string) => {
+  try {
+    const path = new URL(href, `https://tomokichidiary.com${view.route.path}`).pathname;
+    return viewByPath.get(path.replace(/\/+$/, ""));
+  } catch {
+    return undefined;
+  }
+};
 const linkedFromBody = [...revision.bodyMarkdown.matchAll(/\]\(([^)\s]+)\)/g)]
-  .flatMap((match) => {
-    try {
-      const path = new URL(match[1]!, `https://tomokichidiary.com${view.route.path}`).pathname;
-      const linked = viewByPath.get(path.replace(/\/+$/, ""));
-      return linked ? [linked] : [];
-    } catch {
-      return [];
-    }
-  })
+  .flatMap((match) => viewOfHref(match[1]!) ?? [])
   .toReversed();
 const nextEpisode = episode > 0 ? journeyMembers[episode] : undefined;
 const nextReadCandidates = [
@@ -175,6 +176,11 @@ const nextReadCandidates = [
 // One list to go on from, right under the NEXT card: same subject first, then
 // same feeling, then same country. Never the article the card already shows.
 const nextReadId = nextReadCandidates[0]?.view.article.id;
+// The story may have just closed with a card to that same article; go straight
+// to the list then. The trip's next episode always keeps its card.
+const nextReadShown =
+  !!nextEpisode ||
+  !closesWithLinkTo(revision.bodyMarkdown, (href) => viewOfHref(href)?.article.id === nextReadId);
 const onward = [...related, ...sameFeeling, ...samePlace]
   .filter((item) => item.article.id !== nextReadId)
   .slice(0, 5);
@@ -192,7 +198,11 @@ const seriesLabel = episode > 0 ? "この旅" : "シリーズ";
 const seriesPrevious = seriesIndex > 0 ? seriesMembers[seriesIndex - 1] : undefined;
 // The NEXT card above already offers the next episode; do not offer it twice.
 const seriesNextCandidate = seriesIndex >= 0 ? seriesMembers[seriesIndex + 1] : undefined;
-const seriesNext = seriesNextCandidate?.article.id === nextReadId ? undefined : seriesNextCandidate;
+const seriesNext =
+  nextReadShown && seriesNextCandidate?.article.id === nextReadId ? undefined : seriesNextCandidate;
+// Site-wide neighbours follow the publication date, which runs backwards for
+// episodes published on the same day. A story told in order shows its own order.
+const inOrder = !!(seriesPrevious || seriesNextCandidate);
 const knowledge = content.knowledgeOf(article.id);
 const seriesMusic = seriesMusicOf(content.collectionsOf(article.id));
 const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
@@ -346,7 +356,7 @@ const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
           ))}
         {placeStories.length > 0 && <PlaceStories views={placeStories} />}
         {adPlan.end && <ArticleAd unit={adPlan.end.unit} />}
-        <NextRead candidates={nextReadCandidates} />
+        {nextReadShown && <NextRead candidates={nextReadCandidates} />}
         {/* The main way on ends here: one card, then one list. */}
         {onward.length > 0 && (
           <section class="article-onward" aria-labelledby="onward-heading">
@@ -410,7 +420,7 @@ const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
               )}
             </nav>
           )}
-          {(previousArticle || nextArticle) && (
+          {!inOrder && (previousArticle || nextArticle) && (
             <nav class="post-navigation post-navigation--adjacent" aria-label="前後の記事">
               {previousArticle ? (
                 <a href={previousArticle.route.path} class="post-navigation__card">

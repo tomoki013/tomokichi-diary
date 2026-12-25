@@ -158,6 +158,28 @@
     background: var(--surface-alt);
   }
 
+  /* Wide tables (four columns or more) on a phone. The box starts mid-column,
+     so a cut-off cell shows there is more to the side. */
+  @media (max-width: 46rem) {
+    .prose .table-scroll {
+      overflow-x: auto;
+      border-inline-end: 1px solid var(--line-mid);
+      overscroll-behavior-x: contain;
+    }
+
+    .prose .table-scroll table {
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .prose .table-scroll :is(th, td) {
+      min-width: 7.4em;
+      max-width: 13em;
+      padding: 0.5rem 0.6rem;
+      line-height: 1.6;
+    }
+  }
+
   .prose hr {
     margin-block: var(--space-lg);
   }

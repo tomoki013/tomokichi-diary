@@ -14,10 +14,12 @@ const marked = new Marked({ gfm: true, breaks: false });
 
 export function renderArticleMarkdown(markdown: string): string {
   const html = marked.parse(markdown, { async: false }) as string;
-  return withHeadingSlugs(
-    smartPunctuation(
-      // satteri states table alignment as a style; the visible result is the same.
-      html.replace(/<(th|td) align="(left|right|center)">/g, '<$1 style="text-align: $2">'),
+  return wrapWideTables(
+    withHeadingSlugs(
+      smartPunctuation(
+        // satteri states table alignment as a style; the visible result is the same.
+        html.replace(/<(th|td) align="(left|right|center)">/g, '<$1 style="text-align: $2">'),
+      ),
     ),
   );
 }
@@ -108,6 +110,22 @@ function markFor(raw: string, name: string | undefined): Unit {
             ? ["*", "*"]
             : [">", "<"];
   return { kind: "mark", raw, before, after };
+}
+
+/** From this many columns a table cannot fit a phone without breaking words apart. */
+const WIDE_TABLE_COLUMNS = 4;
+
+/**
+ * Wide tables scroll sideways inside their own box; the page clips what
+ * sticks out, so without it a phone could not reach the last column at all.
+ */
+export function wrapWideTables(html: string): string {
+  return html.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
+    const head = table.slice(0, table.indexOf("</tr>"));
+    return (head.match(/<th[\s>]/g)?.length ?? 0) < WIDE_TABLE_COLUMNS
+      ? table
+      : `<div class="table-scroll" role="region" aria-label="表（横にスクロールできます）" tabindex="0">${table}</div>`;
+  });
 }
 
 /**
