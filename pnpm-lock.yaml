@@ -135,8 +135,8 @@ importers:
   apps/api:
     dependencies:
       '@inquiry-platform/sdk':
-        specifier: github:tomoki013/inquiry-platform#v0.27.0&path:/packages/sdk
-        version: https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/3b779d2b3814c9c714278a9602fe5f0068467f62#path:/packages/sdk
+        specifier: github:tomoki013/inquiry-platform#v0.34.0&path:/packages/sdk
+        version: https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/f785fc366aee185c5b906f2e38e694572b74d7da#path:/packages/sdk
       '@tomokichi/application':
         specifier: workspace:*
         version: link:../../packages/application
@@ -1345,6 +1345,10 @@ packages:
 
   '@inquiry-platform/sdk@https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/3b779d2b3814c9c714278a9602fe5f0068467f62#path:/packages/sdk':
     resolution: {gitHosted: true, integrity: sha512-SFNPx7qWsv9zuB/WY7eH57srClHbPSek0k+fXVhTumKhrlNX/+188IJ7vyA3R9za/wGK2/bBC17p6hsck33SLg==, path: /packages/sdk, tarball: https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/3b779d2b3814c9c714278a9602fe5f0068467f62}
+    version: 0.11.0
+
+  '@inquiry-platform/sdk@https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/f785fc366aee185c5b906f2e38e694572b74d7da#path:/packages/sdk':
+    resolution: {gitHosted: true, integrity: sha512-VgiMXpiHdlZssGgQg11iLys67YCtEakN3aYuGAKDIB2Qn2hqdwrkuS3bKTV1S4FRVqILfWOEkOy6FpwbqL6/pQ==, path: /packages/sdk, tarball: https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/f785fc366aee185c5b906f2e38e694572b74d7da}
     version: 0.11.0
 
   '@isaacs/nonrecursive-glob-match@1.1.7':
@@ -5296,6 +5300,8 @@ snapshots:
     optional: true
 
   '@inquiry-platform/sdk@https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/3b779d2b3814c9c714278a9602fe5f0068467f62#path:/packages/sdk': {}
+
+  '@inquiry-platform/sdk@https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/f785fc366aee185c5b906f2e38e694572b74d7da#path:/packages/sdk': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.7': {}
 

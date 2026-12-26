@@ -9,6 +9,7 @@ import { createContext } from "./context.js";
 import { requestPublication } from "./publication.js";
 import { imageRoutes } from "./routes/images.js";
 import { contactRoutes, verifyTurnstile } from "./routes/contact.js";
+import { externalMailRoutes } from "./routes/external-mail.js";
 import { verifyAccessJwt, type AccessIdentity } from "./access.js";
 import { operationRoutes } from "./ops/route.js";
 import { likeRoutes, photoLikeRoutes } from "./routes/likes.js";
@@ -339,6 +340,8 @@ export function createApp(options: AppOptions = {}) {
       testContext: Boolean(options.contextFactory),
     }),
   );
+
+  v1.route("/admin/external-mail", externalMailRoutes(inquiryOperator));
 
   // The original file of a library photo, for the admin to download. Binary,
   // so it is a plain GET beside the operations rather than one of them.

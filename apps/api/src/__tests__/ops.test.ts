@@ -42,6 +42,7 @@ describe("the operation catalogue", () => {
       "inquiry.updateTemplate",
       "inquiry.tickets",
       "inquiry.ticket",
+      "inquiry.readShared",
     ]);
     for (const [name, spec] of specs)
       if (name.startsWith("inquiry."))

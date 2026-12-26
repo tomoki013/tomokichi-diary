@@ -37,7 +37,7 @@ export default defineConfig({
       // Admin calls are same-origin through the admin Worker, so CORS is only for
       // local development against a deployed API.
       ALLOWED_ORIGINS: bindings.text(
-        "https://tomokichidiary.com,https://www.tomokichidiary.com,https://tomokichi-diary-web.tomoki-ttttt.workers.dev,http://localhost:4321,http://127.0.0.1:4321,http://localhost:5173",
+        "https://tomokichidiary.com,https://www.tomokichidiary.com,http://localhost:4321,http://127.0.0.1:4321,http://localhost:5173",
       ),
       // Migrations live in the repository's `migrations/`; `pnpm db:migrate`
       // passes that directory to `cf d1 migrations apply`.

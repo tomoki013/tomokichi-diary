@@ -10,6 +10,7 @@ import { href } from "../../app/router";
 import { replaceReplyOpening } from "../../lib/inquiry-compose";
 import { useToast } from "../../ui/toast";
 import { AddressField, HeaderRow, sameAddresses } from "./MailHeader";
+import { Share } from "./Share";
 import {
   formatDateTime,
   isOpenTicket,
@@ -97,16 +98,7 @@ function TicketView({ ticket }: { ticket: InquiryTicketDetailDto }) {
         <aside className="split__side">
           <StatusPanel ticket={ticket} />
           <NotePanel ticket={ticket} />
-          <p className="muted">
-            <a
-              href={`https://admin.tmkch.io/inquiry-sharing/tomokichi-diary#${encodeURIComponent(ticket.id)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              AI への共有を準備（別タブ）
-            </a>
-            ：共有する部分だけを選んで、MCP につないだ AI に見せられます。
-          </p>
+          <Share ticketId={ticket.id} />
         </aside>
       </div>
     </Page>

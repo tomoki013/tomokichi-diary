@@ -59,8 +59,8 @@ export type Delivery = {
   draft?: Preview;
 };
 
-export async function request<T>(project: string, path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/external-mail/${encodeURIComponent(project)}${path}`, init);
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/v1/admin/external-mail${path}`, init);
   const value = (await response.json().catch(() => null)) as
     { ok: true; data: T } | { ok: false; error?: { message?: string } } | null;
   if (!value?.ok)
@@ -89,7 +89,7 @@ async function attachments(form: FormData) {
     form.getAll("attachments").filter((value): value is File => value instanceof File),
   );
 }
-/** Files as the gateway takes them: base64, within its limits. */
+/** Files as the platform takes them: base64, within its limits. */
 export async function encodeAttachments(all: readonly File[]) {
   const files = all.filter((file) => file.size > 0);
   if (!files.length) return undefined;
@@ -133,32 +133,23 @@ export function ExternalMail() {
   return (
     <Page title="対外メール" back={{ href: href.inquiries(), label: "問い合わせ" }}>
       <Loaded resource={status}>
-        {(data) =>
-          data.projectId ? (
-            <Workspace project={data.projectId} />
-          ) : (
-            <Empty>対象サービスを取得できません。</Empty>
-          )
-        }
+        {(data) => (data.projectId ? <Workspace /> : <Empty>対象サービスを取得できません。</Empty>)}
       </Loaded>
     </Page>
   );
 }
 
-function Workspace({ project }: { project: string }) {
+function Workspace() {
   const [tab, setTab] = useState<"conversations" | "imports" | "compose" | "history">(
     "conversations",
   );
   const [id, setId] = useState<string>();
   const [draft, setDraft] = useState<Draft>();
-  const imports = useResource(() => request<Import[]>(project, "/imports"), `imports:${project}`);
-  const delivery = useResource(
-    () => request<Delivery[]>(project, "/outbound"),
-    `outbound:${project}`,
-  );
+  const imports = useResource(() => request<Import[]>("/imports"), "external-mail:imports");
+  const delivery = useResource(() => request<Delivery[]>("/outbound"), "external-mail:outbound");
   const identities = useResource(
-    () => request<Identity[]>(project, "/identities"),
-    `identities:${project}`,
+    () => request<Identity[]>("/identities"),
+    "external-mail:identities",
   );
   const action = useAction();
   return (
@@ -175,7 +166,6 @@ function Workspace({ project }: { project: string }) {
       />
       {tab === "conversations" && (
         <Conversations
-          project={project}
           reply={(item) => {
             if (!item.requester_email) return;
             const subject = item.subject.trim();
@@ -195,7 +185,6 @@ function Workspace({ project }: { project: string }) {
       {tab === "imports" && (
         <>
           <ImportForm
-            project={project}
             saved={(item) => {
               setId(item.id);
               void imports.reload();
@@ -224,7 +213,6 @@ function Workspace({ project }: { project: string }) {
           {id ? (
             <Review
               key={id}
-              project={project}
               id={id}
               changed={() => void imports.reload()}
               reply={(input) => {
@@ -241,7 +229,6 @@ function Workspace({ project }: { project: string }) {
             items.length ? (
               <Compose
                 key={draft?.id ?? "new"}
-                project={project}
                 identities={items}
                 initial={draft}
                 sent={() => {
@@ -286,11 +273,7 @@ function Workspace({ project }: { project: string }) {
                           disabled={action.pending}
                           onClick={() =>
                             void action.run(async () => {
-                              await request(
-                                project,
-                                `/outbound/${item.id}/retry`,
-                                json("POST", {}),
-                              );
+                              await request(`/outbound/${item.id}/retry`, json("POST", {}));
                               await delivery.reload();
                             })
                           }
@@ -344,13 +327,7 @@ const statusOptions = [
 ];
 const statusLabels = Object.fromEntries(statusOptions);
 
-function Conversations({
-  project,
-  reply,
-}: {
-  project: string;
-  reply: (item: Conversation) => void;
-}) {
+function Conversations({ reply }: { reply: (item: Conversation) => void }) {
   const [filters, setFilters] = useState("");
   const [offset, setOffset] = useState(0);
   const pageSize = 30;
@@ -358,10 +335,9 @@ function Conversations({
   const page = useResource(
     () =>
       request<{ items: Conversation[]; total: number }>(
-        project,
         `/conversations?${filters}&limit=${pageSize}&offset=${offset}`,
       ),
-    `${project}:${filters}:${offset}`,
+    `external-mail:${filters}:${offset}`,
   );
   return (
     <section>
@@ -434,11 +410,7 @@ function Conversations({
                       onClick={() =>
                         void action.run(async () => {
                           if (item.unread)
-                            await request(
-                              project,
-                              `/conversations/${item.id}/read`,
-                              json("PUT", {}),
-                            );
+                            await request(`/conversations/${item.id}/read`, json("PUT", {}));
                           window.location.hash = href.inquiry(item.id).slice(1);
                         })
                       }
@@ -489,7 +461,7 @@ const stateLabels = {
   bounced: "バウンス",
 };
 
-function ImportForm({ project, saved }: { project: string; saved: (item: Import) => void }) {
+function ImportForm({ saved }: { saved: (item: Import) => void }) {
   const action = useAction();
   const [manual, setManual] = useState(false);
   const [id, setId] = useState(() => crypto.randomUUID());
@@ -508,7 +480,7 @@ function ImportForm({ project, saved }: { project: string; saved: (item: Import)
         if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024)
           throw new Error("5 MiB 以下の .eml ファイルを選んでください。");
         done(
-          await request(project, `/imports/${id}/eml`, {
+          await request(`/imports/${id}/eml`, {
             method: "PUT",
             headers: { "Content-Type": "message/rfc822" },
             body: file,
@@ -519,7 +491,6 @@ function ImportForm({ project, saved }: { project: string; saved: (item: Import)
       const date = field(form, "receivedAt");
       done(
         await request(
-          project,
           "/imports",
           json("POST", {
             idempotencyKey: id,
@@ -588,17 +559,15 @@ function ImportForm({ project, saved }: { project: string; saved: (item: Import)
 }
 
 function Review({
-  project,
   id,
   changed,
   reply,
 }: {
-  project: string;
   id: string;
   changed: () => void;
   reply: (draft: Draft) => void;
 }) {
-  const detail = useResource(() => request<Detail>(project, `/imports/${id}`), id);
+  const detail = useResource(() => request<Detail>(`/imports/${id}`), id);
   const action = useAction();
   const [index, setIndex] = useState(0);
   const [accepted, setAccepted] = useState<Import>();
@@ -618,7 +587,7 @@ function Review({
                 disabled={action.pending}
                 onClick={() =>
                   void action.run(async () => {
-                    await request(project, `/imports/${id}`, { method: "DELETE" });
+                    await request(`/imports/${id}`, { method: "DELETE" });
                     changed();
                     await detail.reload();
                   })
@@ -661,7 +630,6 @@ function Review({
                   void action.run(async () => {
                     setAccepted(
                       await request(
-                        project,
                         `/imports/${id}/relink`,
                         json("POST", {
                           threadId: field(values, "threadId"),
@@ -716,7 +684,6 @@ function Review({
                   const subject = field(data, "subject");
                   setAccepted(
                     await request(
-                      project,
                       `/imports/${id}/approve`,
                       json("POST", {
                         candidate: index,
@@ -836,12 +803,10 @@ function draftFields(preview: Preview, revision: number): Draft {
 }
 
 function Compose({
-  project,
   identities,
   initial,
   sent,
 }: {
-  project: string;
   identities: Identity[];
   initial?: Draft;
   sent: () => void;
@@ -897,7 +862,6 @@ function Compose({
             onClick={() =>
               void action.run(async () => {
                 await request(
-                  project,
                   `/outbound/${draft.id}/send`,
                   json("POST", { revision: draft.revision }),
                 );
@@ -929,7 +893,6 @@ function Compose({
                 attachments: await attachments(data),
               };
               const result = await request<{ revision: number; preview: Preview }>(
-                project,
                 "/outbound",
                 json("PUT", input),
               );

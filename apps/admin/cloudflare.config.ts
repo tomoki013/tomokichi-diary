@@ -1,7 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
 
-const mailGateway = process.env.EXTERNAL_MAIL_GATEWAY_WORKER;
-
 export default defineConfig({
   worker: {
     name: "tomokichi-diary-admin",
@@ -26,7 +24,6 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       // The API is reached over the internal network, never over the internet.
       API: bindings.worker({ worker: "tomokichi-diary-api" }),
-      ...(mailGateway ? { EXTERNAL_MAIL_GATEWAY: bindings.worker({ worker: mailGateway }) } : {}),
     },
   },
 });

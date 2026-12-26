@@ -93,6 +93,9 @@ type Names =
   | "inquiry.updateTemplate"
   | "inquiry.tickets"
   | "inquiry.ticket"
+  | "inquiry.shareSource"
+  | "inquiry.createShare"
+  | "inquiry.readShared"
   | "inquiry.changeTicket"
   | "inquiry.addNote"
   | "inquiry.compose"
@@ -418,6 +421,21 @@ export const inquiryHandlers: Handlers<Names> = {
       .run();
     return mcpAccess(scope);
   },
+
+  "inquiry.shareSource": async (scope, { ticketId }) =>
+    take(scope, await client(scope).shareSource(ticketId)),
+
+  "inquiry.createShare": async (scope, { ticketId, reviewed, messages }) => {
+    if (!reviewed) throw invalid("共有する文章を確認してください");
+    return take(
+      scope,
+      await client(scope).createShare(ticketId, { reviewed, messages: [...messages] }, who(scope)),
+    );
+  },
+
+  // No `requireReader`: the code itself is the owner's permission, for these words only.
+  "inquiry.readShared": async (scope, { shareCode }) =>
+    take(scope, await client(scope).takeShare(shareCode)),
 
   // Only what was sent: a status change must not clear the next action.
   "inquiry.changeTicket": async (scope, { ticketId, revision, ...change }) => {
