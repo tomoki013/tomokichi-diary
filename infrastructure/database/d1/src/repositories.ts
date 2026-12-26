@@ -13,7 +13,6 @@ import type {
   RankingRepository,
   SearchWordRepository,
   ContactMessageRepository,
-  ContactOutboxRepository,
   RelationRepository,
   Repositories,
   RevisionRepository,
@@ -698,24 +697,6 @@ export function createRepositories(db: SqlDatabase): Repositories {
     },
   };
 
-  const contactOutbox: ContactOutboxRepository = {
-    add: async ({ id, sealed, createdAt }) => {
-      await db
-        .prepare("INSERT INTO contact_outbox (id, sealed, created_at) VALUES (?, ?, ?)")
-        .bind(id, sealed, createdAt)
-        .run();
-    },
-    list: async (limit) =>
-      (await all("SELECT * FROM contact_outbox ORDER BY created_at LIMIT ?", limit)).map((row) => ({
-        id: String(row["id"]),
-        sealed: String(row["sealed"]),
-        createdAt: String(row["created_at"]) as Instant,
-      })),
-    remove: async (id) => {
-      await db.prepare("DELETE FROM contact_outbox WHERE id = ?").bind(id).run();
-    },
-  };
-
   const authors: AuthorRepository = {
     findById: async (id) => {
       const row = await first("SELECT * FROM authors WHERE id = ?", id);
@@ -791,7 +772,6 @@ export function createRepositories(db: SqlDatabase): Repositories {
     rankings,
     searchWords,
     contactMessages,
-    contactOutbox,
     authors,
     aiArtifacts,
     knowledge,

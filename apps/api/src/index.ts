@@ -4,8 +4,6 @@ import type { Env } from "./env.js";
 import { operatorFetch } from "./operator.js";
 import { verifyAccessJwt } from "./access.js";
 
-export { ContactRetry } from "./contact-retry.js";
-
 const MCP_CALLER = "tomokichi-diary-mcp";
 
 const app = createApp();

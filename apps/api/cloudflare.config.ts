@@ -1,4 +1,4 @@
-import { bindings, defineConfig, exports } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig({
   worker: {
@@ -17,8 +17,6 @@ export default defineConfig({
     // Workers Free cron trigger limit.
     // ADMIN_TOKEN is a secret: `cf workers secrets update ADMIN_TOKEN --worker tomokichi-diary-api --type secret_text`.
     // It is never committed, and a missing value closes the admin API.
-    // An alarm, not a cron trigger: it runs only while a contact is waiting.
-    exports: { ContactRetry: exports.durableObject({ storage: "sqlite" }) },
     env: {
       // Where the contact form redirects back to after a submission.
       PUBLIC_SITE_URL: bindings.text("https://tomokichidiary.com"),
@@ -50,17 +48,10 @@ export default defineConfig({
         props: { caller: "tomokichi-diary-api" },
       }),
       MEDIA: bindings.r2({ name: "tomokichi-diary-media" }),
-      // Notices to the owner go through the shared notification hub, which
-      // records and delivers them (service `tomokichi-diary-api`).
-      NOTIFICATION_HUB: bindings.worker({
-        worker: "tomokichi-notification",
-        exportName: "EventPublisher",
-        props: { publisher: "tomokichi-diary-api" },
-      }),
-      CONTACT_RETRY: bindings.durableObject({
-        worker: "tomokichi-diary-api",
-        exportName: "ContactRetry",
-      }),
+      // Each contact notice is sent through the domain-scoped Resend key.
+      // The message contains only a ticket link when the platform filed it.
+      CONTACT_MAIL_FROM: bindings.text("noreply@tomokichidiary.com"),
+      CONTACT_MAIL_TO: bindings.text("tomokichidiary@gmail.com"),
       // Every message is filed on the shared inquiry platform
       // (github.com/tomoki013/inquiry-platform, SDK pinned in package.json)
       // through its `Intake` entrypoint: submit only, no reads. `props` is what

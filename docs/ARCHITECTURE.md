@@ -23,7 +23,6 @@ flowchart LR
   Reader -- "POST /v1/contact, /v1/likes" --> API
   API -- "INQUIRY binding (Intake)" --> Inquiry["inquiry-platform"]
   API -- "INQUIRY_OPERATOR binding (ProjectOperator)" --> Inquiry
-  API -- "NOTIFICATION_HUB binding (EventPublisher)" --> Hub["tomokichi-notification"]
   Agent((AI agent)) --> MCP
   Agent -- "WebMCP tools on article pages" --> Web
   Web -- "images" --> R2

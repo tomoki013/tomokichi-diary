@@ -4,7 +4,7 @@ import type { Logger } from "./ports/logger.js";
 import type { MediaUrlResolver, ObjectStorage } from "./ports/storage.js";
 import type { Repositories } from "./ports/repositories.js";
 import type { AnalyticsPort } from "./ports/analytics.js";
-import type { ContactInbox, ContactOutbox, OperatorNotices } from "./ports/inquiry.js";
+import type { ContactInbox, ContactMailer } from "./ports/inquiry.js";
 
 /** Assembled once per request (API) or per build (site generation). */
 export interface AppContext {
@@ -16,12 +16,10 @@ export interface AppContext {
   readonly mediaUrls: MediaUrlResolver;
   /** Optional so the domain flow never depends on a tracking vendor being available. */
   readonly analytics?: AnalyticsPort;
-  /** Absent where the inquiry platform is not bound. */
+  /** Absent where the inquiry platform is not bound: no copy is kept. */
   readonly inquiry?: ContactInbox;
-  /** Absent without its encryption key: a message the platform refuses is then not accepted. */
-  readonly contactOutbox?: ContactOutbox;
-  /** Absent where the notification hub is not bound. */
-  readonly operatorNotices?: OperatorNotices;
+  /** Absent where mail is not bound: the message reaches the inbox only as the copy. */
+  readonly contactMail?: ContactMailer;
   /**
    * Lets work finish after the response has gone out. Absent where there is
    * no response to outlive (builds, tests without one); work that would have
