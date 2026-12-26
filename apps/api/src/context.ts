@@ -4,7 +4,6 @@ import { createRepositories, fromD1 } from "@tomokichi/infra-d1";
 import { createMediaUrlResolver, createR2Storage } from "@tomokichi/infra-r2";
 import type { Env } from "./env.js";
 import { createLogger } from "./logging.js";
-import { createContactMailer, createResendContactMailBinding } from "./contact-mail.js";
 import { createInquiryInbox } from "./inquiry.js";
 
 /** Composition root: bindings in, ports out. Assembled once per request. */
@@ -18,13 +17,5 @@ export function createContext(env: Env, requestId: string): AppContext {
     mediaUrls: createMediaUrlResolver(env.PUBLIC_MEDIA_URL ?? "https://media.tomokichidiary.com"),
 
     ...(env.INQUIRY ? { inquiry: createInquiryInbox(env.INQUIRY) } : {}),
-    ...(env.MAIL_API_KEY_TOMOKICHI_DIARY && env.CONTACT_MAIL_FROM && env.CONTACT_MAIL_TO
-      ? {
-          contactMail: createContactMailer(
-            createResendContactMailBinding(env.MAIL_API_KEY_TOMOKICHI_DIARY),
-            { from: env.CONTACT_MAIL_FROM, to: env.CONTACT_MAIL_TO },
-          ),
-        }
-      : {}),
   };
 }

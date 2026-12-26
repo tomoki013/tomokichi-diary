@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "@tomokichi/infra-d1/testing-context";
-import type { AppContext, ContactFiled, ContactFiling } from "@tomokichi/application";
+import type { AppContext, ContactFiling } from "@tomokichi/application";
 import type { IntakeBinding } from "@inquiry-platform/sdk";
 import { createApp } from "../app.js";
 import type { Env } from "../env.js";
-import { ADMIN_TICKET_URL, createContactMailer } from "../contact-mail.js";
 import { createInquiryInbox, INQUIRY_PROJECT_BY_LANE, INQUIRY_PROJECT_SLUG } from "../inquiry.js";
 
 /*
@@ -21,8 +20,6 @@ const SITE = "https://tomokichidiary.com";
 let ctx: AppContext;
 let filed: ContactFiling[];
 let accepts: boolean;
-let mailed: { filing: ContactFiling; filed: ContactFiled | null }[];
-let mails: boolean;
 let limiterKeys: string[];
 let limiterAllows: boolean;
 
@@ -78,8 +75,6 @@ function appWith(verifyChallenge: (secret: string, token: string) => Promise<boo
 beforeEach(async () => {
   filed = [];
   accepts = true;
-  mailed = [];
-  mails = true;
   limiterKeys = [];
   limiterAllows = true;
   ctx = {
@@ -88,12 +83,6 @@ beforeEach(async () => {
       file: async (filing) => {
         filed.push(filing);
         return accepts ? { ticketNumber: "TK-000001" } : null;
-      },
-    },
-    contactMail: {
-      send: async (filing, ticket) => {
-        mailed.push({ filing, filed: ticket });
-        return mails;
       },
     },
   };
@@ -106,8 +95,6 @@ describe("POST /v1/contact", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
 
-    // The platform sends the "new ticket" mail; the blog sends none of its own.
-    expect(mailed).toHaveLength(0);
     expect(filed).toHaveLength(1);
     expect(filed[0]).toMatchObject({
       email: "reader@example.com",
@@ -143,13 +130,6 @@ describe("POST /v1/contact", () => {
     expect(response.headers.get("location")).toBe(`${SITE}/contact?error=invalid`);
     expect(limiterKeys).toHaveLength(0);
     expect(filed).toHaveLength(0);
-  });
-
-  it("still mails the inbox when the platform refused, saying so", async () => {
-    const app = appWith(async () => true);
-    accepts = false;
-    await app.request("/v1/contact", form(valid), configured());
-    expect(mailed[0]?.filed).toBeNull();
   });
 
   it("fails closed when a secret or the limiter is missing", async () => {
@@ -218,57 +198,22 @@ describe("POST /v1/contact", () => {
     expect(filed).toHaveLength(0);
   });
 
-  it("accepts when either the mail or the copy went through", async () => {
+  it("accepts a message the platform holds without a number yet", async () => {
     const app = appWith(async () => true);
-    accepts = false;
-    const mailOnly = await app.request("/v1/contact", form(valid), configured());
-    expect(mailOnly.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-
-    accepts = true;
-    mails = false;
-    const copyOnly = await app.request("/v1/contact", form(valid), configured());
-    expect(copyOnly.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
+    ctx = { ...ctx, inquiry: { file: async () => ({ ticketNumber: null }) } };
+    const response = await app.request("/v1/contact", form(valid), configured());
+    expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
   });
 
-  it("tells the sender to try again when neither the mail nor the copy went through", async () => {
+  it("tells the sender to try again when the platform did not take it", async () => {
     const app = appWith(async () => true);
     accepts = false;
-    mails = false;
     const refused = await app.request("/v1/contact", form(valid), configured());
     expect(refused.headers.get("location")).toBe(`${SITE}/contact?error=unavailable`);
 
-    ctx = { ...ctx, inquiry: undefined, contactMail: undefined };
+    ctx = { ...ctx, inquiry: undefined };
     const unbound = await app.request("/v1/contact", form(valid), configured());
     expect(unbound.headers.get("location")).toBe(`${SITE}/contact?error=unavailable`);
-  });
-
-  it("answers once the copy is filed without mailing or leaving work behind", async () => {
-    const app = appWith(async () => true);
-    const pending: Promise<unknown>[] = [];
-    const execution = {
-      waitUntil: (task: Promise<unknown>) => pending.push(task),
-      passThroughOnException: () => {},
-      props: {},
-    };
-    const response = await app.request("/v1/contact", form(valid), configured(), execution);
-    expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-    expect(mailed).toHaveLength(0);
-    expect(pending).toHaveLength(0);
-  });
-
-  it("waits for the mail when the copy could not be filed", async () => {
-    const app = appWith(async () => true);
-    accepts = false;
-    const pending: Promise<unknown>[] = [];
-    const execution = {
-      waitUntil: (task: Promise<unknown>) => pending.push(task),
-      passThroughOnException: () => {},
-      props: {},
-    };
-    const response = await app.request("/v1/contact", form(valid), configured(), execution);
-    expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-    expect(mailed).toHaveLength(1);
-    expect(pending).toHaveLength(0);
   });
 
   it("sends the sender back to the form when something throws", async () => {
@@ -364,59 +309,5 @@ describe("createInquiryInbox", () => {
     const intake = block.slice(0, block.indexOf("}),"));
     expect(intake).toMatch(/exportName: "Intake"/);
     expect(intake).toContain(`projects: ["${INQUIRY_PROJECT_SLUG}"]`);
-  });
-});
-
-describe("createContactMailer", () => {
-  const filing: ContactFiling = {
-    idempotencyKey: "test-filing-1",
-    lane: "media",
-    name: "ともきち",
-    email: "reader@example.com",
-    subject: "お仕事・取材の相談",
-    body: "旅行特集の記事を書いていただけないでしょうか。",
-  };
-  const addresses = { from: "noreply@example.com", to: "inbox@example.com" };
-
-  it("only tells the inbox a filed message arrived, without its content", async () => {
-    const send = vi.fn().mockResolvedValue({ messageId: "m1" });
-    const mailer = createContactMailer({ send }, addresses);
-    expect(await mailer.send(filing, { ticketNumber: "TK-000042" })).toBe(true);
-    const [message] = send.mock.calls[0] as [Record<string, unknown>];
-    expect(message).toMatchObject({
-      to: "inbox@example.com",
-      from: { email: "noreply@example.com" },
-      subject: "[ともきちの旅行日記] 新しいお問い合わせ（メディア・お仕事） TK-000042",
-    });
-    expect(message).not.toHaveProperty("replyTo");
-    for (const secret of [filing.body, filing.name, filing.email, filing.subject]) {
-      expect(message.text).not.toContain(secret);
-    }
-    expect(message.text).toContain(`${ADMIN_TICKET_URL}TK-000042`);
-  });
-
-  it("makes the reader the Reply-To when the platform has no copy", async () => {
-    const send = vi.fn().mockResolvedValue({ messageId: "m1" });
-    expect(await createContactMailer({ send }, addresses).send(filing, null)).toBe(true);
-    const [message] = send.mock.calls[0] as [Record<string, unknown>];
-    expect(message).toMatchObject({
-      replyTo: { name: "ともきち", email: "reader@example.com" },
-      subject: "[ともきちの旅行日記/メディア・お仕事] お仕事・取材の相談",
-    });
-    expect(message.text).toContain(filing.body);
-    expect(message.text).toContain("このメールに返信すると、送信者に届きます。");
-  });
-
-  it("reports a failed send as false instead of throwing", async () => {
-    const send = vi.fn().mockRejectedValue(new Error("destination not verified"));
-    expect(
-      await createContactMailer({ send }, addresses).send(filing, { ticketNumber: "TK-000042" }),
-    ).toBe(false);
-  });
-
-  it("uses the blog's Resend sender and inbox in cloudflare.config.ts", () => {
-    const config = readFileSync(new URL("../../cloudflare.config.ts", import.meta.url), "utf8");
-    expect(config).toContain('CONTACT_MAIL_FROM: bindings.text("noreply@tomokichidiary.com")');
-    expect(config).toContain('CONTACT_MAIL_TO: bindings.text("tomokichidiary@gmail.com")');
   });
 });

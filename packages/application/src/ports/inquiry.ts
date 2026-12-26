@@ -9,7 +9,7 @@ export interface ContactFiling extends ContactSubmission {
 
 /** What the platform gave the message: its ticket, as the admin finds it. */
 export interface ContactFiled {
-  /** e.g. `TK-000123`; null when the platform numbers it later. */
+  /** e.g. `TK-000123`; null while the platform holds the message and files it later. */
   readonly ticketNumber: string | null;
 }
 
@@ -21,15 +21,4 @@ export interface ContactFiled {
 export interface ContactInbox {
   /** Resolves to null when the platform refused or could not be reached. Never throws. */
   file(filing: ContactFiling): Promise<ContactFiled | null>;
-}
-
-/**
- * Tells the blog's own inbox that a message arrived. With a ticket the mail
- * points at it in the admin, where the reply is written; without one (the
- * platform was unreachable) the mail is the only copy, so it carries the
- * reader as Reply-To and is answered from the inbox itself.
- */
-export interface ContactMailer {
-  /** Resolves to false when the mail could not be sent. Never throws. */
-  send(filing: ContactFiling, filed: ContactFiled | null): Promise<boolean>;
 }

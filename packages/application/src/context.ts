@@ -4,7 +4,7 @@ import type { Logger } from "./ports/logger.js";
 import type { MediaUrlResolver, ObjectStorage } from "./ports/storage.js";
 import type { Repositories } from "./ports/repositories.js";
 import type { AnalyticsPort } from "./ports/analytics.js";
-import type { ContactInbox, ContactMailer } from "./ports/inquiry.js";
+import type { ContactInbox } from "./ports/inquiry.js";
 
 /** Assembled once per request (API) or per build (site generation). */
 export interface AppContext {
@@ -16,10 +16,8 @@ export interface AppContext {
   readonly mediaUrls: MediaUrlResolver;
   /** Optional so the domain flow never depends on a tracking vendor being available. */
   readonly analytics?: AnalyticsPort;
-  /** Absent where the inquiry platform is not bound: no copy is kept. */
+  /** Absent where the inquiry platform is not bound: the contact form then accepts nothing. */
   readonly inquiry?: ContactInbox;
-  /** Absent where mail is not bound: the message reaches the inbox only as the copy. */
-  readonly contactMail?: ContactMailer;
   /**
    * Lets work finish after the response has gone out. Absent where there is
    * no response to outlive (builds, tests without one); work that would have
