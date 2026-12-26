@@ -92,7 +92,7 @@ pnpm test
 pnpm --filter @tomokichi/web dev            # :4321
 pnpm --filter @tomokichi/api dev            # :8787
 pnpm export:data && pnpm knowledge:catalog
-pnpm verify:live https://tomokichi-diary-web.tomoki-ttttt.workers.dev
+pnpm verify:live https://tomokichidiary.com
 ```
 
 ## Definition of Done

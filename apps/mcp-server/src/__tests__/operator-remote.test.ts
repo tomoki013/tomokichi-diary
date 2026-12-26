@@ -341,7 +341,10 @@ describe("remote operator tools", () => {
     expect(names).toEqual(expect.arrayContaining(["list_inquiries", "get_inquiry"]));
     for (const name of names)
       expect(
-        name.replace(/^((list|create|update)_inquiry_templates?|list_inquiries|get_inquiry)$/, ""),
+        name.replace(
+          /^((list|create|update)_inquiry_templates?|list_inquiries|get_inquiry|read_approved_inquiry)$/,
+          "",
+        ),
       ).not.toMatch(/inquiry|revoke|review/);
     const refused = await rpc(env, token, {
       method: "tools/call",

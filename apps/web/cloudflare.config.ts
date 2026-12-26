@@ -7,6 +7,8 @@ export default defineConfig({
   worker: {
     name: "tomokichi-diary-web",
     compatibilityDate: "2026-08-01",
+    // Only the custom domain: a second URL would be a copy of the site.
+    workersDev: false,
     observability: { enabled: true },
     assets: {
       // `_redirects` and `_headers` in the build output are honoured here, so the

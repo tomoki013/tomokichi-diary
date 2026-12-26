@@ -130,7 +130,7 @@ function McpAccess({ access }: { access: InquiryMcpAccessDto }) {
       </p>
       <p className="muted">
         一部だけを AI に見せたいときは、全件を許可せずに、各問い合わせの「AI
-        への共有を準備」から見せる部分を選んでください。
+        への共有」から見せる部分を選んでください。
       </p>
       <div className="inline">
         <Button

@@ -92,7 +92,7 @@ describe("tool list", () => {
     const inboxTools = all.filter(
       (name) =>
         !/^(list|create|update)_inquiry_templates?$/.test(name) &&
-        !["list_inquiries", "get_inquiry"].includes(name),
+        !["list_inquiries", "get_inquiry", "read_approved_inquiry"].includes(name),
     );
     expect(inboxTools.some((name) => /inquiry|delete|revoke|review/.test(name))).toBe(false);
     expect(toolsFor("analytics", true).map(([, spec]) => spec.tool!.name)).toEqual([

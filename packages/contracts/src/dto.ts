@@ -369,7 +369,17 @@ export interface InquiryLaneDto {
   readonly label: string;
 }
 
-/** The signature the platform puts under this site's replies. */
+/** One mail of a conversation, or what the owner cleared of it for an AI to read. */
+export interface InquiryExcerptDto {
+  readonly speaker: "customer" | "support";
+  readonly text: string;
+}
+/** A one-time code for `read_approved_inquiry`, good for ten minutes. */
+export interface InquiryShareDto {
+  readonly token: string;
+  readonly expiresAt: string;
+}
+
 /**
  * Whether the Operator MCP may read the inbox (tickets, their messages and
  * addresses). Only the admin turns it on or off; off until it does.
@@ -380,6 +390,7 @@ export interface InquiryMcpAccessDto {
   readonly changedAt: string | null;
 }
 
+/** The signature the platform puts under this site's replies. */
 export interface InquirySignatureDto {
   readonly signature: string;
   /** No signature of its own: replies are signed with the deployment's. */

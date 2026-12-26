@@ -7,7 +7,7 @@
 - `main` 1 本。機能は `feat/*` / `fix/*` / `chore/*` / `codex/*` ブランチから PR（履歴上 26 PR、全て `main` 宛て）。
 - タグは使っていない。`package.json` の `version` は `2.0.0` 固定。
 - `main` に入ったもの = deploy してよいもの。CI（`pnpm run ci`）が緑でなければ merge しない。
-- 環境ブランチ（staging 等）は無い。プレビューは `PUBLIC_INDEXABLE=false` でビルドして workers.dev に出す（noindex + robots 全拒否）。
+- 環境ブランチ（staging 等）は無い。プレビューは `PUBLIC_INDEXABLE=false` でビルドして手元の `pnpm --filter @tomokichi/web preview` で見る。workers.dev は2026-12-27に閉じた（noindex + robots 全拒否）。
 
 ## Versioning
 

@@ -92,7 +92,7 @@ cf は exact で固定する。`apps/chagee` だけは Astro の Cloudflare ア�
 | リンク切れ          | `pnpm check:links`                                                                                        |
 | Lighthouse          | `pnpm perf`（desktop）。mobile で見るなら `pnpm exec lighthouse <url>`                                    |
 | WebMCP              | ブラウザで記事を開き `document.modelContext`。`pnpm check:agents` が生成物を検査                          |
-| MCP 本番            | `pnpm verify:mcp https://mcp.tomokichidiary.com`（移行期間の旧Worker確認はworkers.dev URL）               |
+| MCP 本番            | `pnpm verify:mcp https://mcp.tomokichidiary.com`                                                          |
 | 型                  | `pnpm typecheck` + `pnpm --filter @tomokichi/web exec astro check`（後者は CI 外。2026-09-21 に 0 error） |
 
 ## Common commands

@@ -926,6 +926,28 @@ describe("reading the inbox from the Operator MCP", () => {
     expect(calledWith("addNote")).toHaveLength(0);
   });
 
+  it("lets it read what was shared by code without the general permission, and share nothing", async () => {
+    const { mcp, admin } = apps(await settingsDb());
+    const messages = [{ speaker: "customer" as const, text: "バスの時刻を教えてください" }];
+    answer.createShare = { ok: true, value: { token: "a".repeat(64), expiresAt: "2026-12-27" } };
+    answer.takeShare = { ok: true, value: { messages } };
+    const input = { ticketId: "t1", reviewed: true, messages };
+    expect((await mcp("inquiry.createShare", input)).status).toBe(403);
+    expect((await mcp("inquiry.shareSource", { ticketId: "t1" })).status).toBe(403);
+    expect((await admin("inquiry.createShare", { ...input, reviewed: false })).status).toBe(400);
+    expect(calledWith("createShare")).toHaveLength(0);
+    expect((await admin("inquiry.createShare", input)).status).toBe(200);
+    expect(last("createShare")?.args).toEqual([
+      "tomokichi-diary",
+      "t1",
+      { reviewed: true, messages },
+      { id: "admin-token" },
+    ]);
+    const read = await mcp("inquiry.readShared", { shareCode: "a".repeat(64) });
+    expect(await read.json()).toEqual({ messages });
+    expect((await mcp("inquiry.readShared", { shareCode: "short" })).status).toBe(400);
+  });
+
   it("records each MCP read of the inbox in the operation log", async () => {
     const db = await settingsDb();
     const { mcp, admin } = apps(db);

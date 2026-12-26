@@ -30,7 +30,7 @@ export function NewMail() {
       <Loaded resource={status}>
         {(data) =>
           data.projectId ? (
-            <Identities project={data.projectId} />
+            <Identities />
           ) : (
             <Empty>共通問い合わせ基盤への接続が未設定のため、メールを送れません。</Empty>
           )
@@ -40,16 +40,16 @@ export function NewMail() {
   );
 }
 
-function Identities({ project }: { project: string }) {
+function Identities() {
   const identities = useResource(
-    () => request<Identity[]>(project, "/identities"),
-    `identities:${project}`,
+    () => request<Identity[]>("/identities"),
+    "external-mail:identities",
   );
   return (
     <Loaded resource={identities}>
       {(items) =>
         items.length ? (
-          <Composer project={project} identities={items} />
+          <Composer identities={items} />
         ) : (
           <Empty>
             確認済みの送信元アドレスがありません。共通問い合わせ基盤で設定してください。
@@ -60,7 +60,7 @@ function Identities({ project }: { project: string }) {
   );
 }
 
-function Composer({ project, identities }: { project: string; identities: Identity[] }) {
+function Composer({ identities }: { identities: Identity[] }) {
   const toast = useToast();
   const ids = { from: useId(), subject: useId(), body: useId(), files: useId() };
   const [id] = useState(() => crypto.randomUUID());
@@ -92,7 +92,6 @@ function Composer({ project, identities }: { project: string; identities: Identi
     setBusy(review ? "review" : "save");
     try {
       const result = await request<{ revision: number; preview: Preview }>(
-        project,
         "/outbound",
         json("PUT", {
           id,
@@ -121,10 +120,10 @@ function Composer({ project, identities }: { project: string; identities: Identi
     setError(undefined);
     setBusy("send");
     try {
-      await request(project, `/outbound/${id}/send`, json("POST", { revision }));
+      await request(`/outbound/${id}/send`, json("POST", { revision }));
       toast.info("送信しました");
       // The platform filed it as a ticket: open that conversation when it is known.
-      const sent = await request<Delivery[]>(project, "/outbound").catch(() => []);
+      const sent = await request<Delivery[]>("/outbound").catch(() => []);
       const threadId = sent.find((item) => item.id === id)?.threadId;
       go(threadId ? href.inquiry(threadId) : href.inquiries());
     } catch (cause) {
