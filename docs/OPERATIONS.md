@@ -337,24 +337,18 @@ The owner can stop the anchor comparison from the monetization screen and keep b
 
 The form posts to the versioned `POST /v1/contact` API, which checks the
 honeypot, verifies a Turnstile token, validates the fields, rate-limits the
-sender (one per minute per salted IP hash, `CONTACT_RATE_LIMITER`), then:
+sender (one per minute per salted IP hash, `CONTACT_RATE_LIMITER`), then **files the message on the shared inquiry platform**
+([tomoki013/inquiry-platform](https://github.com/tomoki013/inquiry-platform),
+SDK pinned in `apps/api/package.json`), where it becomes a ticket that is
+worked and answered from the admin's お問い合わせ screen. The platform tells the
+owner about it through the notification hub. This Worker keeps no copy and sends
+no mail.
 
-1. **Files the message on the shared inquiry platform**
-   ([tomoki013/inquiry-platform](https://github.com/tomoki013/inquiry-platform),
-   SDK pinned in `apps/api/package.json`), where it becomes a ticket that is
-   worked and answered from the admin's お問い合わせ screen.
-2. **Tells `tomokichidiary@gmail.com` it arrived.** The mail is only a notice:
-   its lane, the ticket number and a link to the ticket in the admin, with no
-   name, address or message and no Reply-To. Resend sends it from
-   `noreply@tomokichidiary.com` using the domain-scoped
-   `MAIL_API_KEY_TOMOKICHI_DIARY` secret. The message is read and answered in
-   the admin, so the ticket keeps the whole conversation. If filing fails, the
-   email carries the full message and sets the reader as Reply-To; Resend
-   delivers it directly to the fixed inbox as the fallback copy.
-
-The reader sees success when either went through, and `?error=unavailable` only
-when neither did; whichever failed is logged (`contact.not_mailed` /
-`contact.not_filed`).
+When the platform's database cannot take a message, the platform holds it,
+encrypted, and files it by itself later (inquiry-platform
+`docs/operations/deployment.md`, "Held contacts"). The reader sees success then
+too. `?error=unavailable` means the platform did not answer at all; the page
+keeps what was typed, and the API logs `contact.not_filed`.
 
 The ticket goes through the `INQUIRY` service binding to the platform's
 `Intake` entrypoint (`tomokichi-admin-core`), declared in
@@ -362,24 +356,13 @@ The ticket goes through the `INQUIRY` service binding to the platform's
 project slug `tomokichi-diary` must be registered on the platform.
 
 The Turnstile secret, IP hash salt and rate limiter are required for the form.
-`INQUIRY` and Resend are independent storage and notification paths; the form
-reports `unavailable` only when neither succeeds. Without the Resend key, a
-filed ticket is still accepted but no inbox notice is sent:
+So is `INQUIRY`: without the platform the form reports `unavailable`.
 
-| Setting                        | Purpose                                         |
-| ------------------------------ | ----------------------------------------------- |
-| `TURNSTILE_SECRET_KEY`         | Verifies the challenge token                    |
-| `IP_HASH_SALT`                 | Salts the sender hash used for rate limiting    |
-| `MAIL_API_KEY_TOMOKICHI_DIARY` | Sends the ticket notice through Resend          |
-| `CONTACT_RATE_LIMITER`         | Rate Limiting binding in `cloudflare.config.ts` |
-
-Register the domain-scoped Resend key on the Diary API Worker as well as
-`tomokichi-admin-core` (the value is entered interactively and never belongs in
-the repository):
-
-```bash
-pnpm --filter @tomokichi/api exec cf workers secrets update MAIL_API_KEY_TOMOKICHI_DIARY --worker tomokichi-diary-api --type secret_text
-```
+| Setting                | Purpose                                         |
+| ---------------------- | ----------------------------------------------- |
+| `TURNSTILE_SECRET_KEY` | Verifies the challenge token                    |
+| `IP_HASH_SALT`         | Salts the sender hash used for rate limiting    |
+| `CONTACT_RATE_LIMITER` | Rate Limiting binding in `cloudflare.config.ts` |
 
 The public site key (widget `tomokichi-diary-contact`) is built in from
 `apps/web/src/lib/site.ts`; `PUBLIC_TURNSTILE_SITE_KEY` overrides it, and an
@@ -394,8 +377,7 @@ the `contact` widget action.
 What a reader can pick (記事について, お仕事・取材の相談, …) and which lane (動線)
 each choice belongs to — `general` (一般) or `media` (メディア・お仕事) — is one
 table, `packages/domain/src/rules/contact-topics.ts`. The form's choices, the
-lane a message is filed under, the tag on the notification mail and the lane
-badge in the admin all come from it. The form posts a topic's key (its label is
+lane a message is filed under and the lane badge in the admin all come from it. The form posts a topic's key (its label is
 still accepted from older pages) and the ticket is filed with the label as its
 subject, which is how the admin recovers the lane; renaming a label moves the
 old wording to the topic's `aliases`.
@@ -552,7 +534,7 @@ summary, body length, a canonical route, and a cover image with alt text.
 
 ## 問い合わせの返信メールと配信通知
 
-- 管理画面の差出人は `contact@tomokichidiary.com`。フォームの運営宛て新着通知は引き続き `noreply@tomokichidiary.com`。
+- 管理画面の差出人は `contact@tomokichidiary.com`。フォームの新着は通知基盤が知らせる。
 - 返信画面の「名乗り」で「ともきちの旅行日記を運営しております、髙木です。」「ともきちの旅行日記を運営しております、ともきちです。」を切り替えられる。回答本文を保持して冒頭だけを置き換える。
 - 一次受付メールの実際の Message-ID を `In-Reply-To` と `References` に付け、管理画面の回答を同じ会話の返信として送る。送信 API が返す transport ID と、受信側のメールに付く Message-ID は別の識別子。仮の ID を実際の配信 ID として使わない。
 - Resend の Webhook：URL `https://api.tomokichidiary.com/webhooks/resend`、イベント `email.sent`。Signing secret は Diary API の `RESEND_WEBHOOK_SECRET` に登録する。API キーとは別の値であり、チャットや Git へ貼らない。

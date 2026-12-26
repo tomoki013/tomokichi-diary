@@ -48,10 +48,6 @@ export default defineConfig({
         props: { caller: "tomokichi-diary-api" },
       }),
       MEDIA: bindings.r2({ name: "tomokichi-diary-media" }),
-      // Each contact notice is sent through the domain-scoped Resend key.
-      // The message contains only a ticket link when the platform filed it.
-      CONTACT_MAIL_FROM: bindings.text("noreply@tomokichidiary.com"),
-      CONTACT_MAIL_TO: bindings.text("tomokichidiary@gmail.com"),
       // Every message is filed on the shared inquiry platform
       // (github.com/tomoki013/inquiry-platform, SDK pinned in package.json)
       // through its `Intake` entrypoint: submit only, no reads. `props` is what

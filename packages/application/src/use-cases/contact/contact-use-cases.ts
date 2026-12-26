@@ -18,20 +18,13 @@ export interface ContactInput extends ContactSubmission {
 
 /**
  * A new message is filed on the shared inquiry platform, where it is worked and
- * answered from this site's admin, and the blog's inbox is told it arrived.
- * Nothing is written to D1: the `contact_messages` table only holds what
- * arrived before the switch.
+ * answered from this site's admin, and which tells the owner it arrived. The
+ * blog keeps no copy and sends no mail: when its own database is down, the
+ * platform holds the message and files it later. If the platform does not
+ * answer at all, the reader is told and keeps what they typed.
  *
  * `subject` is the topic the reader picked (its key, or its label from an
- * older page); it is filed under the topic's label and lane. Filing goes first
- * so the mail can point at the ticket. Accepted when either arrived, so the
- * message always exists somewhere the owner looks; whichever failed is logged.
- * Refused only when neither did.
- *
- * Once the filing is in, the inquiry platform tells the inbox (the same
- * "new ticket" mail the Studio gets, with the number and a link), so the blog
- * sends nothing of its own. Only when filing failed does the blog mail the
- * whole message, and waits for it: it is then the one place the message exists.
+ * older page); it is filed under the topic's label and lane.
  */
 export async function submitContactMessage(
   ctx: AppContext,
@@ -56,21 +49,13 @@ export async function submitContactMessage(
     subject: topic.label,
     body: input.body.trim(),
   };
-  // Neither may throw; an unbound one counts as failed.
+  // Never throws; an unbound platform counts as failed.
   const filed = ctx.inquiry ? await ctx.inquiry.file(filing) : null;
-  if (filed) {
-    ctx.logger.info("contact.accepted", { mailed: "platform", filed: true, lane: topic.lane });
-    return ok(null);
-  }
-  const mailed = ctx.contactMail ? await ctx.contactMail.send(filing, filed) : false;
-  if (!mailed) ctx.logger.error("contact.not_mailed", { code: "API_INTERNAL" });
-  if (!filed) ctx.logger.error("contact.not_filed", { code: "API_INTERNAL" });
-  // A success with neither would mean a message that exists nowhere.
-  if (!mailed && !filed) {
+  if (!filed) {
+    ctx.logger.error("contact.not_filed", { code: "API_INTERNAL" });
     return err<null>({ code: "API_INTERNAL", message: "お問い合わせを受け付けられませんでした" });
   }
-
-  ctx.logger.info("contact.accepted", { mailed, filed: filed !== null, lane: topic.lane });
+  ctx.logger.info("contact.accepted", { numbered: filed.ticketNumber !== null, lane: topic.lane });
   return ok(null);
 }
 
