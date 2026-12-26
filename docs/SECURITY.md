@@ -7,7 +7,7 @@
 | 面                                             | 入口                                               | 守っているもの                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 公開サイト（`tomokichi-diary-web`）            | 静的アセットのみ。Worker コード無し（`main` 無し） | 攻撃面が無い。`_headers` で `nosniff` / `Referrer-Policy`。CSP は未設定（inline script があるため nonce 化が要る）                                                                                                                                                                                                                                                                                                                       |
-| `POST /v1/contact`                             | 誰でも                                             | Turnstile（`action=contact` + hostname）、honeypot、本文の検証、IP ハッシュのレート制限（Rate Limiting binding）、共通お問い合わせ基盤へ引き渡し。secrets / limiter 未設定なら **500 で閉じる**、基盤が受け付けなければ `?error=unavailable`                                                                                                                                                                                             |
+| `POST /v1/contact`                             | 誰でも                                             | Turnstile（`action=contact` + hostname）、honeypot、本文の検証、IP ハッシュのレート制限（Rate Limiting binding）、暗号化して一時保存、共通お問い合わせ基盤へ引き渡し。secrets / limiter 未設定なら **500 で閉じる**、基盤が受け付けなければ `?error=unavailable`                                                                                                                                                                         |
 | `GET/POST /v1/likes/:id`                       | 誰でも                                             | `visitorId` の形（20〜80 文字 ASCII）、公開記事のみ。**レート制限なし**                                                                                                                                                                                                                                                                                                                                                                  |
 | `/v1/admin/*`                                  | Admin SPA（same-origin `/api`）/ 直接              | Cloudflare Access（hostname）+ Worker で JWT 再検証（aud / iss / exp / iat / RS256 / kid）または `ADMIN_TOKEN`（定数時間比較）。両方無ければ閉じる                                                                                                                                                                                                                                                                                       |
 | `/v1/admin/inquiry/*`                          | Admin SPA                                          | 上の admin ゲートの内側。共通お問い合わせ基盤の `ProjectOperator` を Service Binding で呼ぶ（`props` で `tomokichi-diary` のみ許可。基盤側が一覧を絞り、他 Project のチケットは 404）。`admin.tmkch.io` と Access には何も置かない。送る本文はフィールド単位で組み立て直す（返信は本文と冪等キーのみ。宛先・件名は基盤が決める）。基盤のエラー詳細は返さない。操作者は Access の subject（メールアドレスではない）として基盤の監査に残る |
@@ -20,7 +20,7 @@
 ## Secret handling
 
 - リポジトリに秘密は無い。`.env.example` は公開値のみ。
-- API の secrets は `cf workers secrets update <NAME> --worker tomokichi-diary-api --type secret_text`（`ADMIN_TOKEN`, `TURNSTILE_SECRET_KEY`, `IP_HASH_SALT`, `LIKE_HASH_SALT`, `MAIL_API_KEY_TOMOKICHI_DIARY`）。Diary 用 Resend key は Core と Diary API の両方へドメイン送信専用 Secret として登録し、リポジトリへ置かない。`IP_HASH_SALT` を変えるとレート制限の履歴が切れる（害は無い）。
+- API の secrets は `cf workers secrets update <NAME> --worker tomokichi-diary-api --type secret_text`（`ADMIN_TOKEN`, `TURNSTILE_SECRET_KEY`, `IP_HASH_SALT`, `LIKE_HASH_SALT`, `CONTACT_OUTBOX_KEY`）。本 API はメールを送らない。Diary 用 Resend key は Core だけが使う。`IP_HASH_SALT` を変えるとレート制限の履歴が切れる（害は無い）。
 - `ACCESS_AUD` / `ACCESS_TEAM_DOMAIN` は vars（トークンの claim なので秘密ではない）。
 - `ADMIN_TOKEN` は Access 導入後は **削除してよい**（`OPERATIONS.md` API_UNAUTHORIZED）。残っている間は 2 つの入口がある。
 - Admin SPA は token を `localStorage`（remember）か `sessionStorage` に置く。同一 origin に第三者スクリプトが無いことが前提（`api.ts` コメント）。
@@ -33,22 +33,23 @@
 
 ## Data protection
 
-| データ                 | 場所                   | 扱い                                                                                   |
-| ---------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
-| 記事・revision・関係   | D1 + `export/`（git）  | 公開情報。`export/` は vendor-neutral backup を兼ねる（ADR 0006）                      |
-| お問い合わせ           | 共通お問い合わせ基盤   | 名前・メール・本文を `Intake` binding で基盤へ渡す。本 API は保存しない。IP は渡さない |
-| 旧お問い合わせ         | D1 `contact_messages`  | 切替前の分のみ。送信者 IP は **salted hash のみ**。Admin でのみ閲覧                    |
-| likes                  | D1                     | `visitorId` の salted hash のみ                                                        |
-| AI 生成物              | D1 `ai_artifacts`      | 人が採用するまで表示に使わない（ADR 0004）                                             |
-| メディア原本           | `media/`（git 外）+ R2 | 公開                                                                                   |
-| 旧サイトのベースライン | `migration/*.json`     | URL・SEO・リンク。個人情報なし                                                         |
+| データ                 | 場所                   | 扱い                                                                                                       |
+| ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 記事・revision・関係   | D1 + `export/`（git）  | 公開情報。`export/` は vendor-neutral backup を兼ねる（ADR 0006）                                          |
+| お問い合わせ           | 共通お問い合わせ基盤   | 名前・メール・本文を `Intake` binding で基盤へ渡す。IP は渡さない                                          |
+| 登録待ちのお問い合わせ | D1 `contact_outbox`    | 基盤に渡るまでの控え。全体を AES-256-GCM で暗号化（鍵は `CONTACT_OUTBOX_KEY`）。基盤が受け付けたら行を消す |
+| 旧お問い合わせ         | D1 `contact_messages`  | 切替前の分のみ。送信者 IP は **salted hash のみ**。Admin でのみ閲覧                                        |
+| likes                  | D1                     | `visitorId` の salted hash のみ                                                                            |
+| AI 生成物              | D1 `ai_artifacts`      | 人が採用するまで表示に使わない（ADR 0004）                                                                 |
+| メディア原本           | `media/`（git 外）+ R2 | 公開                                                                                                       |
+| 旧サイトのベースライン | `migration/*.json`     | URL・SEO・リンク。個人情報なし                                                                             |
 
-本 API が持つ個人情報は切替前の `contact_messages` だけ。保持期限のルールは無い（未決定。`DECISIONS.md`）。新しいお問い合わせの保持は基盤側の規則に従う。
+本 API が持つ個人情報は、切替前の `contact_messages` と、基盤に渡るまでの `contact_outbox`（暗号化）だけ。保持期限のルールは無い（未決定。`DECISIONS.md`）。新しいお問い合わせの保持は基盤側の規則に従う。
 
 ## Encryption
 
 - 通信: HTTPS（Cloudflare）。HSTS はゾーン設定（Worker では出していない）。
-- 保存: D1 / R2 の暗号化は Cloudflare 既定。アプリ側の暗号化は無い。
+- 保存: D1 / R2 の暗号化は Cloudflare 既定。アプリ側で暗号化するのは `contact_outbox` だけ。
 - ハッシュ: SHA-256 + salt（IP、visitorId）。
 
 ## Logging policy

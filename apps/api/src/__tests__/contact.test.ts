@@ -1,11 +1,19 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "@tomokichi/infra-d1/testing-context";
-import type { AppContext, ContactFiled, ContactFiling } from "@tomokichi/application";
+import {
+  fixedClock,
+  retryContacts,
+  type AppContext,
+  type ContactFiling,
+  type OperatorNotice,
+} from "@tomokichi/application";
+import { instantFrom } from "@tomokichi/domain";
 import type { IntakeBinding } from "@inquiry-platform/sdk";
 import { createApp } from "../app.js";
 import type { Env } from "../env.js";
-import { ADMIN_TICKET_URL, createContactMailer } from "../contact-mail.js";
+import { createContactOutbox } from "../contact-outbox.js";
+import { createOperatorNotices, NOTICE_SERVICE } from "../operator-notices.js";
 import { createInquiryInbox, INQUIRY_PROJECT_BY_LANE, INQUIRY_PROJECT_SLUG } from "../inquiry.js";
 
 /*
@@ -17,12 +25,14 @@ import { createInquiryInbox, INQUIRY_PROJECT_BY_LANE, INQUIRY_PROJECT_SLUG } fro
  */
 
 const SITE = "https://tomokichidiary.com";
+const KEY = btoa("0123456789abcdef0123456789abcdef");
 
 let ctx: AppContext;
 let filed: ContactFiling[];
 let accepts: boolean;
-let mailed: { filing: ContactFiling; filed: ContactFiled | null }[];
-let mails: boolean;
+let notices: OperatorNotice[];
+let hubAccepts: boolean;
+let woken: number;
 let limiterKeys: string[];
 let limiterAllows: boolean;
 
@@ -78,36 +88,45 @@ function appWith(verifyChallenge: (secret: string, token: string) => Promise<boo
 beforeEach(async () => {
   filed = [];
   accepts = true;
-  mailed = [];
-  mails = true;
+  notices = [];
+  hubAccepts = true;
+  woken = 0;
   limiterKeys = [];
   limiterAllows = true;
+  const base = await createTestContext();
   ctx = {
-    ...(await createTestContext()),
+    ...base,
     inquiry: {
       file: async (filing) => {
         filed.push(filing);
         return accepts ? { ticketNumber: "TK-000001" } : null;
       },
     },
-    contactMail: {
-      send: async (filing, ticket) => {
-        mailed.push({ filing, filed: ticket });
-        return mails;
+    contactOutbox: createContactOutbox(base.repos.contactOutbox, KEY, {
+      getByName: () => ({
+        wake: async () => {
+          woken++;
+        },
+      }),
+    }),
+    operatorNotices: {
+      publish: async (notice) => {
+        notices.push(notice);
+        return hubAccepts;
       },
     },
   };
 });
 
 describe("POST /v1/contact", () => {
-  it("files a valid submission, leaves the alert to the platform and redirects back with ?sent=1", async () => {
+  it("files a valid submission, keeps no copy and redirects back with ?sent=1", async () => {
     const app = appWith(async (secret, token) => secret === "secret" && token === "token-ok");
     const response = await app.request("/v1/contact", form(valid), configured());
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
 
-    // The platform sends the "new ticket" mail; the blog sends none of its own.
-    expect(mailed).toHaveLength(0);
+    // The platform announces the new ticket; the blog sends nothing of its own.
+    expect(notices).toHaveLength(0);
     expect(filed).toHaveLength(1);
     expect(filed[0]).toMatchObject({
       email: "reader@example.com",
@@ -118,7 +137,8 @@ describe("POST /v1/contact", () => {
     // The address reaches the limiter only as a salted hash, and the platform not at all.
     expect(limiterKeys[0]).not.toContain("203.0.113.5");
     expect(JSON.stringify(filed[0])).not.toContain("203.0.113.5");
-    // Nothing is kept locally any more.
+    // The copy made before filing is gone.
+    expect(await ctx.repos.contactOutbox.list(10)).toHaveLength(0);
     expect(await ctx.repos.contactMessages.list(10)).toHaveLength(0);
   });
 
@@ -143,13 +163,6 @@ describe("POST /v1/contact", () => {
     expect(response.headers.get("location")).toBe(`${SITE}/contact?error=invalid`);
     expect(limiterKeys).toHaveLength(0);
     expect(filed).toHaveLength(0);
-  });
-
-  it("still mails the inbox when the platform refused, saying so", async () => {
-    const app = appWith(async () => true);
-    accepts = false;
-    await app.request("/v1/contact", form(valid), configured());
-    expect(mailed[0]?.filed).toBeNull();
   });
 
   it("fails closed when a secret or the limiter is missing", async () => {
@@ -218,57 +231,41 @@ describe("POST /v1/contact", () => {
     expect(filed).toHaveLength(0);
   });
 
-  it("accepts when either the mail or the copy went through", async () => {
+  it("accepts and keeps an encrypted copy when the platform refused", async () => {
     const app = appWith(async () => true);
     accepts = false;
-    const mailOnly = await app.request("/v1/contact", form(valid), configured());
-    expect(mailOnly.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-
-    accepts = true;
-    mails = false;
-    const copyOnly = await app.request("/v1/contact", form(valid), configured());
-    expect(copyOnly.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-  });
-
-  it("tells the sender to try again when neither the mail nor the copy went through", async () => {
-    const app = appWith(async () => true);
-    accepts = false;
-    mails = false;
-    const refused = await app.request("/v1/contact", form(valid), configured());
-    expect(refused.headers.get("location")).toBe(`${SITE}/contact?error=unavailable`);
-
-    ctx = { ...ctx, inquiry: undefined, contactMail: undefined };
-    const unbound = await app.request("/v1/contact", form(valid), configured());
-    expect(unbound.headers.get("location")).toBe(`${SITE}/contact?error=unavailable`);
-  });
-
-  it("answers once the copy is filed without mailing or leaving work behind", async () => {
-    const app = appWith(async () => true);
-    const pending: Promise<unknown>[] = [];
-    const execution = {
-      waitUntil: (task: Promise<unknown>) => pending.push(task),
-      passThroughOnException: () => {},
-      props: {},
-    };
-    const response = await app.request("/v1/contact", form(valid), configured(), execution);
+    const response = await app.request("/v1/contact", form(valid), configured());
     expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-    expect(mailed).toHaveLength(0);
-    expect(pending).toHaveLength(0);
+    expect(woken).toBe(1);
+
+    const rows = await ctx.repos.contactOutbox.list(10);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe(filed[0]?.idempotencyKey);
+    for (const secret of [valid.name, valid.email, valid.body])
+      expect(JSON.stringify(rows)).not.toContain(secret);
+    expect((await ctx.contactOutbox?.waiting(10))?.[0]?.filing).toEqual(filed[0]);
   });
 
-  it("waits for the mail when the copy could not be filed", async () => {
+  it("accepts a filed message even when no copy could be made", async () => {
+    const app = appWith(async () => true);
+    ctx = { ...ctx, contactOutbox: undefined };
+    const response = await app.request("/v1/contact", form(valid), configured());
+    expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
+  });
+
+  it("tells the sender to try again when it was neither filed nor stored", async () => {
     const app = appWith(async () => true);
     accepts = false;
-    const pending: Promise<unknown>[] = [];
-    const execution = {
-      waitUntil: (task: Promise<unknown>) => pending.push(task),
-      passThroughOnException: () => {},
-      props: {},
-    };
-    const response = await app.request("/v1/contact", form(valid), configured(), execution);
-    expect(response.headers.get("location")).toBe(`${SITE}/contact?sent=1`);
-    expect(mailed).toHaveLength(1);
-    expect(pending).toHaveLength(0);
+    for (const contactOutbox of [
+      undefined,
+      createContactOutbox(ctx.repos.contactOutbox, "not a key", {
+        getByName: () => ({ wake: async () => {} }),
+      }),
+    ]) {
+      ctx = { ...ctx, contactOutbox };
+      const refused = await app.request("/v1/contact", form(valid), configured());
+      expect(refused.headers.get("location")).toBe(`${SITE}/contact?error=unavailable`);
+    }
   });
 
   it("sends the sender back to the form when something throws", async () => {
@@ -367,56 +364,92 @@ describe("createInquiryInbox", () => {
   });
 });
 
-describe("createContactMailer", () => {
-  const filing: ContactFiling = {
-    idempotencyKey: "test-filing-1",
-    lane: "media",
-    name: "ともきち",
-    email: "reader@example.com",
-    subject: "お仕事・取材の相談",
-    body: "旅行特集の記事を書いていただけないでしょうか。",
+const MINUTE = 60_000;
+const later = (ms: number) => ({ ...ctx, clock: fixedClock(instantFrom(Date.now() + ms)) });
+
+/** Leaves one message waiting, as a submission during an outage does. */
+async function outage() {
+  accepts = false;
+  await appWith(async () => true).request("/v1/contact", form(valid), configured());
+}
+
+describe("retryContacts", () => {
+  it("files a waiting message under its own key once the platform is back", async () => {
+    await outage();
+    accepts = true;
+    expect(await retryContacts(later(MINUTE))).toBeNull();
+    expect(filed).toHaveLength(2);
+    expect(filed[1]).toEqual(filed[0]);
+    expect(await ctx.repos.contactOutbox.list(10)).toHaveLength(0);
+    expect(notices).toHaveLength(0);
+  });
+
+  it("tells the owner, without the message, while it is still waiting", async () => {
+    await outage();
+    expect(await retryContacts(later(0))).toBe(MINUTE);
+    expect(notices).toHaveLength(0);
+
+    expect(await retryContacts(later(2 * MINUTE))).toBe(5 * MINUTE);
+    expect(await retryContacts(later(90 * MINUTE))).toBe(30 * MINUTE);
+    expect(await retryContacts(later(25 * 60 * MINUTE))).toBe(30 * MINUTE);
+    // The hub drops a repeated id: one notice now, one a day after that.
+    expect(new Set(notices.map(({ id }) => id)).size).toBe(2);
+    expect(notices.map(({ requiresAction }) => requiresAction)).toEqual([false, false, true]);
+    for (const secret of [valid.name, valid.email, valid.body])
+      expect(JSON.stringify(notices)).not.toContain(secret);
+    expect(await ctx.repos.contactOutbox.list(10)).toHaveLength(1);
+  });
+
+  it("asks again soon when the hub did not take the notice", async () => {
+    await outage();
+    hubAccepts = false;
+    expect(await retryContacts(later(90 * MINUTE))).toBe(5 * MINUTE);
+  });
+
+  it("keeps a message it cannot decrypt and still files the others", async () => {
+    await outage();
+    await ctx.repos.contactOutbox.add({
+      id: "other-key",
+      sealed: "v1.AAAA.AAAA",
+      createdAt: instantFrom(Date.now() - 1000),
+    });
+    accepts = true;
+    expect(await retryContacts(later(2 * MINUTE))).toBe(5 * MINUTE);
+    expect((await ctx.repos.contactOutbox.list(10)).map(({ id }) => id)).toEqual(["other-key"]);
+    expect(notices).toHaveLength(1);
+  });
+
+  it("has nothing to do without waiting messages", async () => {
+    expect(await retryContacts(ctx)).toBeNull();
+  });
+});
+
+describe("createOperatorNotices", () => {
+  const notice: OperatorNotice = {
+    id: "n1",
+    kind: "contact.waiting",
+    title: "t",
+    body: "b",
+    requiresAction: false,
   };
-  const addresses = { from: "noreply@example.com", to: "inbox@example.com" };
 
-  it("only tells the inbox a filed message arrived, without its content", async () => {
-    const send = vi.fn().mockResolvedValue({ messageId: "m1" });
-    const mailer = createContactMailer({ send }, addresses);
-    expect(await mailer.send(filing, { ticketNumber: "TK-000042" })).toBe(true);
-    const [message] = send.mock.calls[0] as [Record<string, unknown>];
-    expect(message).toMatchObject({
-      to: "inbox@example.com",
-      from: { email: "noreply@example.com" },
-      subject: "[ともきちの旅行日記] 新しいお問い合わせ（メディア・お仕事） TK-000042",
-    });
-    expect(message).not.toHaveProperty("replyTo");
-    for (const secret of [filing.body, filing.name, filing.email, filing.subject]) {
-      expect(message.text).not.toContain(secret);
+  it("counts only a recorded notice as delivered", async () => {
+    for (const [status, delivered] of [
+      ["accepted", true],
+      ["conflict", true],
+      ["ignored", false],
+      ["unauthorized", false],
+    ] as const) {
+      const publish = vi.fn().mockResolvedValue({ status });
+      expect(await createOperatorNotices({ publish }).publish(notice)).toBe(delivered);
+      expect(publish).toHaveBeenCalledWith(NOTICE_SERVICE, notice);
     }
-    expect(message.text).toContain(`${ADMIN_TICKET_URL}TK-000042`);
+    const down = vi.fn().mockRejectedValue(new Error("hub is down"));
+    expect(await createOperatorNotices({ publish: down }).publish(notice)).toBe(false);
   });
 
-  it("makes the reader the Reply-To when the platform has no copy", async () => {
-    const send = vi.fn().mockResolvedValue({ messageId: "m1" });
-    expect(await createContactMailer({ send }, addresses).send(filing, null)).toBe(true);
-    const [message] = send.mock.calls[0] as [Record<string, unknown>];
-    expect(message).toMatchObject({
-      replyTo: { name: "ともきち", email: "reader@example.com" },
-      subject: "[ともきちの旅行日記/メディア・お仕事] お仕事・取材の相談",
-    });
-    expect(message.text).toContain(filing.body);
-    expect(message.text).toContain("このメールに返信すると、送信者に届きます。");
-  });
-
-  it("reports a failed send as false instead of throwing", async () => {
-    const send = vi.fn().mockRejectedValue(new Error("destination not verified"));
-    expect(
-      await createContactMailer({ send }, addresses).send(filing, { ticketNumber: "TK-000042" }),
-    ).toBe(false);
-  });
-
-  it("uses the blog's Resend sender and inbox in cloudflare.config.ts", () => {
+  it("publishes as itself in cloudflare.config.ts", () => {
     const config = readFileSync(new URL("../../cloudflare.config.ts", import.meta.url), "utf8");
-    expect(config).toContain('CONTACT_MAIL_FROM: bindings.text("noreply@tomokichidiary.com")');
-    expect(config).toContain('CONTACT_MAIL_TO: bindings.text("tomokichidiary@gmail.com")');
+    expect(config).toContain(`props: { publisher: "${NOTICE_SERVICE}" }`);
   });
 });

@@ -12,8 +12,8 @@ import type { AppEnv } from "../app.js";
  * the site with the result in the query string. Either way every outcome,
  * including an unexpected error, ends as one of `ContactResult`; the sender
  * never sees a bare error body from the API origin. What passes the checks here
- * is filed on the shared inquiry platform and announced to the blog's inbox;
- * this Worker keeps no copy.
+ * is filed on the shared inquiry platform; this Worker keeps an encrypted copy
+ * only until the platform has it.
  */
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 

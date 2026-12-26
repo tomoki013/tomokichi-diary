@@ -1,5 +1,6 @@
 import type { AffiliateProviderRepository, MonetizationRepository } from "./monetization.js";
 import type {
+  Instant,
   AIArtifact,
   Article,
   ArticleCategory,
@@ -222,6 +223,20 @@ export interface ContactMessageRepository {
   countUnread(): Promise<number>;
 }
 
+/** Contacts the inquiry platform does not have yet, as the API sealed them. */
+export interface ContactOutboxRepository {
+  add(row: SealedContact): Promise<void>;
+  /** Oldest first. */
+  list(limit: number): Promise<readonly SealedContact[]>;
+  remove(id: string): Promise<void>;
+}
+
+export interface SealedContact {
+  readonly id: string;
+  readonly sealed: string;
+  readonly createdAt: Instant;
+}
+
 export interface AuthorRepository {
   findById(id: AuthorId): Promise<Author | null>;
   listAll(): Promise<readonly Author[]>;
@@ -295,6 +310,7 @@ export interface Repositories {
   readonly rankings: RankingRepository;
   readonly searchWords: SearchWordRepository;
   readonly contactMessages: ContactMessageRepository;
+  readonly contactOutbox: ContactOutboxRepository;
   readonly authors: AuthorRepository;
   readonly aiArtifacts: AIArtifactRepository;
   readonly knowledge: KnowledgeRepository;

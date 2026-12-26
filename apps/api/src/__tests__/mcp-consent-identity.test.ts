@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("cloudflare:workers", () => ({
+  DurableObject: class {
+    readonly mocked = true;
+  },
   WorkerEntrypoint: class {
     readonly mocked = true;
   },

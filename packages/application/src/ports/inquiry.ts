@@ -1,4 +1,4 @@
-import type { ContactLane, ContactSubmission } from "@tomokichi/domain";
+import type { ContactLane, ContactSubmission, Instant } from "@tomokichi/domain";
 
 export interface ContactFiling extends ContactSubmission {
   /** Unique per submission, so a retried hand-off cannot open a second ticket. */
@@ -15,21 +15,45 @@ export interface ContactFiled {
 
 /**
  * Where a reader's message is kept, worked and answered: the shared inquiry
- * platform, through this site's admin. The blog does not store messages
- * itself; it validates them and hands them over.
+ * platform, through this site's admin. The blog keeps a message only until the
+ * platform has it (`ContactOutbox`).
  */
 export interface ContactInbox {
   /** Resolves to null when the platform refused or could not be reached. Never throws. */
   file(filing: ContactFiling): Promise<ContactFiled | null>;
 }
 
-/**
- * Tells the blog's own inbox that a message arrived. With a ticket the mail
- * points at it in the admin, where the reply is written; without one (the
- * platform was unreachable) the mail is the only copy, so it carries the
- * reader as Reply-To and is answered from the inbox itself.
- */
-export interface ContactMailer {
-  /** Resolves to false when the mail could not be sent. Never throws. */
-  send(filing: ContactFiling, filed: ContactFiled | null): Promise<boolean>;
+export interface WaitingContact {
+  readonly id: string;
+  readonly createdAt: Instant;
+  /** Null when it cannot be decrypted (the key was changed). The row is kept. */
+  readonly filing: ContactFiling | null;
+}
+
+/** The blog's own encrypted copy of a message the platform does not have yet. */
+export interface ContactOutbox {
+  /**
+   * Stores the message and makes sure `retryContacts` runs soon. Resolves to
+   * false when it could not be stored. Never throws.
+   */
+  add(filing: ContactFiling): Promise<boolean>;
+  /** Oldest first. */
+  waiting(limit: number): Promise<readonly WaitingContact[]>;
+  remove(id: string): Promise<void>;
+}
+
+export interface OperatorNotice {
+  /** The notification hub delivers one notice per id, however often it is sent. */
+  readonly id: string;
+  readonly kind: string;
+  readonly title: string;
+  /** Never a reader's name, address or message. */
+  readonly body: string;
+  readonly requiresAction: boolean;
+}
+
+/** The shared notification hub: the only way this site reaches its owner. */
+export interface OperatorNotices {
+  /** Resolves to false when the hub did not take it. Never throws. */
+  publish(notice: OperatorNotice): Promise<boolean>;
 }

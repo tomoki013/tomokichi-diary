@@ -1,6 +1,8 @@
 import type { D1Like } from "@tomokichi/infra-d1";
 import type { R2Like } from "@tomokichi/infra-r2";
 import type { IntakeBinding, ProjectOperatorApi } from "@inquiry-platform/sdk";
+import type { ContactRetryNamespace } from "./contact-outbox.js";
+import type { NotificationHub } from "./operator-notices.js";
 
 /**
  * The Worker's bindings and configuration. This is the only place in the API
@@ -41,16 +43,16 @@ export interface Env {
   TURNSTILE_EXPECTED_HOSTNAME?: string;
   /** Salt for the sender-address hash used to rate-limit the contact form. */
   IP_HASH_SALT?: string;
-  /** The inquiry platform's `Intake` entrypoint: where a copy of each contact is kept. */
+  /** The inquiry platform's `Intake` entrypoint: where each contact is kept. */
   INQUIRY?: IntakeBinding;
-  /** Domain-scoped Resend key used for the contact-form notification email. */
-  MAIL_API_KEY_TOMOKICHI_DIARY?: string;
+  /** Base64 of 32 random bytes: seals contacts the inquiry platform does not have yet. */
+  CONTACT_OUTBOX_KEY?: string;
+  /** Files those contacts later; see contact-retry.ts. */
+  CONTACT_RETRY?: ContactRetryNamespace;
+  /** The notification hub's `EventPublisher` entrypoint. */
+  NOTIFICATION_HUB?: NotificationHub;
   /** Resend email.sent webhook signing secret, never an API sending key. */
   RESEND_WEBHOOK_SECRET?: string;
-  /** Sender address on the verified Resend domain. */
-  CONTACT_MAIL_FROM?: string;
-  /** The blog's inbox for contact-form notifications. */
-  CONTACT_MAIL_TO?: string;
   /** One contact submission per sender per minute. Unset means the form refuses. */
   CONTACT_RATE_LIMITER?: RateLimit;
   /**
