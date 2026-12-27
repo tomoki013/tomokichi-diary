@@ -8,14 +8,7 @@ import {
   mediaBaseUrl,
   seoConfig,
 } from "../lib/site";
-import {
-  MenuIcon,
-  RssIcon,
-  SearchIcon,
-  XBrandIcon,
-  XIcon,
-  YouTubeIcon,
-} from "../components/TravelIcons";
+import { MenuIcon, SearchIcon, XIcon } from "../components/TravelIcons";
 import { searchSuggestions } from "../lib/search-suggestions";
 
 interface Props {
@@ -35,14 +28,14 @@ const debugHostname = process.env.PUBLIC_GA_DEBUG_HOSTNAME;
 const debugMeasurementId = process.env.PUBLIC_GA_DEBUG_MEASUREMENT_ID;
 
 const primaryNav = [
-  { href: "/", label: "ホーム", footerLabel: "Home" },
-  { href: "/posts", label: "記事", footerLabel: "Blog" },
+  { href: "/", label: "ホーム" },
+  { href: "/posts", label: "記事" },
   // 日記はヘッダーとメニューに出さず、フッターからだけたどる。
-  { href: "/notes", label: "日記", footerLabel: "Travel Notes", inHeader: false },
-  { href: "/destination", label: "旅先", footerLabel: "Destinations" },
-  { href: "/gallery", label: "写真", footerLabel: "Gallery" },
-  { href: "/collections", label: "コレクション", footerLabel: "Collections" },
-  { href: "/about", label: "ブログについて", footerLabel: "About" },
+  { href: "/notes", label: "日記", inHeader: false },
+  { href: "/destination", label: "旅先" },
+  { href: "/gallery", label: "写真" },
+  { href: "/collections", label: "コレクション" },
+  { href: "/about", label: "ブログについて" },
 ];
 const headerNav = primaryNav.filter((item) => item.inHeader !== false);
 
@@ -61,7 +54,7 @@ const footerGroups = [
     title: "旅を読む",
     links: primaryNav
       .filter((item) => item.href !== "/about")
-      .map((item) => ({ href: item.href, label: item.footerLabel })),
+      .map((item) => ({ href: item.href, label: item.label })),
   },
   {
     title: "このブログ",
@@ -76,9 +69,9 @@ const footerGroups = [
   { title: "サイトについて", links: footerNav.filter((item) => item.href.startsWith("/legal/")) },
 ];
 const socialLinks = [
-  { href: "https://www.youtube.com/@tomokichi_travel", label: "YouTube", Icon: YouTubeIcon },
-  { href: "https://x.com/tomokichi178694", label: "X", Icon: XBrandIcon },
-  { href: "/rss.xml", label: "RSS", Icon: RssIcon },
+  { href: "https://www.youtube.com/@tomokichi_travel", label: "YouTube" },
+  { href: "https://x.com/tomokichi178694", label: "X" },
+  { href: "/rss.xml", label: "RSS" },
 ];
 ---
 
@@ -338,26 +331,9 @@ const socialLinks = [
           <section class="site-footer__body">
             <div class="site-footer__brand">
               <a href="/" class="site-footer__logo">
-                <strong>{seoConfig.siteName}</strong>
-                <span>Travel Diary</span>
+                {seoConfig.siteName}
               </a>
-              <p class="site-footer__tagline">一生モノの体験を、もっと身近に。</p>
-              <p>実体験に基づく旅の記録と、旅を豊かにする情報を発信しています。</p>
-              <ul class="site-footer__social" aria-label="SNS">
-                {socialLinks.map(({ href, label, Icon }) => (
-                  <li>
-                    <a
-                      href={href}
-                      aria-label={label}
-                      title={label}
-                      rel={href.startsWith("http") ? "noopener" : undefined}
-                      target={href.startsWith("http") ? "_blank" : undefined}
-                    >
-                      <Icon />
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <p>一生モノの体験を、もっと身近に。</p>
             </div>
             <nav class="site-footer__groups" aria-label="フッターナビゲーション">
               {footerGroups.map((group) => (
@@ -380,30 +356,24 @@ const socialLinks = [
                 </div>
               ))}
             </nav>
-            <div class="site-footer__aside" aria-hidden="true">
-              <p class="site-footer__script">
-                Same World,
-                <br />
-                Different Stories
-              </p>
-              <p>
-                旅は、いつだって
-                <br />
-                新しい自分に出会わせてくれる。
-              </p>
-            </div>
           </section>
 
           <div class="site-footer__legal">
-            <p>
-              © 2024–2026
-              {seoConfig.siteName}
-              <span class="site-footer__legal-sep" aria-hidden="true">
-                |
-              </span>
-              Made with <span aria-label="love">♡</span> by Tomokichi
-            </p>
             <p>掲載情報は実体験をもとにしています。旅行前には最新の公式情報もご確認ください。</p>
+            <ul class="site-footer__social" aria-label="SNS">
+              {socialLinks.map(({ href, label }) => (
+                <li>
+                  <a
+                    href={href}
+                    rel={href.startsWith("http") ? "noopener" : undefined}
+                    target={href.startsWith("http") ? "_blank" : undefined}
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="site-footer__copyright">© 2024–2026 {seoConfig.siteName}</p>
           </div>
         </div>
       </footer>
