@@ -95,7 +95,6 @@ type Names =
   | "inquiry.ticket"
   | "inquiry.shareSource"
   | "inquiry.createShare"
-  | "inquiry.readShared"
   | "inquiry.changeTicket"
   | "inquiry.addNote"
   | "inquiry.compose"
@@ -432,10 +431,6 @@ export const inquiryHandlers: Handlers<Names> = {
       await client(scope).createShare(ticketId, { reviewed, messages: [...messages] }, who(scope)),
     );
   },
-
-  // No `requireReader`: the code itself is the owner's permission, for these words only.
-  "inquiry.readShared": async (scope, { shareCode }) =>
-    take(scope, await client(scope).takeShare(shareCode)),
 
   // Only what was sent: a status change must not clear the next action.
   "inquiry.changeTicket": async (scope, { ticketId, revision, ...change }) => {

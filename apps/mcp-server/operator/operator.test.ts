@@ -80,8 +80,8 @@ describe("operations through the local operator", () => {
 
 describe("tool list", () => {
   it("lists reads always, writes only when enabled, and never the admin's own", () => {
-    const read = toolsFor("operator", false).map(([, spec]) => spec.tool!.name);
-    const all = toolsFor("operator", true).map(([, spec]) => spec.tool!.name);
+    const read = toolsFor(false).map(([, spec]) => spec.tool!.name);
+    const all = toolsFor(true).map(([, spec]) => spec.tool!.name);
     expect(read).toContain("list_articles");
     expect(read).not.toContain("save_article_draft");
     expect(all).toContain("save_article_draft");
@@ -92,17 +92,9 @@ describe("tool list", () => {
     const inboxTools = all.filter(
       (name) =>
         !/^(list|create|update)_inquiry_templates?$/.test(name) &&
-        !["list_inquiries", "get_inquiry", "read_approved_inquiry"].includes(name),
+        !["list_inquiries", "get_inquiry"].includes(name),
     );
     expect(inboxTools.some((name) => /inquiry|delete|revoke|review/.test(name))).toBe(false);
-    expect(toolsFor("analytics", true).map(([, spec]) => spec.tool!.name)).toEqual([
-      "get_analytics_report",
-      "get_analytics_dashboard",
-      "get_analytics_trend",
-      "list_analytics_reports",
-      "list_ad_experiments",
-      "get_ad_experiment_report",
-    ]);
   });
 
   it("gives each photo only the URL a body should use", () => {

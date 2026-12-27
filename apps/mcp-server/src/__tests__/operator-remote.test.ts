@@ -4,7 +4,6 @@ vi.mock("cloudflare:workers", () => ({
     fetch() {}
   },
 }));
-import { analyticsOAuth, ANALYTICS_RESOURCE, type AnalyticsEnv } from "../analytics-auth";
 import { OperatorConnections } from "../connections";
 import {
   authorizedOperator,
@@ -33,7 +32,6 @@ function fixture() {
   const auditRows: { sql: string; values: unknown[] }[] = [];
   const env = {
     OPERATOR_OWNER_SUBJECT: subject,
-    ANALYTICS_OWNER_SUBJECT: subject,
     API: { fetch: vi.fn(async () => Response.json({ subject })) },
     CONSENT_IDENTITY: { fetch: vi.fn(async () => Response.json({ subject })) },
     DB: {
@@ -87,7 +85,7 @@ function fixture() {
         cursor: "",
       }),
     },
-  } as unknown as OperatorEnv & AnalyticsEnv;
+  } as unknown as OperatorEnv;
   return { env, records, adminCalls, auditRows };
 }
 
@@ -178,7 +176,7 @@ async function toolNames(env: OperatorEnv, token: string) {
 }
 
 describe("remote operator authorization", () => {
-  it("routes only operator paths here, leaving analytics untouched", () => {
+  it("routes only operator paths here", () => {
     expect(isOperatorPath("/operator/mcp")).toBe(true);
     expect(isOperatorPath("/operator-connect")).toBe(true);
     expect(isOperatorPath("/.well-known/oauth-authorization-server/operator")).toBe(true);
@@ -341,10 +339,7 @@ describe("remote operator tools", () => {
     expect(names).toEqual(expect.arrayContaining(["list_inquiries", "get_inquiry"]));
     for (const name of names)
       expect(
-        name.replace(
-          /^((list|create|update)_inquiry_templates?|list_inquiries|get_inquiry|read_approved_inquiry)$/,
-          "",
-        ),
+        name.replace(/^((list|create|update)_inquiry_templates?|list_inquiries|get_inquiry)$/, ""),
       ).not.toMatch(/inquiry|revoke|review/);
     const refused = await rpc(env, token, {
       method: "tools/call",
@@ -354,18 +349,9 @@ describe("remote operator tools", () => {
     expect(adminCalls).toHaveLength(0);
   });
 
-  it("refuses its tokens at the analytics resource and closes when the owner secret is gone", async () => {
+  it("closes when the owner secret is gone", async () => {
     const { env } = fixture();
     const token = await connect(env, "read");
-    const atAnalytics = await analyticsOAuth.fetch(
-      new Request(ANALYTICS_RESOURCE, {
-        method: "POST",
-        headers: { authorization: `Bearer ${token}` },
-      }),
-      env as unknown as AnalyticsEnv,
-      context,
-    );
-    expect(atAnalytics.status).toBe(401);
     const closed = await rpc({ ...env, OPERATOR_OWNER_SUBJECT: undefined }, token, {
       method: "tools/list",
     });
@@ -423,7 +409,6 @@ describe("remote operator tools", () => {
     };
     expect(data.items).toHaveLength(1);
     expect(data.items[0]).toMatchObject({
-      issuer: "operator",
       actorSubject: subject,
       clientTrust: "self-asserted",
       scopes: ["operator:read"],
@@ -437,7 +422,7 @@ describe("remote operator tools", () => {
     }) as OperatorConnections;
     expect((await forbidden.fetch(new Request("https://internal/connections"))).status).toBe(403);
     const revoked = await manager.fetch(
-      new Request(`https://internal/connections/operator/${data.items[0]!.id}/revoke`, {
+      new Request(`https://internal/connections/${data.items[0]!.id}/revoke`, {
         method: "POST",
       }),
     );

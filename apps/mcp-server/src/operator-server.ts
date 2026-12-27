@@ -7,7 +7,6 @@ export const OPERATOR_GUIDANCE =
 export function createOperatorServer(call: OperationCaller, writes: boolean, ingest = false) {
   return createOperationServer({
     name: "tomokichi-diary-operator",
-    surface: "operator",
     writes,
     ingest,
     call,

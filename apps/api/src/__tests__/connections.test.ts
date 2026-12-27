@@ -60,7 +60,6 @@ describe("admin MCP connection routes", () => {
               items: [
                 {
                   id: "grant_123",
-                  issuer: "operator",
                   clientId: CLIENT_HASH,
                   clientName: "Muse",
                   clientTrust: "self-asserted",
@@ -74,7 +73,7 @@ describe("admin MCP connection routes", () => {
                 },
               ],
             });
-          if (url.pathname === "/connections/operator/grant_123/revoke")
+          if (url.pathname === "/connections/grant_123/revoke")
             return Response.json({ revoked: true });
           return new Response("Not found", { status: 404 });
         },
@@ -116,14 +115,13 @@ describe("admin MCP connection routes", () => {
     });
 
     const revoked = await op("connection.revoke", {
-      issuer: "operator",
       grantId: "grant_123",
       confirm: "revoke",
     });
     expect(revoked.status).toBe(200);
     expect(await revoked.json()).toEqual({ revoked: true });
     expect(bindingCalls).toContain("GET /connections");
-    expect(bindingCalls).toContain("POST /connections/operator/grant_123/revoke");
+    expect(bindingCalls).toContain("POST /connections/grant_123/revoke");
     const events = await auditDb
       .prepare("SELECT action,result,target_id FROM operator_audit_events ORDER BY occurred_at")
       .all<Record<string, unknown>>();

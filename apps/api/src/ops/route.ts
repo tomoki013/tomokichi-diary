@@ -36,13 +36,11 @@ export function channelOf(audit: AuditContext): {
 } {
   if (audit.source === "admin") return { channel: "admin", writes: true };
   if (audit.source === "local-mcp") return { channel: "operator", writes: true };
-  return audit.actorType === "remote-analytics"
-    ? { channel: "analytics", writes: false }
-    : {
-        channel: "operator",
-        writes: audit.operatorWrite === true,
-        ingest: audit.operatorIngest === true,
-      };
+  return {
+    channel: "operator",
+    writes: audit.operatorWrite === true,
+    ingest: audit.operatorIngest === true,
+  };
 }
 
 const idOf = (value: unknown): string | null =>
@@ -108,21 +106,6 @@ export function operationRoutes(options: OperationRouteOptions) {
         "画像のメンテナンス中です。しばらくしてから再試行してください",
         503,
       );
-    }
-
-    // Analytics reads are capped per minute apart from the site's other limits,
-    // so a client asking again and again cannot spend D1's daily allowance.
-    if (spec.surface === "analytics" && spec.kind === "read") {
-      const limiter = c.env.ANALYTICS_RATE_LIMITER;
-      if (limiter && !(await limiter.limit({ key: `analytics:${channel}` })).success) {
-        c.header("Retry-After", "60");
-        return errorResponse(
-          c,
-          "ANALYTICS_RATE_LIMITED",
-          "分析の呼び出しが多すぎます。1分待ってから、まとめて読むようにしてください",
-          429,
-        );
-      }
     }
 
     let raw: unknown;

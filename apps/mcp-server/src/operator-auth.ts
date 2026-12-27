@@ -5,14 +5,12 @@ import { clientIdDigest, toolNameFromRequest } from "./request-context.js";
 import { createOperatorServer } from "./operator-server.js";
 import { operationCaller } from "./tools.js";
 import { uploadPage } from "./report-upload.js";
-import { CONSENT_ORIGIN, escapeHtml, MCP_ORIGIN, ownerIdentity } from "./analytics-auth.js";
+import { escapeHtml, MCP_ORIGIN, ownerIdentity } from "./owner.js";
 
 export const OPERATOR_READ = "operator:read";
 export const OPERATOR_WRITE = "operator:write";
 /** Hand over affiliate report files, beside reading. No other write. */
 export const OPERATOR_INGEST = "operator:ingest";
-// Its own issuer, beside the analytics one: separate metadata, clients,
-// grants and tokens, so neither connection can be used as the other.
 export const OPERATOR_ISSUER = `${MCP_ORIGIN}/operator`;
 export const OPERATOR_RESOURCE = `${MCP_ORIGIN}/operator/mcp`;
 const CONSENT_PATH = "/operator-connect";
@@ -39,9 +37,7 @@ interface OperatorProps {
 }
 
 /**
- * The operator's OAuth records under their own prefix of the shared
- * namespace, so the analytics provider never reads them and the operator
- * never reads its.
+ * The operator's OAuth records under their own prefix of the namespace.
  */
 export function prefixedKv(kv: KVNamespace, prefix: string): KVNamespace {
   return {
@@ -86,7 +82,7 @@ function createOperatorAuthorization(issuer: string, resource: string, consentOr
     clientRegistrationEndpoint: `${issuer}/oauth/register`,
     scopesSupported: [OPERATOR_READ, OPERATOR_WRITE, OPERATOR_INGEST, "offline_access"],
     accessTokenTTL: 3600,
-    // Writes can publish to the site: the connection lapses sooner than analytics'.
+    // Writes can publish to the site, so a connection lapses in a month.
     refreshTokenTTL: 30 * 86400,
     clientRegistrationTTL: 90 * 86400,
   });
@@ -94,7 +90,7 @@ function createOperatorAuthorization(issuer: string, resource: string, consentOr
 export const operatorAuthorization = createOperatorAuthorization(
   OPERATOR_ISSUER,
   OPERATOR_RESOURCE,
-  CONSENT_ORIGIN,
+  MCP_ORIGIN,
 );
 
 function createOperatorResource(
@@ -157,7 +153,7 @@ export const operatorResource = createOperatorResource(
 export async function operatorConsent(request: Request, env: OperatorEnv): Promise<Response> {
   const url = new URL(request.url);
   // Grants are confirmed on the dedicated mcp.tomokichidiary.com Access app.
-  if (url.origin !== CONSENT_ORIGIN || url.pathname !== CONSENT_PATH)
+  if (url.origin !== MCP_ORIGIN || url.pathname !== CONSENT_PATH)
     return new Response("Not found", { status: 404 });
   const subject = await ownerIdentity(request, env, env.OPERATOR_OWNER_SUBJECT);
   if (!subject) return new Response("Owner login required", { status: 403 });

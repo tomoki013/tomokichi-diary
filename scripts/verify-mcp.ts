@@ -87,53 +87,50 @@ if (verifyPrivate) {
     return (await response.json()) as Record<string, unknown>;
   }
 
-  for (const kind of ["analytics", "operator"]) {
-    const issuerPath = kind === "operator" ? "/operator" : "";
-    const resourceUrl = `${origin}/${kind}/mcp`;
-    const resourcePath = `/.well-known/oauth-protected-resource/${kind}/mcp`;
-    const consentPath = `/${kind}-connect`;
-    const [resourceMetadata, serverMetadata, anonymous, consent] = await Promise.all([
-      metadata(resourcePath),
-      metadata(`/.well-known/oauth-authorization-server${issuerPath}`),
-      fetch(resourceUrl, {
-        method: "POST",
-        redirect: "manual",
-        headers: {
-          accept: "application/json, text/event-stream",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-      }),
-      fetch(`${origin}${consentPath}`, { redirect: "manual" }),
-    ]);
-    if (
-      resourceMetadata.resource !== resourceUrl ||
-      !Array.isArray(resourceMetadata.authorization_servers) ||
-      resourceMetadata.authorization_servers.length !== 1 ||
-      resourceMetadata.authorization_servers[0] !== `${origin}${issuerPath}` ||
-      serverMetadata.issuer !== `${origin}${issuerPath}` ||
-      serverMetadata.authorization_endpoint !== `${origin}${consentPath}` ||
-      serverMetadata.token_endpoint !== `${origin}/${kind}/oauth/token` ||
-      serverMetadata.registration_endpoint !== `${origin}/${kind}/oauth/register`
-    ) {
-      throw new Error(`${kind} OAuth discovery does not describe this host and resource`);
-    }
-    if (
-      anonymous.status !== 401 ||
-      !anonymous.headers.get("www-authenticate")?.includes(`${origin}${resourcePath}`)
-    ) {
-      throw new Error(`${kind} did not return a 401 with its resource metadata URL`);
-    }
-    const redirect = URL.parse(consent.headers.get("location") ?? "/", origin);
-    if (
-      consent.status < 300 ||
-      consent.status >= 400 ||
-      redirect?.origin !== "https://tomoki-ttttt.cloudflareaccess.com" ||
-      !redirect.pathname.startsWith("/cdn-cgi/access/login/") ||
-      redirect.searchParams.get("kid") !== audience
-    ) {
-      throw new Error(`${consentPath} did not redirect to the dedicated Cloudflare Access app`);
-    }
-    process.stdout.write(`✓ ${kind} | discovery ok | anonymous 401 | dedicated Access app\n`);
+  const resourceUrl = `${origin}/operator/mcp`;
+  const resourcePath = `/.well-known/oauth-protected-resource/operator/mcp`;
+  const consentPath = `/operator-connect`;
+  const [resourceMetadata, serverMetadata, anonymous, consent] = await Promise.all([
+    metadata(resourcePath),
+    metadata(`/.well-known/oauth-authorization-server/operator`),
+    fetch(resourceUrl, {
+      method: "POST",
+      redirect: "manual",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    }),
+    fetch(`${origin}${consentPath}`, { redirect: "manual" }),
+  ]);
+  if (
+    resourceMetadata.resource !== resourceUrl ||
+    !Array.isArray(resourceMetadata.authorization_servers) ||
+    resourceMetadata.authorization_servers.length !== 1 ||
+    resourceMetadata.authorization_servers[0] !== `${origin}/operator` ||
+    serverMetadata.issuer !== `${origin}/operator` ||
+    serverMetadata.authorization_endpoint !== `${origin}${consentPath}` ||
+    serverMetadata.token_endpoint !== `${origin}/operator/oauth/token` ||
+    serverMetadata.registration_endpoint !== `${origin}/operator/oauth/register`
+  ) {
+    throw new Error(`operator OAuth discovery does not describe this host and resource`);
   }
+  if (
+    anonymous.status !== 401 ||
+    !anonymous.headers.get("www-authenticate")?.includes(`${origin}${resourcePath}`)
+  ) {
+    throw new Error(`operator did not return a 401 with its resource metadata URL`);
+  }
+  const redirect = URL.parse(consent.headers.get("location") ?? "/", origin);
+  if (
+    consent.status < 300 ||
+    consent.status >= 400 ||
+    redirect?.origin !== "https://tomoki-ttttt.cloudflareaccess.com" ||
+    !redirect.pathname.startsWith("/cdn-cgi/access/login/") ||
+    redirect.searchParams.get("kid") !== audience
+  ) {
+    throw new Error(`${consentPath} did not redirect to the dedicated Cloudflare Access app`);
+  }
+  process.stdout.write(`✓ operator | discovery ok | anonymous 401 | dedicated Access app\n`);
 }

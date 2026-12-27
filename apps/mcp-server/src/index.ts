@@ -1,5 +1,4 @@
 import { createMcpHandler } from "agents/mcp/server";
-import { analyticsOAuth, analyticsOAuthEnv, type AnalyticsEnv } from "./analytics-auth.js";
 import { isOperatorPath, operatorFetch, type OperatorEnv } from "./operator-auth.js";
 import { createServer } from "./server.js";
 import { servedHere } from "./hosts.js";
@@ -14,20 +13,17 @@ const privateHeaders = (response: Response) => {
   return new Response(response.body, { status: response.status, headers });
 };
 
-interface Env extends AnalyticsEnv, OperatorEnv {
+interface Env extends OperatorEnv {
   SITE_ORIGIN: string;
   PUBLIC_MCP_LIMITER?: RateLimit;
+  OAUTH_REGISTRATION_LIMITER?: RateLimit;
 }
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (!servedHere(url)) return new Response("Not found", { status: 404 });
-    if (
-      (url.pathname === "/analytics/oauth/register" ||
-        url.pathname === "/operator/oauth/register") &&
-      request.method === "POST"
-    ) {
+    if (url.pathname === "/operator/oauth/register" && request.method === "POST") {
       if (!env.OAUTH_REGISTRATION_LIMITER) return new Response("Unavailable", { status: 503 });
       const digest = await crypto.subtle.digest(
         "SHA-256",
@@ -44,13 +40,6 @@ export default {
     }
     if (url.pathname === "/health") return Response.json({ status: "ok" });
     if (isOperatorPath(url.pathname)) return privateHeaders(await operatorFetch(request, env, ctx));
-    if (
-      url.pathname.startsWith("/analytics/") ||
-      url.pathname === "/analytics-connect" ||
-      url.pathname.startsWith("/.well-known/oauth-")
-    ) {
-      return privateHeaders(await analyticsOAuth.fetch(request, analyticsOAuthEnv(env), ctx));
-    }
     if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
     const admitted = await publicRequest(request, env.PUBLIC_MCP_LIMITER);
     if (admitted instanceof Response) return admitted;

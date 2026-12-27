@@ -42,7 +42,6 @@ describe("the operation catalogue", () => {
       "inquiry.updateTemplate",
       "inquiry.tickets",
       "inquiry.ticket",
-      "inquiry.readShared",
     ]);
     for (const [name, spec] of specs)
       if (name.startsWith("inquiry."))
@@ -99,8 +98,6 @@ describe("the operation catalogue", () => {
       "publish_article",
       "publish_diary_note",
       "unpublish_diary_note",
-      "get_analytics_report",
-      "get_analytics_dashboard",
     ])
       expect(names.has(existing), existing).toBe(true);
   });

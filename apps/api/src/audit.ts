@@ -28,7 +28,7 @@ export function parseOperatorAuditContext(request: Request): AuditContext | unde
   try {
     const value = JSON.parse(raw) as Record<string, unknown>;
     const actorType = value["actorType"];
-    if (actorType !== "remote-operator" && actorType !== "remote-analytics") return undefined;
+    if (actorType !== "remote-operator") return undefined;
     const subject = clean(value["actorSubject"], 160);
     if (!subject) return undefined;
     const trust = value["clientTrust"];
@@ -42,9 +42,8 @@ export function parseOperatorAuditContext(request: Request): AuditContext | unde
       clientTrust: trust === "confirmed" || trust === "self-asserted" ? trust : "unknown",
       oauthGrantRef: clean(value["oauthGrantRef"], 80),
       mcpToolName: clean(value["mcpToolName"], 100),
-      // Analytics connections are read-only whatever they claim.
-      operatorWrite: actorType === "remote-operator" && value["operatorWrite"] === true,
-      operatorIngest: actorType === "remote-operator" && value["operatorIngest"] === true,
+      operatorWrite: value["operatorWrite"] === true,
+      operatorIngest: value["operatorIngest"] === true,
     };
   } catch {
     return undefined;

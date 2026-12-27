@@ -6,12 +6,7 @@ import { href } from "../../app/router";
 import { formatDateTime } from "../../lib/labels";
 import { Badge, Button, Empty, Loaded, Page, Panel, TextInput, confirmed } from "../../ui/parts";
 
-const issuerLabel: Record<ConnectionDto["issuer"], string> = {
-  operator: "管理用 MCP",
-  analytics: "分析用 MCP",
-};
-
-/** Who is connected to the private MCP servers, and the way to cut one off. */
+/** Who is connected to the operator MCP, and the way to cut one off. */
 export function Connections() {
   useTitle("MCP 接続");
   const list = useOp("connection.list");
@@ -21,12 +16,10 @@ export function Connections() {
         <p>
           管理用
           MCP（mcp.tomokichidiary.com）は、サイトのほとんどの操作ができます（シリーズ・ランキング・収益化・分析・サイト反映など、管理画面にない操作も含む）。できないのは削除、問い合わせへの返信・状態の変更、旅の知識の確認、接続の失効、アフィリエイトのファイル取り込みです。問い合わせの中身は［問い合わせ
-          → 返信の設定］で許可したときだけ読めます。分析用
-          MCP（mcp.tomokichidiary.com/analytics/mcp）は、Tomokichi Analytics
-          の数字をこのサイト経由で読むだけです。
+          → 返信の設定］で許可したときだけ読めます。
         </p>
         <p>
-          Tomokichi Analytics に直接つないだ
+          分析の数字を読む Tomokichi Analytics の
           MCP（analytics.tomokichidiary.com/mcp）の接続はここには出ません。切るときは Cloudflare
           Access の OAuth クライアントから行います。
         </p>
@@ -37,7 +30,7 @@ export function Connections() {
           data.items.length === 0 ? (
             <Empty>接続はありません。</Empty>
           ) : (
-            data.items.map((item) => <Connection key={`${item.issuer}:${item.id}`} item={item} />)
+            data.items.map((item) => <Connection key={item.id} item={item} />)
           )
         }
       </Loaded>
@@ -53,7 +46,6 @@ function Connection({ item }: { item: ConnectionDto }) {
   return (
     <Panel
       title={item.clientName}
-      hint={issuerLabel[item.issuer]}
       actions={
         <Badge tone={item.clientTrust === "confirmed" ? "ok" : "warn"}>
           {item.clientTrust === "confirmed" ? "確認済み" : "自己申告"}
@@ -99,7 +91,6 @@ function Connection({ item }: { item: ConnectionDto }) {
               "revoke",
               () =>
                 op("connection.revoke", {
-                  issuer: item.issuer,
                   grantId: item.id,
                   confirm: "revoke",
                 }),

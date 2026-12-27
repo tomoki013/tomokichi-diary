@@ -21,5 +21,5 @@ it("answers only on mcp.tomokichidiary.com", () => {
   ])
     expect(served(url)).toBe(false);
   expect(served("https://mcp.tomokichidiary.com/mcp")).toBe(true);
-  expect(served("https://mcp.tomokichidiary.com/analytics-connect")).toBe(true);
+  expect(served("https://mcp.tomokichidiary.com/operator-connect")).toBe(true);
 });

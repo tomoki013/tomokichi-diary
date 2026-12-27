@@ -100,10 +100,6 @@ export default defineConfig({
         namespace: "3003",
         simple: { limit: 6, period: 60 },
       }),
-      ANALYTICS_RATE_LIMITER: bindings.rateLimit({
-        namespace: "3004",
-        simple: { limit: 30, period: 60 },
-      }),
     },
   },
 });

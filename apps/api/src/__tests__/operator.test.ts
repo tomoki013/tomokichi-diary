@@ -53,16 +53,11 @@ describe("AdminOperator entrypoint", () => {
 
     const reader = context();
     const writer = context({ operatorWrite: true });
-    const analytics = context({ actorType: "remote-analytics", operatorWrite: true });
 
     expect(await status("article.list", reader)).toBe(200);
-    // Writes need operator:write; the analytics connection never writes.
+    // Writes need operator:write.
     expect(await status("tag.create", reader, { slug: "x", name: "x" })).toBe(403);
     expect(await status("tag.create", writer, { slug: "x", name: "x" })).toBe(200);
-    expect(await status("tag.create", analytics, { slug: "y", name: "y" })).toBe(403);
-    // Each connection sees only its own surface.
-    expect(await status("article.list", analytics)).toBe(403);
-    expect(await status("analytics.savedReports", reader)).toBe(403);
     // Deletes, the inbox, fact review and revocation are the admin's alone.
     for (const name of [
       "note.delete",
