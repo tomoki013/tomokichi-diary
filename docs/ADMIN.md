@@ -133,7 +133,7 @@ MCP の `publication_status` で、サイト全体の工程（データ → 画�
 
 ## 分析
 
-分析は管理画面にはありません。MCP（`get_analytics_dashboard`・`list_analytics_reports`・`get_ad_experiment_report`・`recollect_analytics` など）か、分析基盤の MCP で、PV・検索・AdSense・アフィリエイト・いいね・取得状況を見ます。アフィリエイトの実レポートのファイル取り込みだけは「その他 → アフィリエイト」で行い、取り込み状況は MCP の `get_affiliate_import_status` でも読めます。MCP から届いたレポートは同じ画面の「受け取ったレポート」に並び、内容を確認して「取り込む」を押すまで分析に入りません（[受け取りの仕組み](features/affiliate-report-ingestion.md)）。数字は Tomokichi Analytics から読みます。—は欠損・未対応、0は確認済みの0です。仕組みと設定は [analytics.md](analytics.md)。
+分析は管理画面にはありません。再集計とアフィリエイトの取り込みは MCP（`recollect_analytics` など）、数字は分析基盤の MCP（`https://analytics.tomokichidiary.com/mcp`）で、PV・検索・AdSense・アフィリエイト・いいね・取得状況を見ます。アフィリエイトの実レポートのファイル取り込みだけは「その他 → アフィリエイト」で行い、取り込み状況は MCP の `get_affiliate_import_status` でも読めます。MCP から届いたレポートは同じ画面の「受け取ったレポート」に並び、内容を確認して「取り込む」を押すまで分析に入りません（[受け取りの仕組み](features/affiliate-report-ingestion.md)）。数字は Tomokichi Analytics から読みます。—は欠損・未対応、0は確認済みの0です。仕組みと設定は [analytics.md](analytics.md)。
 
 ## 収益化
 

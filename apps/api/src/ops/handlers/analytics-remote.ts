@@ -1,24 +1,16 @@
-import {
-  analyticsSections,
-  type AnalyticsSectionDto,
-  type LEGACY_ANALYTICS_SECTIONS,
-} from "@tomokichi/contracts";
 import type { Env } from "../../env.js";
 import { OpError } from "../scope.js";
 
 /**
  * Tomokichi Analytics as the analytics backend. The platform owns collection,
- * aggregation and analysis (BigQuery); this Worker only forwards the admin's and
- * the Diary MCP's analytics operations to it with a Cloudflare Access service
- * token, and reshapes the property-neutral answer (segments, experiments) into
- * this site's contract (themes, anchorTest). Nothing here reads D1.
+ * aggregation, analysis (BigQuery) and the MCP that reads them; this Worker only
+ * forwards affiliate imports and recollection to it with a Cloudflare Access
+ * service token. Nothing here reads D1.
  *
  * Needs ANALYTICS_BACKEND_URL plus the service token; without them every
  * analytics operation refuses (the D1 implementation was removed 2026-12-11).
  */
 export const PROPERTY = "tomokichi-diary";
-/** The experiment the dashboard's anchorTest has always meant. */
-const ANCHOR_EXPERIMENT = "anchor-v1";
 
 export interface RemoteConfig {
   base: string;
@@ -112,57 +104,4 @@ export async function call<T = Json>(
       : "分析基盤でエラーが起きました。少し待って読み直してください",
     502,
   );
-}
-
-/** This site's section names → the platform's. */
-const TO_REMOTE: Partial<Record<AnalyticsSectionDto, string>> = {
-  themes: "segments",
-  anchorTest: "experiments",
-};
-const FROM_REMOTE: Record<string, AnalyticsSectionDto> = {
-  segments: "themes",
-  experiments: "anchorTest",
-};
-
-export function remoteSections(
-  asked: readonly (AnalyticsSectionDto | keyof typeof LEGACY_ANALYTICS_SECTIONS)[] | undefined,
-): string | undefined {
-  if (!asked) return undefined;
-  return analyticsSections(asked)
-    .map((s) => TO_REMOTE[s] ?? s)
-    .join(",");
-}
-
-const rename = <T extends Json>(row: T, from: string, to: string) => {
-  const { [from]: value, ...rest } = row;
-  return { ...rest, [to]: value };
-};
-
-/** The platform's view in this site's AnalyticsViewDto shape. */
-export function toLegacyView(view: Json, builtAt: string): Json {
-  const { segments, experiments, sections, articles, queries, daily, ...rest } = view as Json & {
-    segments: Json[];
-    experiments: Json[];
-    sections: string[];
-    articles: Json & { rows: Json[] };
-    queries: Json & { rows: Json[] };
-    daily: (Json & { segmentPageViews?: Record<string, number | null> | null })[];
-  };
-  // The platform's property and feature list are not part of this site's contract.
-  delete rest["property"];
-  delete rest["features"];
-  return {
-    ...rest,
-    themes: segments.map((row) => rename(row, "segment", "theme")),
-    articles: { ...articles, rows: articles.rows.map((row) => rename(row, "segment", "theme")) },
-    queries: { ...queries, builtAt: queries.rows.length ? builtAt : null, stale: false },
-    daily: daily.map(({ segmentPageViews, ...day }) => ({
-      ...day,
-      chageePageViews: segmentPageViews ? (segmentPageViews["chagee"] ?? null) : null,
-    })),
-    anchorTest: experiments
-      .filter((cohort) => cohort["experimentId"] === ANCHOR_EXPERIMENT)
-      .map((cohort) => ({ ...cohort, anchorUnitRequests: null, anchorUnitFilled: null })),
-    sections: sections.map((s) => FROM_REMOTE[s] ?? s),
-  };
 }

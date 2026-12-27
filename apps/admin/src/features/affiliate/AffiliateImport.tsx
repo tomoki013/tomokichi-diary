@@ -296,7 +296,7 @@ function Upload({ data }: { data: AffiliateStatusResultDto }) {
               return;
             void run("import", () => op("analytics.affiliateImport", input), {
               done: "取り込みました。再集計が終わると分析に反映されます",
-              touches: ["analytics.affiliateStatus", "analytics.dashboard"],
+              touches: ["analytics.affiliateStatus"],
             }).then((result) => {
               if (result) {
                 setPreview(null);

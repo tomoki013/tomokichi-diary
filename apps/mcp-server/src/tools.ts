@@ -4,7 +4,6 @@ import {
   type InputSchema,
   type OperationName,
   type OperationSpec,
-  type OperationSurface,
 } from "@tomokichi/contracts";
 import { z, type ZodType } from "zod";
 
@@ -129,28 +128,19 @@ const OUTPUT: Partial<Record<OperationName, (value: unknown) => unknown>> = {
 
 export interface OperationServerOptions {
   readonly name: string;
-  readonly surface: Exclude<OperationSurface, "admin-only">;
   /** Whether write tools are listed at all; the API refuses them anyway without the grant. */
   readonly writes: boolean;
   /** Whether the tools of the narrower ingest grant are listed. */
   readonly ingest?: boolean;
   readonly call: OperationCaller;
   readonly instructions?: string;
-  /** Added to every result, e.g. how the analytics data must be read. */
-  readonly extra?: Record<string, unknown>;
-  /** Tool `_meta`, e.g. the OAuth scheme a client should use. */
-  readonly meta?: Record<string, unknown>;
 }
 
-/** The tools a surface lists, in catalogue order. */
-export function toolsFor(
-  surface: OperationServerOptions["surface"],
-  writes: boolean,
-  ingest = false,
-): [OperationName, OperationSpec][] {
+/** The tools a connection lists, in catalogue order. */
+export function toolsFor(writes: boolean, ingest = false): [OperationName, OperationSpec][] {
   return (Object.entries(operations) as [OperationName, OperationSpec][]).filter(
     ([, spec]) =>
-      spec.surface === surface &&
+      spec.surface === "operator" &&
       spec.tool !== undefined &&
       (spec.kind === "read" ||
         (spec.kind === "write" && (writes || (ingest && spec.grant === "ingest")))),
@@ -162,7 +152,7 @@ export function createOperationServer(options: OperationServerOptions): McpServe
     { name: options.name, version: "2.0.0" },
     options.instructions ? { instructions: options.instructions } : {},
   );
-  for (const [name, spec] of toolsFor(options.surface, options.writes, options.ingest)) {
+  for (const [name, spec] of toolsFor(options.writes, options.ingest)) {
     const tool = spec.tool!;
     const shape = shapeOf(spec.input.schema ?? { type: "object" });
     const confirm = tool.confirm;
@@ -180,10 +170,8 @@ export function createOperationServer(options: OperationServerOptions): McpServe
         annotations: {
           readOnlyHint: read,
           ...(read ? {} : { destructiveHint: tool.destructive ?? false }),
-          ...(read && options.surface === "analytics" ? { idempotentHint: true } : {}),
           openWorldHint: spec.publishes === true,
         },
-        ...(options.meta ? { _meta: options.meta } : {}),
       },
       async (args) => {
         const input = { ...(args as Record<string, unknown>) };
@@ -198,11 +186,7 @@ export function createOperationServer(options: OperationServerOptions): McpServe
             throw new OperationCallError(`${confirm.field} に ${confirm.literal} を入れてください`);
         }
         const output = await options.call(name, input);
-        const shaped = OUTPUT[name]?.(output) ?? output;
-        const data =
-          options.extra && shaped && typeof shaped === "object" && !Array.isArray(shaped)
-            ? { ...shaped, ...options.extra }
-            : shaped;
+        const data = OUTPUT[name]?.(output) ?? output;
         return {
           // Compact: indentation alone made large results a third bigger.
           content: [{ type: "text" as const, text: JSON.stringify(data) }],

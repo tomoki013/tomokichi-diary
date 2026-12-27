@@ -1,14 +1,11 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 import { fromD1 } from "@tomokichi/infra-d1";
-import { analyticsOAuthHelpers, type AnalyticsEnv } from "./analytics-auth.js";
 import { operatorAuthorization, oauthEnv, type OperatorEnv } from "./operator-auth.js";
 
 const API_CALLER = "tomokichi-diary-api";
-interface ConnectionEnv extends AnalyticsEnv, OperatorEnv {}
 interface ConnectionRow {
   id: string;
-  issuer: "analytics" | "operator";
   clientId: string;
   clientName: string;
   clientTrust: "confirmed" | "self-asserted" | "unknown";
@@ -42,7 +39,7 @@ async function allGrants(api: OAuthHelpers, userId: string) {
   return items;
 }
 
-export class OperatorConnections extends WorkerEntrypoint<ConnectionEnv> {
+export class OperatorConnections extends WorkerEntrypoint<OperatorEnv> {
   override async fetch(request: Request): Promise<Response> {
     if ((this.ctx.props as { caller?: unknown })?.caller !== API_CALLER)
       return new Response("Forbidden", { status: 403 });
@@ -51,11 +48,9 @@ export class OperatorConnections extends WorkerEntrypoint<ConnectionEnv> {
       const items = await this.listConnections();
       return Response.json({ items }, { headers: { "cache-control": "no-store" } });
     }
-    const match = /^\/connections\/(analytics|operator)\/([A-Za-z0-9_-]{1,80})\/revoke$/.exec(
-      url.pathname,
-    );
+    const match = /^\/connections\/([A-Za-z0-9_-]{1,80})\/revoke$/.exec(url.pathname);
     if (match && request.method === "POST") {
-      const result = await this.revoke(match[1] as ConnectionRow["issuer"], match[2]!);
+      const result = await this.revoke(match[1]!);
       return result
         ? Response.json({ revoked: true }, { headers: { "cache-control": "no-store" } })
         : new Response("Connection not found", { status: 404 });
@@ -65,88 +60,63 @@ export class OperatorConnections extends WorkerEntrypoint<ConnectionEnv> {
 
   private async listConnections(): Promise<ConnectionRow[]> {
     const rows: ConnectionRow[] = [];
-    const sources: {
-      issuer: ConnectionRow["issuer"];
-      api: OAuthHelpers;
-      userId: string;
-    }[] = [];
-    if (this.env.OPERATOR_OWNER_SUBJECT) {
-      const userId = encodeURIComponent(this.env.OPERATOR_OWNER_SUBJECT);
-      sources.push({
-        issuer: "operator",
-        api: operatorAuthorization.getOAuthApi(oauthEnv(this.env)),
-        userId,
-      });
-    }
-    if (this.env.ANALYTICS_OWNER_SUBJECT) {
-      const analyticsUserId = encodeURIComponent(this.env.ANALYTICS_OWNER_SUBJECT);
-      sources.push({
-        issuer: "analytics",
-        api: analyticsOAuthHelpers(this.env),
-        userId: analyticsUserId,
-      });
-    }
+    const owner = this.env.OPERATOR_OWNER_SUBJECT;
+    if (!owner) return rows;
+    const api = operatorAuthorization.getOAuthApi(oauthEnv(this.env));
     const db = fromD1(this.env.DB);
-    for (const source of sources) {
-      const grants = await allGrants(source.api, source.userId);
-      for (const grant of grants) {
-        const metadata = object(grant.metadata);
-        const name = metadata["clientName"];
-        const trust = metadata["clientTrust"];
-        const ref = metadata["grantRef"];
-        const digest = await clientHash(grant.clientId);
-        let lastUsedAt: string | null = null;
-        if (typeof ref === "string") {
-          const used = await db
-            .prepare(
-              "SELECT MAX(occurred_at) AS last_used_at FROM operator_audit_events WHERE oauth_grant_ref = ?",
-            )
-            .bind(ref)
-            .first<{ last_used_at: string | null }>();
-          lastUsedAt = used?.last_used_at ?? null;
-        }
-        let redirectHost =
-          typeof metadata["clientRedirectHost"] === "string"
-            ? metadata["clientRedirectHost"].slice(0, 253)
-            : null;
-        if (!redirectHost && typeof grant.redirectUri === "string") {
-          try {
-            redirectHost = new URL(grant.redirectUri).host;
-          } catch {
-            redirectHost = "local application";
-          }
-        }
-        rows.push({
-          id: grant.id,
-          issuer: source.issuer,
-          clientId: digest,
-          clientName: typeof name === "string" && name !== "" ? name.slice(0, 120) : "unknown",
-          clientTrust: trust === "confirmed" || trust === "self-asserted" ? trust : "unknown",
-          actorSubject: decodeURIComponent(source.userId),
-          scopes: grant.scope,
-          approvedAt: new Date(grant.createdAt * 1000).toISOString(),
-          expiresAt:
-            typeof grant.expiresAt === "number"
-              ? new Date(grant.expiresAt * 1000).toISOString()
-              : null,
-          redirectHost,
-          lastUsedAt,
-          active: grant.expiresAt === undefined || grant.expiresAt * 1000 > Date.now(),
-        });
+    const grants = await allGrants(api, encodeURIComponent(owner));
+    for (const grant of grants) {
+      const metadata = object(grant.metadata);
+      const name = metadata["clientName"];
+      const trust = metadata["clientTrust"];
+      const ref = metadata["grantRef"];
+      const digest = await clientHash(grant.clientId);
+      let lastUsedAt: string | null = null;
+      if (typeof ref === "string") {
+        const used = await db
+          .prepare(
+            "SELECT MAX(occurred_at) AS last_used_at FROM operator_audit_events WHERE oauth_grant_ref = ?",
+          )
+          .bind(ref)
+          .first<{ last_used_at: string | null }>();
+        lastUsedAt = used?.last_used_at ?? null;
       }
+      let redirectHost =
+        typeof metadata["clientRedirectHost"] === "string"
+          ? metadata["clientRedirectHost"].slice(0, 253)
+          : null;
+      if (!redirectHost && typeof grant.redirectUri === "string") {
+        try {
+          redirectHost = new URL(grant.redirectUri).host;
+        } catch {
+          redirectHost = "local application";
+        }
+      }
+      rows.push({
+        id: grant.id,
+        clientId: digest,
+        clientName: typeof name === "string" && name !== "" ? name.slice(0, 120) : "unknown",
+        clientTrust: trust === "confirmed" || trust === "self-asserted" ? trust : "unknown",
+        actorSubject: owner,
+        scopes: grant.scope,
+        approvedAt: new Date(grant.createdAt * 1000).toISOString(),
+        expiresAt:
+          typeof grant.expiresAt === "number"
+            ? new Date(grant.expiresAt * 1000).toISOString()
+            : null,
+        redirectHost,
+        lastUsedAt,
+        active: grant.expiresAt === undefined || grant.expiresAt * 1000 > Date.now(),
+      });
     }
     return rows.toSorted((a, b) => b.approvedAt.localeCompare(a.approvedAt));
   }
 
-  private async revoke(issuer: ConnectionRow["issuer"], grantId: string): Promise<boolean> {
-    const owner =
-      issuer === "analytics" ? this.env.ANALYTICS_OWNER_SUBJECT : this.env.OPERATOR_OWNER_SUBJECT;
+  private async revoke(grantId: string): Promise<boolean> {
+    const owner = this.env.OPERATOR_OWNER_SUBJECT;
     if (!owner) return false;
     const userId = encodeURIComponent(owner);
-    const api: OAuthHelpers =
-      issuer === "analytics"
-        ? analyticsOAuthHelpers(this.env)
-        : operatorAuthorization.getOAuthApi(oauthEnv(this.env));
+    const api = operatorAuthorization.getOAuthApi(oauthEnv(this.env));
     const grants = await allGrants(api, userId);
     if (!grants.some((grant) => grant.id === grantId)) return false;
     await api.revokeGrant(grantId, userId);

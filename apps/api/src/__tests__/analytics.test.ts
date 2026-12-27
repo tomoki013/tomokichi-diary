@@ -5,7 +5,7 @@ import type { Env } from "../env.js";
 
 /**
  * The private analytics boundary. The numbers come from Tomokichi Analytics
- * (analytics-backend.test.ts covers the reshaping); this file covers who may
+ * (analytics-backend.test.ts covers the forwarding); this file covers who may
  * ask, and what is refused before anything is sent.
  */
 async function fixture(backend = true) {
@@ -44,15 +44,7 @@ async function fixture(backend = true) {
     async () =>
       new Response(
         JSON.stringify({
-          generatedAt: "2026-12-09T00:00:00Z",
-          dashboard: {
-            segments: [],
-            experiments: [],
-            sections: [],
-            articles: { rows: [] },
-            queries: { rows: [] },
-            daily: [],
-          },
+          providers: [],
         }),
         {
           headers: { "content-type": "application/json" },
@@ -75,11 +67,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe("private analytics HTTP boundary", () => {
   it("requires authentication and has no public counterpart", async () => {
     const { op, app, env, send } = await fixture();
-    const week = { start: "2026-10-01", end: "2026-10-07" };
-    expect((await op("analytics.dashboard", week)).status).toBe(401);
+    expect((await op("analytics.affiliateStatus", {})).status).toBe(401);
     expect((await app.request("/v1/analytics", {}, env)).status).toBe(404);
     expect(send).not.toHaveBeenCalled();
-    const res = await op("analytics.dashboard", week, { "cf-access-jwt-assertion": "valid" });
+    const res = await op("analytics.affiliateStatus", {}, { "cf-access-jwt-assertion": "valid" });
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(JSON.stringify(await res.json())).not.toContain("s3cret");
@@ -91,12 +82,9 @@ describe("private analytics HTTP boundary", () => {
       { start: "2026-02-30", end: "2026-03-01" },
       { start: "x' OR 1=1--", end: "2026-03-01" },
       { start: "2026-03-02", end: "2026-03-01" },
-      { start: "2026-01-01", end: "2026-06-01" },
+      { start: "2026-08-01", end: "2026-10-01" },
     ])
-      expect((await op("analytics.dashboard", input, admin)).status).toBe(400);
-    expect(
-      (await op("analytics.recollect", { start: "2026-08-01", end: "2026-10-01" }, admin)).status,
-    ).toBe(400);
+      expect((await op("analytics.recollect", { ...input, scope: "all" }, admin)).status).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -115,12 +103,11 @@ describe("private analytics HTTP boundary", () => {
     expect(JSON.parse(String(init.body))).toEqual({ start: "2026-10-01", end: "2026-10-07" });
   });
 
-  it("refuses every analytics read while the platform is not configured", async () => {
+  it("refuses while the platform is not configured", async () => {
     const { op, admin, send } = await fixture(false);
     for (const [name, input] of [
-      ["analytics.dashboard", { start: "2026-10-01", end: "2026-10-07" }],
-      ["analytics.report", { period: "weekly" }],
-      ["analytics.savedReports", {}],
+      ["analytics.affiliateStatus", {}],
+      ["analytics.recollect", { start: "2026-10-01", end: "2026-10-07", scope: "all" }],
     ] as const) {
       const res = await op(name, input, admin);
       expect(res.status).toBe(503);

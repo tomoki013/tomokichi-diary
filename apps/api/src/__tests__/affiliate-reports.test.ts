@@ -76,12 +76,12 @@ describe("affiliate report files", () => {
       (await run("affiliateReport.commit", { uploadId, sha256: "a".repeat(64) }, ingest)).status,
     ).toBe(403);
     expect((await run("affiliateReport.preview", { uploadId }, ingest)).status).toBe(403);
-    // An analytics connection cannot claim it.
+    // Only an operator connection can claim it.
     expect(
       (
         await run("affiliateReport.create", announced, {
           ...ingest,
-          actorType: "remote-analytics",
+          actorType: "remote-other",
         })
       ).status,
     ).toBe(403);

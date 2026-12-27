@@ -1,5 +1,5 @@
 import { AFFILIATE_MAX_FILE_BYTES, type AffiliateReportDto } from "@tomokichi/contracts";
-import { escapeHtml } from "./analytics-auth.js";
+import { escapeHtml } from "./owner.js";
 import { OperationCallError, operationCaller } from "./tools.js";
 import type { OperatorEnv } from "./operator-auth.js";
 

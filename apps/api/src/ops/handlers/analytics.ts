@@ -2,23 +2,11 @@ import type {
   AffiliateImportResultDto,
   AffiliatePreviewResultDto,
   AffiliateStatusResultDto,
-  AnalyticsDashboardResultDto,
-  AnalyticsReportResultDto,
-  AnalyticsTrendResultDto,
-  AnalyticsViewDto,
-  ExperimentListResultDto,
-  ExperimentReportResultDto,
 } from "@tomokichi/contracts";
 import { OpError, type Handlers, type OpScope } from "../scope.js";
-import { call, remoteConfig, remoteSections, toLegacyView } from "./analytics-remote.js";
+import { call, remoteConfig } from "./analytics-remote.js";
 
 type Names =
-  | "analytics.report"
-  | "analytics.dashboard"
-  | "analytics.trend"
-  | "analytics.savedReports"
-  | "analytics.experiments"
-  | "analytics.experiment"
   | "analytics.recollect"
   | "analytics.affiliateStatus"
   | "analytics.affiliatePreview"
@@ -67,98 +55,6 @@ export const analyticsHandlers: Handlers<Names> = {
       method: "POST",
       body: input,
     }),
-
-  "analytics.report": async (scope, { period, start, ...paging }) => {
-    const r = await call<{
-      period: string;
-      range: { start: string; end: string };
-      generatedAt: string;
-      snapshot: unknown;
-      analysis: unknown;
-      dashboard: Record<string, unknown>;
-    }>(backend(scope), `reports/${period}`, {
-      query: {
-        start,
-        limit: paging.limit,
-        offset: paging.offset,
-        sections: remoteSections(paging.sections),
-      },
-    });
-    return {
-      period,
-      range: r.range,
-      timeZone: "Asia/Tokyo",
-      generatedAt: r.generatedAt,
-      snapshot: r.snapshot,
-      // The platform's computed findings (changes, anomalies, tests); interpretation is the reader's.
-      analysis: r.analysis,
-      dashboard: toLegacyView(r.dashboard, r.generatedAt) as unknown as AnalyticsViewDto,
-    } as AnalyticsReportResultDto & { analysis: unknown };
-  },
-
-  "analytics.dashboard": async (scope, { start, end, articleId, ...paging }) => {
-    const remote = backend(scope);
-    range(start, end, 93, "期間は実在する日付で93日以内にしてください");
-    const r = await call<{ generatedAt: string; dashboard: Record<string, unknown> }>(
-      remote,
-      "dashboard",
-      {
-        query: {
-          start,
-          end,
-          articleId,
-          limit: paging.limit,
-          offset: paging.offset,
-          sections: remoteSections(paging.sections),
-        },
-      },
-    );
-    return {
-      generatedAt: r.generatedAt,
-      timeZone: "Asia/Tokyo",
-      dashboard: toLegacyView(r.dashboard, r.generatedAt) as unknown as AnalyticsViewDto,
-    } satisfies AnalyticsDashboardResultDto;
-  },
-
-  "analytics.trend": async (scope, { start, end, bucket = "week", by = "site", ...rest }) => {
-    const trend = await call(backend(scope), "trend", {
-      query: { start, end, bucket, by, ...rest },
-    });
-    delete trend["property"];
-    return trend as unknown as AnalyticsTrendResultDto;
-  },
-
-  // Only which reports exist: their contents are read one at a time, by period.
-  "analytics.savedReports": async (scope) => {
-    const r = await call<{
-      items: { period: "weekly" | "monthly"; start: string; end: string; generatedAt: string }[];
-    }>(backend(scope), "reports");
-    return {
-      items: r.items
-        .slice(0, 12)
-        .map(({ period, start, end, generatedAt }) => ({ period, start, end, generatedAt })),
-    };
-  },
-
-  // The platform judges each experiment over its whole run; this only forwards.
-  "analytics.experiments": async (scope) => {
-    const r = await call<ExperimentListResultDto & { property?: string }>(
-      backend(scope),
-      "experiments",
-    );
-    delete r.property;
-    return r;
-  },
-
-  "analytics.experiment": async (scope, { experimentId, week }) => {
-    const r = await call<ExperimentReportResultDto & { property?: string }>(
-      backend(scope),
-      `experiments/${encodeURIComponent(experimentId)}`,
-      { query: { week } },
-    );
-    delete r.property;
-    return r;
-  },
 
   "analytics.recollect": async (scope, input) => {
     const remote = backend(scope);

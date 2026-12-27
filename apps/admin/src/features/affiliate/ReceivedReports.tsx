@@ -144,11 +144,7 @@ function Report({ report }: { report: AffiliateReportDto }) {
                 {
                   // The answer says whether it was stored; the refreshed list shows why not.
                   done: "取り込みを実行しました。結果は一覧の状態で確認してください",
-                  touches: [
-                    "affiliateReport.collection",
-                    "analytics.affiliateStatus",
-                    "analytics.dashboard",
-                  ],
+                  touches: ["affiliateReport.collection", "analytics.affiliateStatus"],
                 },
               ).then((result) => result && setPreview(null));
             }}

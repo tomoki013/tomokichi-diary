@@ -374,7 +374,7 @@ export interface InquiryExcerptDto {
   readonly speaker: "customer" | "support";
   readonly text: string;
 }
-/** A one-time code for `read_approved_inquiry`, good for ten minutes. */
+/** A one-time code for the shared inquiry MCP (inquiry-mcp.tmkch.io), good for ten minutes. */
 export interface InquiryShareDto {
   readonly token: string;
   readonly expiresAt: string;

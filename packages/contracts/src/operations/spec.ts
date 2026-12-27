@@ -11,11 +11,10 @@ export type OperationKind = "read" | "write" | "delete";
 /**
  * Who may reach an operation besides the admin itself.
  * - `operator`: the Operator MCP (reads always, writes with `operator:write`).
- * - `analytics`: the Analytics MCP.
  * - `admin-only`: the admin, with the owner signed in. Reserved for the cases
  *   named in `ADMIN_ONLY_OPERATIONS`.
  */
-export type OperationSurface = "operator" | "analytics" | "admin-only";
+export type OperationSurface = "operator" | "admin-only";
 
 /** How an operation appears as an MCP tool. */
 export interface OperationTool {
@@ -71,7 +70,7 @@ export const operation =
     spec;
 
 /** The caller's side of an operation, as the API decides who may run it. */
-export type OperationChannel = "admin" | "operator" | "analytics";
+export type OperationChannel = "admin" | "operator";
 
 /** Whether a caller on `channel` may run `spec`. The one rule; nothing else lists paths. */
 export function isOperationAllowed(

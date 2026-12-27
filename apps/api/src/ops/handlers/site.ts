@@ -335,9 +335,9 @@ export const siteHandlers: Handlers<Names> = {
   },
 
   // Reachable from the admin only: a connection must not be able to cut another.
-  "connection.revoke": async (scope, { issuer, grantId }) => {
+  "connection.revoke": async (scope, { grantId }) => {
     const response = await connections(scope).fetch(
-      new Request(`https://internal/connections/${issuer}/${grantId}/revoke`, { method: "POST" }),
+      new Request(`https://internal/connections/${grantId}/revoke`, { method: "POST" }),
     );
     if (response.status === 404) throw notFound("API_NOT_FOUND", "connection not found");
     if (!response.ok) throw new OpError("API_INTERNAL", "connection revocation failed", 502);

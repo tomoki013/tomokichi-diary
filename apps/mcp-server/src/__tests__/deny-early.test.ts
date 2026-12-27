@@ -25,7 +25,6 @@ const trap = (binding: string) =>
 const env = {
   SITE_ORIGIN: "https://tomokichidiary.com",
   OPERATOR_OWNER_SUBJECT: "owner",
-  ANALYTICS_OWNER_SUBJECT: "owner",
   ...Object.fromEntries(
     ["DB", "OAUTH_KV", "API", "OPERATOR_API", "CONSENT_IDENTITY"].map((name) => [name, trap(name)]),
   ),
@@ -50,7 +49,9 @@ it.each([
   ["POST", `${workersDev}/operator/mcp`, 404],
   ["GET", `${workersDev}/.env`, 404],
   ["POST", `${own}/operator/mcp`, 401],
-  ["POST", `${own}/analytics/mcp`, 401],
+  ["POST", `${own}/analytics/mcp`, 404],
+  ["GET", `${own}/analytics-connect`, 404],
+  ["GET", `${own}/.well-known/oauth-authorization-server`, 404],
 ])("answers %s %s with %i before touching anything", async (method, url, status) => {
   const response = await worker.fetch(new Request(url, { method }), env, ctx);
   expect(response.status).toBe(status);

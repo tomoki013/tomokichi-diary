@@ -117,7 +117,7 @@ protocol negotiation, tools, firsthand filtering and the UI resource against pro
 
 The MCP Worker has no `workers.dev` URL (closed on 2026-12-27, the public `/mcp`
 included). Clients connect and authorize at `https://mcp.tomokichidiary.com`. Configure a dedicated Cloudflare Access application
-for exactly `/analytics-connect` and `/operator-connect`, then set its Audience Tag as
+for exactly `/operator-connect`, then set its Audience Tag as
 `MCP_CONSENT_ACCESS_AUD` in the GitHub Actions `production` environment and pass it
 to manual API deploys. Leave MCP, OAuth, and discovery endpoints outside Access so
 token-based clients can reach them. Follow the [first rollout order](OPERATOR_MCP.md#cloudflare-設定と移行)
@@ -521,10 +521,10 @@ summary, body length, a canonical route, and a cover image with alt text.
 
 分析は Tomokichi Analytics が答え、この API は転送するだけ（[analytics.md](analytics.md)）。
 
-- `ANALYTICS_INVALID_RANGE`（400）：実在しない日付・逆順・上限（表示93日、再集計31日）を超えた期間。分析基盤へは送らない。
+- `ANALYTICS_INVALID_RANGE`（400）：実在しない日付・逆順・上限（再集計31日）を超えた期間。分析基盤へは送らない。
 - `ANALYTICS_INVALID_DATA`（400）：分析基盤が要求を受け付けなかった（存在しない記事・期間など）。
 - `ANALYTICS_UNCONFIGURED`（503）：API Worker に `ANALYTICS_BACKEND_URL`（repository variable、デプロイ時に入る）か、Access サービストークン `ANALYTICS_ACCESS_CLIENT_ID` / `ANALYTICS_ACCESS_CLIENT_SECRET`（secret）が無い。
-- `ANALYTICS_RATE_LIMITED`（429）：分析の読み取りが1分30回を超えた（`ANALYTICS_RATE_LIMITER`、namespace 3004）。`Retry-After` まで待つ。呼び出し元が同じ呼び出しを繰り返していないか見る。
+- `ANALYTICS_RATE_LIMITED`（429）：分析基盤が混み合っている。少し待ってからやり直す。
 - `ANALYTICS_BACKEND_FAILED`（502/503）：分析基盤が答えない、またはサービストークンが拒否された。分析基盤側の状態は tomokichi-analytics の `docs/OPERATIONS.md`。
 
 ## MONETIZATION_INVALID
