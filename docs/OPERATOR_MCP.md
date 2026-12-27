@@ -30,12 +30,12 @@ ChatGPT や Claude などの AI クライアントから、管理画面ででき
 
 ## 環境変数
 
-| 変数                             | 内容                                                                                                        |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `TOMOKICHI_ADMIN_TOKEN`          | 必須。API の secret `ADMIN_TOKEN` と同じ値。**リポジトリ内のファイルに書かない**                            |
-| `TOMOKICHI_LOCAL_OPERATOR_TOKEN` | 推奨。本番 API の専用 secret `LOCAL_OPERATOR_TOKEN` と同じ値。操作履歴でローカルOperatorを識別する          |
-| `TOMOKICHI_API_URL`              | 既定 `http://localhost:8787`（`pnpm --filter @tomokichi/api dev`）。本番は `https://api.tomokichidiary.com` |
-| `TOMOKICHI_OPERATOR_WRITE`       | `1` で書き込みツールを出す。未設定なら読み取りのみ                                                          |
+| 変数                             | 内容                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `TOMOKICHI_LOCAL_OPERATOR_TOKEN` | 必須。本番 API の専用 secret `LOCAL_OPERATOR_TOKEN` と同じ値。操作の入口だけに通る。**リポジトリ内のファイルに書かない** |
+| `TOMOKICHI_ADMIN_TOKEN`          | 移行用。専用トークンが無いときだけ使われる。管理 API の全操作に通るので、専用トークンへ替えたら外す                      |
+| `TOMOKICHI_API_URL`              | 既定 `http://localhost:8787`（`pnpm --filter @tomokichi/api dev`）。本番は `https://api.tomokichidiary.com`              |
+| `TOMOKICHI_OPERATOR_WRITE`       | `1` で書き込みツールを出す。未設定なら読み取りのみ                                                                       |
 
 本番 API を相手にする場合、API Worker に `ADMIN_TOKEN` が設定されている必要があります（Cloudflare Access だけにしている場合はトークンが使えません）。
 
@@ -45,16 +45,18 @@ Codex（`~/.codex/config.toml`）:
 
 ```toml
 [mcp_servers.tomokichi-diary]
-command = "pnpm"
-args = ["--silent", "--dir", "/Users/tomokichi/dev/projects/tomokichi-diary", "operator:mcp"]
-env = { TOMOKICHI_API_URL = "https://api.tomokichidiary.com", TOMOKICHI_ADMIN_TOKEN = "（トークン）" }
+command = "mise"
+args = ["-C", "/Users/tomokichi/dev/projects/tomokichi-diary", "exec", "--", "pnpm", "--silent", "operator:mcp"]
+env = { TOMOKICHI_API_URL = "https://api.tomokichidiary.com", TOMOKICHI_LOCAL_OPERATOR_TOKEN = "（トークン）" }
 ```
 
 Claude Code:
 
 ```bash
-claude mcp add tomokichi-diary --env TOMOKICHI_API_URL=https://api.tomokichidiary.com --env TOMOKICHI_ADMIN_TOKEN=（トークン） -- pnpm --silent --dir /Users/tomokichi/dev/projects/tomokichi-diary operator:mcp
+claude mcp add tomokichi-diary --env TOMOKICHI_API_URL=https://api.tomokichidiary.com --env TOMOKICHI_LOCAL_OPERATOR_TOKEN=（トークン） -- mise -C /Users/tomokichi/dev/projects/tomokichi-diary exec -- pnpm --silent operator:mcp
 ```
+
+`mise -C` を外さないでください。クライアントは作業中のフォルダから起動するため、`pnpm --dir` だけでは、そのフォルダの Node に pnpm が無いと起動に失敗します。
 
 書き込みを使うときだけ `TOMOKICHI_OPERATOR_WRITE=1` を追加します。このローカルサーバーを公開トンネルで外に出さないでください。ChatGPT（ブラウザ・スマホアプリ）からは次のリモート接続を使います。
 

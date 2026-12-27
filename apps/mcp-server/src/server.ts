@@ -61,7 +61,7 @@ const textResult = (items: ReturnType<typeof queryCatalog>, siteOrigin: string) 
 };
 
 export function createServer(siteOrigin: string, evidenceAppHtml: string) {
-  const server = new McpServer({ name: "Tomokichi Diary Travel Knowledge", version: "1.0.0" });
+  const server = new McpServer({ name: "Tomokichi Diary Travel Knowledge", version: "2.1.0" });
   server.registerTool(
     "search_travel_content",
     {
