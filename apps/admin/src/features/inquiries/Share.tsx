@@ -53,9 +53,9 @@ function Editor({
       <>
         <TextInput label="共有コード" value={share.token} onChange={() => undefined} />
         <p className="muted">
-          管理用 MCP につないだ AI に、このコードを渡して read_approved_inquiry
-          で読むように頼んでください。{new Date(share.expiresAt).toLocaleTimeString("ja-JP")}{" "}
-          まで、1回だけ使えます。
+          <code>https://inquiry-mcp.tmkch.io/mcp</code> をつないだ AI に、このコードを渡して
+          read_approved_inquiry で読むように頼んでください。
+          {new Date(share.expiresAt).toLocaleTimeString("ja-JP")} まで、1回だけ使えます。
         </p>
         <Button onClick={() => setShare(undefined)}>作り直す</Button>
       </>
