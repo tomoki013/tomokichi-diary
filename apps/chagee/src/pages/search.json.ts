@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { COUNTRY_LABEL, TEA_LABEL } from "../lib/labels";
-import { repo } from "../lib/repo";
+import { content } from "../lib/repo";
 import { searchAll } from "../lib/search";
 import { absoluteUrl } from "../lib/seo";
 import { SITE } from "../lib/site";
@@ -13,13 +13,10 @@ const byCountry = (notes: RegionNote[]) =>
 export const GET: APIRoute = async ({ url }) => {
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 50);
   if (q === "") return Response.json({ error: "q is required" }, { status: 400 });
-  const data = repo();
-  const [menus, stores, news, columns] = await Promise.all([
-    data.menus(),
-    data.stores(),
-    data.news(),
-    data.columns(),
-  ]);
+  const menus = content.menus();
+  const stores = content.stores();
+  const news = content.news();
+  const columns = content.columns();
   const found = searchAll(q, { menus, stores, news, columns });
   return Response.json(
     {

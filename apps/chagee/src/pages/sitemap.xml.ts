@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { ORDER_GUIDES } from "../lib/order-guide";
-import { repo } from "../lib/repo";
+import { content } from "../lib/repo";
 import { absoluteUrl } from "../lib/seo";
 
 const STATIC = [
@@ -16,8 +16,9 @@ const STATIC = [
 ];
 
 export const GET: APIRoute = async () => {
-  const data = repo();
-  const [menus, stores, news] = await Promise.all([data.menus(), data.stores(), data.news()]);
+  const menus = content.menus();
+  const stores = content.stores();
+  const news = content.news();
   const entries: { path: string; lastmod?: string }[] = [
     ...STATIC.map((path) => ({ path })),
     ...ORDER_GUIDES.filter((g) => g.ready).map((g) => ({ path: `/order/${g.slug}` })),

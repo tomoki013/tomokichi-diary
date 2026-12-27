@@ -36,7 +36,7 @@ flowchart LR
 | `apps/admin`      | Admin UI (Vite + React)       | SPA; runs operations through the API                                                                  |
 | `apps/api`        | Admin API (Hono, Workers)     | HTTP adapter; no business rules                                                                       |
 | `apps/mcp-server` | MCP servers (Workers)         | Public read-only MCP + MCP App; private Operator and Analytics MCP built from the operation catalogue |
-| `apps/chagee`     | CHAGEE guide (Astro, Workers) | Separate site, own D1/R2; ADR 0010                                                                    |
+| `apps/chagee`     | CHAGEE guide (Astro, Workers) | Separate site, no database; ADR 0010                                                                  |
 
 ## The operation catalogue (ADR 0011)
 
@@ -218,7 +218,7 @@ Four Workers for the blog, no Pages, plus the separate CHAGEE guide Worker:
 | `tomokichi-diary-admin` | The admin SPA as static assets                                                    |
 | `tomokichi-diary-api`   | The Hono API, bound to D1 and R2                                                  |
 | `tomokichi-diary-mcp`   | Public read-only MCP server and evidence App                                      |
-| `chagee-guide`          | The CHAGEE guide at `chagee.tomokichidiary.com` (own D1 and R2, see ADR 0010)     |
+| `chagee-guide`          | The CHAGEE guide at `chagee.tomokichidiary.com` (no database, see ADR 0010)       |
 
 `_redirects` and `_headers` are emitted into the build output from the route
 table, so redirects stay data rather than configuration.

@@ -14,12 +14,12 @@ import {
   TEMPERATURE_LABEL,
 } from "../../lib/labels";
 import { relatedMenus } from "../../lib/menu-filter";
-import { repo } from "../../lib/repo";
+import { content } from "../../lib/repo";
 import { absoluteUrl } from "../../lib/seo";
 
 const slug = Astro.params.slug ?? "";
-const data = repo();
-const [menu, all] = await Promise.all([data.menu(slug), data.menus()]);
+const menu = content.menu(slug);
+const all = content.menus();
 if (!menu) return Astro.rewrite("/404");
 
 const related = relatedMenus(menu, all);

@@ -5,10 +5,10 @@ import CheckedDate from "../../components/CheckedDate.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
 import { COUNTRY_LABEL, formatDate } from "../../lib/labels";
 import { ORDER_GUIDES } from "../../lib/order-guide";
-import { repo } from "../../lib/repo";
+import { content } from "../../lib/repo";
 
-const data = repo();
-const [store, all] = await Promise.all([data.store(Astro.params.slug ?? ""), data.stores()]);
+const store = content.store(Astro.params.slug ?? "");
+const all = content.stores();
 if (!store) return Astro.rewrite("/404");
 
 const path = `/stores/${store.slug}`;

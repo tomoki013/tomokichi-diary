@@ -4,7 +4,7 @@ import ColumnCard from "../components/ColumnCard.astro";
 import FilterGroup from "../components/FilterGroup.astro";
 import EmptyState from "../components/EmptyState.astro";
 import { COLUMN_CATEGORY_LABEL } from "../lib/labels";
-import { repo } from "../lib/repo";
+import { content } from "../lib/repo";
 import { SITE } from "../lib/site";
 import { COLUMN_CATEGORIES, type ColumnCategory } from "../lib/types";
 
@@ -12,7 +12,7 @@ const raw = Astro.url.searchParams.get("category");
 const category = (COLUMN_CATEGORIES as readonly string[]).includes(raw ?? "")
   ? (raw as ColumnCategory)
   : null;
-const all = await repo().columns();
+const all = content.columns();
 const columns = all.filter((column) => category === null || column.category === category);
 ---
 

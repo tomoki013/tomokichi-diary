@@ -15,3 +15,7 @@ Same repository keeps one toolchain and CI; separate bindings keep the data apar
 ## Consequences
 
 The guide does not follow ADR 0006: its pages need D1 at request time. The blog's checks (`check:routes`, `check:seo`, Lighthouse) don't cover it. A contact form needs the guide registered on the inquiry platform as `chagee-guide`.
+
+## Amendment, 2026-12-28
+
+The D1 database and R2 bucket are gone. They held 31 rows and five photos, all of them already committed here, so they bought only a deploy-free edit at the cost of two more things to look after. The Worker now reads `content/*.json` and serves the photos as static assets; an edit goes live with `pnpm run deploy`, which stops when an entry is invalid. Still true: a separate Worker, nothing imported from `@tomokichi/*`, nothing of the blog's bound.

@@ -3,8 +3,6 @@ import type { IntakeBinding } from "@inquiry-platform/sdk";
 
 /** Bindings declared in cloudflare.config.ts. Optional ones close a feature when absent. */
 export interface GuideEnv {
-  DB: D1Database;
-  MEDIA: R2Bucket;
   PUBLIC_SITE_URL?: string;
   BLOG_URL?: string;
   /** Contact form: all of these must be set, or the form is shown as closed. */

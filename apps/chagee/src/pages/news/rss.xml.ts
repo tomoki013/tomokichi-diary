@@ -1,11 +1,11 @@
 import type { APIRoute } from "astro";
 import { escapeHtml } from "../../lib/markdown";
-import { repo } from "../../lib/repo";
+import { content } from "../../lib/repo";
 import { absoluteUrl } from "../../lib/seo";
 import { SITE } from "../../lib/site";
 
 export const GET: APIRoute = async () => {
-  const items = await repo().news(30);
+  const items = content.news(30);
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
 <channel>

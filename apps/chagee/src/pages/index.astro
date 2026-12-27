@@ -5,16 +5,13 @@ import SectionHeading from "../components/SectionHeading.astro";
 import MenuCard from "../components/MenuCard.astro";
 import NewsCard from "../components/NewsCard.astro";
 import ColumnCard from "../components/ColumnCard.astro";
-import { repo } from "../lib/repo";
+import { content } from "../lib/repo";
 import { SITE } from "../lib/site";
 
-const data = repo();
-const [menus, news, columns, stores] = await Promise.all([
-  data.menus(),
-  data.news(3),
-  data.columns(),
-  data.stores(),
-]);
+const menus = content.menus();
+const news = content.news(3);
+const columns = content.columns();
+const stores = content.stores();
 const firstMenu = menus.find((menu) => menu.beginnerFriendly) ?? menus[0];
 const visitedCount = stores.filter((store) => store.visited).length;
 const countries = new Set(stores.map((store) => store.country)).size;

@@ -6,19 +6,18 @@ import StoreCard from "../components/StoreCard.astro";
 import NewsCard from "../components/NewsCard.astro";
 import ColumnCard from "../components/ColumnCard.astro";
 import EmptyState from "../components/EmptyState.astro";
-import { repo } from "../lib/repo";
+import { content } from "../lib/repo";
 import { searchAll } from "../lib/search";
 
 const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 50);
-const data = repo();
 const results =
   q === ""
     ? null
     : searchAll(q, {
-        menus: await data.menus(),
-        stores: await data.stores(),
-        news: await data.news(),
-        columns: await data.columns(),
+        menus: content.menus(),
+        stores: content.stores(),
+        news: content.news(),
+        columns: content.columns(),
       });
 const SUGGEST = ["ジャスミン", "ウーロン", "上海", "シンガポール", "空港", "日本上陸"];
 ---

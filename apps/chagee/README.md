@@ -2,38 +2,31 @@
 
 `chagee.tomokichidiary.com` — 上海でCHAGEEにハマった「ともきちの旅行日記」がお送りする非公式CHAGEE日本語サイト。
 
-旅行ブログとは別のサイト（[ADR 0010](../../docs/adr/0010-chagee-guide-separate-site.md)）。同じリポジトリにあるが、Worker・D1・R2 はすべて専用で、`@tomokichi/*` パッケージは import しない。
+旅行ブログとは別のサイト（[ADR 0010](../../docs/adr/0010-chagee-guide-separate-site.md)）。同じリポジトリにあるが Worker は専用で、データベースは持たず、`@tomokichi/*` パッケージは import しない。
 
 | 置き場所                         | 中身                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------ |
-| D1 `chagee-guide`                | メニュー・店舗・最新情報・体験レポートへのリンク（`migrations/`）        |
-| R2 `chagee-guide-media`          | 写真（`/media/*` で配信）                                                |
-| `content/*.json`                 | D1 に入れる内容の正本。`db:seed` で slug（リンクは URL）単位に upsert    |
+| `content/*.json`                 | メニュー・店舗・最新情報・体験レポートへのリンク                         |
+| `public/media/photos/`           | 写真（`/media/photos/*` で配信）。元の画像は `media/`                    |
 | `src/lib/order-guide.ts`         | 国別の注文ガイド（運営者が実際に注文した国だけ `ready: true`）           |
-| 旅行ブログ（tomokichidiary.com） | 体験レポート・コラムの本文。このサイトは `column_links` でリンクするだけ |
+| 旅行ブログ（tomokichidiary.com） | 体験レポート・コラムの本文。このサイトは `columns.json` でリンクするだけ |
 
 ## 開発
 
 ```bash
 pnpm install
-pnpm --filter @tomokichi/chagee db:migrate:local
-pnpm --filter @tomokichi/chagee db:seed:local
-pnpm --filter @tomokichi/chagee media:sync:local
 pnpm --filter @tomokichi/chagee dev            # http://localhost:4321
 ```
 
-ローカルの D1/R2 は `apps/chagee/.cloudflare/state` に入る（`astro dev` が読む場所。`db:*` と `media:sync` の cf も `--persist-to .cloudflare/state` で同じ場所に書く）。CSS を変えても反映されないときは dev サーバーを再起動する。
-
-### Cloudflare CLI
-
-D1・R2・secret の操作もデプロイも `cf`。`db:*` は D1 を ID（`cloudflare.config.ts` の `DB`）で指定する。Worker の設定は `cloudflare.config.ts`。Astro の Cloudflare アダプター（15 以上）がこのファイルを読み、`astro build` が `.cloudflare/output/v1/` に書いたものを `cf deploy --prebuilt` が配信する。
+デプロイと secret の操作は `cf`。Worker の設定は `cloudflare.config.ts`。Astro の Cloudflare アダプター（15 以上）がこのファイルを読み、`astro build` が `.cloudflare/output/v1/` に書いたものを `cf deploy --prebuilt` が配信する。
 
 ## 内容を更新する
 
 1. `content/*.json` を編集する（メニューの評価・感想は `tasted: true` のときだけ書ける）
-2. `pnpm --filter @tomokichi/chagee db:seed` — 本番 D1 に upsert（再ビルド不要、数分以内に反映）
+2. `pnpm --filter @tomokichi/chagee test` — 書き方の誤りと、写真の置き忘れを見つける
+3. `pnpm --filter @tomokichi/chagee run deploy` — 反映（テストが落ちると止まる）
 
-写真は `media/` に置いて `media:sync`。`<name>-480.webp` と `<name>-735.webp` が R2 の `photos/` に入る。
+写真は `media/` に置いて `media:build`。`public/media/photos/` に `<name>-480.webp` と `<name>-735.webp` ができるので、いっしょにコミットする。1年キャッシュされるので、差し替えるときは名前を変える。
 
 ### 情報の書き方のルール
 
@@ -41,19 +34,7 @@ D1・R2・secret の操作もデプロイも `cf`。`db:*` は D1 を ID（`clou
 - `checkedAt` は公式情報か現地で確かめた日。不明なら `null`
 - 最新情報は `verificationStatus`：`official`（公式発表）/ `reported`（報道、出典必須）/ `unverified`（噂・未確認、警告付きで表示）
 
-## 初回デプロイ（Owner が行う）
-
-本番リソースの作成と公開は Owner 承認が必要な操作。
-
-```bash
-cd apps/chagee
-pnpm exec cf d1 create --name chagee-guide      # 出力された ID を cloudflare.config.ts と package.json の db:* に書く
-pnpm exec cf r2 buckets create --name chagee-guide-media
-pnpm db:migrate && pnpm db:seed && pnpm media:sync
-pnpm run deploy                                  # chagee.tomokichidiary.com のカスタムドメインも作られる
-```
-
-### お問い合わせフォームを開く
+## お問い合わせフォームを開く
 
 設定が揃うまでフォームは「準備中」と表示し、POST は 503 を返す（fail closed）。
 
