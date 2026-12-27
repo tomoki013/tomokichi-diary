@@ -30,7 +30,7 @@ overrides:
   "@modelcontextprotocol/sdk@1": ^1.32.1
   "@modelcontextprotocol/client@2": ^2.3.1
   "@modelcontextprotocol/server@2": ^2.3.1
-  hono@4: ^4.13.24
+  hono@4: ^4.13.26
   proxy-addr@2: ^2.0.8
   http-cache-semantics@4: ^4.2.1
   brace-expansion@5: ^5.0.12
@@ -52,3 +52,6 @@ overrides:
   ws@8: ^8.23.2
   "@hono/node-server@2": ^2.1.11
   css-what@7: ^8.1.0
+  # domutils: astro's svgo (build only). semver 6: Babel in the admin build.
+  "css-select>domutils": ^4.1.0
+  semver@6: ^6.3.2
