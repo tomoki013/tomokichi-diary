@@ -350,7 +350,7 @@ too. `?error=unavailable` means the platform did not answer at all; the page
 keeps what was typed, and the API logs `contact.not_filed`.
 
 The ticket goes through the `INQUIRY` service binding to the platform's
-`Intake` entrypoint (`tomokichi-admin-core`), declared in
+`Intake` entrypoint (`inquiry-core`), declared in
 `apps/api/cloudflare.config.ts` with `props.projects = ["tomokichi-diary"]`. The
 project slug `tomokichi-diary` must be registered on the platform.
 

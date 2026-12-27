@@ -56,7 +56,7 @@ export default defineConfig({
       // src/inquiry.ts. The project must be registered on the platform, or every
       // submission is refused.
       INQUIRY: bindings.worker({
-        worker: "tomokichi-admin-core",
+        worker: "inquiry-core",
         exportName: "Intake",
         props: {
           caller: "tomokichi-diary-api",
@@ -70,7 +70,7 @@ export default defineConfig({
       // Nothing is set up on the platform's API gateway (admin.tmkch.io) or its
       // Access app; who may use the screen is this site's own admin gate.
       INQUIRY_OPERATOR: bindings.worker({
-        worker: "tomokichi-admin-core",
+        worker: "inquiry-core",
         exportName: "ProjectOperator",
         // allowReplyOverrides: the admin may choose a reply's To, Cc and subject
         // (inquiry-platform v0.14.0+). Every inquiry operation is admin-only.

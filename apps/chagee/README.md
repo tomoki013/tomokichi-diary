@@ -39,5 +39,5 @@ pnpm --filter @tomokichi/chagee dev            # http://localhost:4321
 設定が揃うまでフォームは「準備中」と表示し、POST は 503 を返す（fail closed）。
 
 1. 共通お問い合わせ基盤に project `chagee-guide` を登録する
-2. `cloudflare.config.ts` に `INQUIRY`（`tomokichi-admin-core` の `Intake`、`props.projects: ["chagee-guide"]`）と `CONTACT_RATE_LIMITER` を追加し、`TURNSTILE_SITE_KEY` を入れる
+2. `cloudflare.config.ts` に `INQUIRY`（`inquiry-core` の `Intake`、`props.projects: ["chagee-guide"]`）と `CONTACT_RATE_LIMITER` を追加し、`TURNSTILE_SITE_KEY` を入れる
 3. `pnpm exec cf workers secrets update TURNSTILE_SECRET_KEY --worker chagee-guide --type secret_text` と `IP_HASH_SALT` を設定する（値は対話プロンプトで入れる）
