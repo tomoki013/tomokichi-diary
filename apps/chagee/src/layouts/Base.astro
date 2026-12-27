@@ -76,5 +76,16 @@ const structured = [
     </main>
     <Footer />
     <OfficialLink />
+    <script>
+      import type { ModelContext } from "../lib/webmcp";
+
+      // Only browsers with WebMCP download the tools.
+      type Host = { modelContext?: ModelContext };
+      const context = (document as Host).modelContext ?? (navigator as Host).modelContext;
+      if (context?.registerTool)
+        void import("../lib/webmcp")
+          .then(({ registerWebMcpTools }) => registerWebMcpTools(context))
+          .catch(() => undefined);
+    </script>
   </body>
 </html>
