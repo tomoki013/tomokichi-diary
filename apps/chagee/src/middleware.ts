@@ -1,10 +1,10 @@
 import { defineMiddleware } from "astro:middleware";
 
 /**
- * Headers for every response. Pages are rendered per request from D1, so a
- * short shared cache keeps repeat views cheap while edits still show within
- * minutes. Responses that set their own Cache-Control (media, feeds, the
- * contact form) keep it.
+ * Headers for every response. Pages are rendered per request, so a
+ * short shared cache keeps repeat views cheap while a deploy still shows within
+ * minutes. Responses that set their own Cache-Control (feeds, the contact form)
+ * keep it. Photos are static assets and get theirs from `public/_headers`.
  */
 const CSP = [
   "default-src 'self'",

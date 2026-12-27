@@ -6,11 +6,11 @@ import SectionHeading from "../../components/SectionHeading.astro";
 import ShareLinks from "../../components/ShareLinks.astro";
 import { formatDate, NEWS_CATEGORY_LABEL } from "../../lib/labels";
 import { renderMarkdown } from "../../lib/markdown";
-import { repo } from "../../lib/repo";
+import { content } from "../../lib/repo";
 import { absoluteUrl, articleLd } from "../../lib/seo";
 
-const data = repo();
-const [item, latest] = await Promise.all([data.newsItem(Astro.params.slug ?? ""), data.news(6)]);
+const item = content.newsItem(Astro.params.slug ?? "");
+const latest = content.news(6);
 if (!item) return Astro.rewrite("/404");
 
 const path = `/news/${item.slug}`;

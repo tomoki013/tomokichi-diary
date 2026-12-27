@@ -18,12 +18,12 @@ import {
   MENU_SORTS,
   parseMenuQuery,
 } from "../../lib/menu-filter";
-import { repo } from "../../lib/repo";
+import { content } from "../../lib/repo";
 import { COUNTRIES, MENU_CATEGORIES, SWEETNESS, TEA_BASES, TEMPERATURES } from "../../lib/types";
 
 const params = Astro.url.searchParams;
 const query = parseMenuQuery(params);
-const all = await repo().menus();
+const all = content.menus();
 const menus = filterMenus(all, query);
 const filtered = isFiltered(query);
 const path = "/menu";

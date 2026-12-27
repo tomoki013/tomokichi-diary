@@ -1,8 +1,8 @@
 import { bindings, defineConfig } from "cf/config";
 
 // A separate Worker from the travel blog (tomokichi-diary-*). It shares no
-// binding with them: its own D1 database and R2 bucket. The entrypoint is the
-// Astro adapter's, which it fills in itself.
+// binding with them and stores nothing: content and photos ship with the build.
+// The entrypoint is the Astro adapter's, which it fills in itself.
 export default defineConfig({
   worker: {
     name: "chagee-guide",
@@ -18,9 +18,6 @@ export default defineConfig({
       BLOG_URL: bindings.text("https://tomokichidiary.com"),
       TURNSTILE_SITE_KEY: bindings.text(""),
       TURNSTILE_EXPECTED_HOSTNAME: bindings.text("chagee.tomokichidiary.com"),
-      // Migrations live in `migrations/`; `db:migrate` passes that directory.
-      DB: bindings.d1({ name: "chagee-guide", id: "7701e919-d2a6-4a58-9fd3-281dc7f789d9" }),
-      MEDIA: bindings.r2({ name: "chagee-guide-media" }),
     },
   },
 });

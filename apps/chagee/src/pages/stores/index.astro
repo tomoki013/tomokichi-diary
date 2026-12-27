@@ -6,12 +6,12 @@ import FilterGroup from "../../components/FilterGroup.astro";
 import SearchBar from "../../components/SearchBar.astro";
 import EmptyState from "../../components/EmptyState.astro";
 import { COUNTRY_LABEL } from "../../lib/labels";
-import { repo } from "../../lib/repo";
+import { content } from "../../lib/repo";
 import { citiesOf, filterStores, groupByCity, parseStoreQuery } from "../../lib/store-filter";
 
 const params = Astro.url.searchParams;
 const query = parseStoreQuery(params);
-const all = await repo().stores();
+const all = content.stores();
 const stores = filterStores(all, query);
 const groups = groupByCity(stores);
 const countries = [...new Set(all.map((store) => store.country))];

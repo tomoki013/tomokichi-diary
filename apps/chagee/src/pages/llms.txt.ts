@@ -1,14 +1,15 @@
 import type { APIRoute } from "astro";
 import { COUNTRY_LABEL } from "../lib/labels";
 import { ORDER_GUIDES } from "../lib/order-guide";
-import { repo } from "../lib/repo";
+import { content } from "../lib/repo";
 import { absoluteUrl } from "../lib/seo";
 import { SITE } from "../lib/site";
 
 /** A plain-text map of the site for language models (llmstxt.org). Public data only. */
 export const GET: APIRoute = async () => {
-  const data = repo();
-  const [menus, stores, news] = await Promise.all([data.menus(), data.stores(), data.news(20)]);
+  const menus = content.menus();
+  const stores = content.stores();
+  const news = content.news(20);
   const lines = [
     `# ${SITE.name}（${SITE.nameEn}）`,
     "",

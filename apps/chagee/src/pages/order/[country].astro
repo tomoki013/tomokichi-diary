@@ -8,7 +8,7 @@ import CheckedDate from "../../components/CheckedDate.astro";
 import StoreCard from "../../components/StoreCard.astro";
 import { COUNTRY_LABEL } from "../../lib/labels";
 import { guideBySlug } from "../../lib/order-guide";
-import { repo } from "../../lib/repo";
+import { content } from "../../lib/repo";
 
 const guide = guideBySlug(Astro.params.country ?? "");
 if (!guide) return Astro.rewrite("/404");
@@ -16,7 +16,7 @@ if (!guide) return Astro.rewrite("/404");
 const country = COUNTRY_LABEL[guide.country];
 const path = `/order/${guide.slug}`;
 const stores = guide.ready
-  ? (await repo().stores()).filter((store) => store.country === guide.country && store.editorPick)
+  ? content.stores().filter((store) => store.country === guide.country && store.editorPick)
   : [];
 const howToLd = guide.ready
   ? {

@@ -1,9 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
-import { repo } from "../lib/repo";
+import { content } from "../lib/repo";
 import { SITE } from "../lib/site";
 
-const stores = await repo().stores();
+const stores = content.stores();
 const visited = stores.filter((s) => s.visited).length;
 ---
 
