@@ -7,6 +7,13 @@ const snapshot = loadSnapshot();
 const pages = new Map(listBuiltPages().map((page) => [page.path, page]));
 const findings: { code: string; target: string; message: string }[] = [];
 
+/** The WebMCP module, which a page's script imports by name when the browser has WebMCP. */
+const webMcpModule = (script: string): string[] =>
+  [...script.matchAll(/["'`]\.\/(webmcp\.[^"'`/]+\.js)["'`]/g)].flatMap(([, name]) => {
+    const file = join(root, "apps", "web", "dist", "_astro", name ?? "");
+    return existsSync(file) ? [readFileSync(file, "utf8")] : [];
+  });
+
 /** Contents of the same-site module scripts a built page loads from `/_astro/`. */
 function bundledScripts(html: string): string[] {
   return [...html.matchAll(/<script[^>]+src="\/(_astro\/[^"]+\.js)"/g)].flatMap(([, path]) => {
@@ -15,11 +22,34 @@ function bundledScripts(html: string): string[] {
   });
 }
 const tools = [
-  "get_current_page_context",
+  "search_articles",
   "search_travel_content",
   "get_firsthand_experiences",
+  "open_diary_page",
+  "get_current_page_context",
   "show_article_section",
 ];
+
+// The tools are part of the layout, so every page has to register them.
+for (const [path, page] of pages) {
+  const html = readBuiltPage(page);
+  const surface = [html, ...bundledScripts(html)].flatMap(webMcpModule).join("\n");
+  const missing = tools.filter((tool) => !surface.includes(tool));
+  if (missing.length > 0)
+    findings.push({
+      code: "AGENT_SURFACE_FAILED",
+      target: path,
+      message: `page does not register WebMCP tools ${missing.join(", ")}`,
+    });
+}
+for (const file of ["search-index.json", join("knowledge", "catalog.json")]) {
+  if (!existsSync(join(root, "apps", "web", "dist", file)))
+    findings.push({
+      code: "AGENT_SURFACE_FAILED",
+      target: file,
+      message: "the file the WebMCP tools read was not built",
+    });
+}
 
 for (const knowledge of snapshot.articleKnowledge) {
   const article = snapshot.articles.find((item) => item.id === knowledge.articleId);
@@ -44,18 +74,6 @@ for (const knowledge of snapshot.articleKnowledge) {
       target: route.path,
       message: "page does not embed its WebMCP context",
     });
-  }
-  // The tools may be registered by an inline script or by a module the page
-  // loads (Vite moves the script out once it shares code with another page),
-  // so search the page together with its own bundled scripts.
-  const surface = [html, ...bundledScripts(html)].join("\n");
-  for (const tool of tools) {
-    if (!surface.includes(tool))
-      findings.push({
-        code: "AGENT_SURFACE_FAILED",
-        target: route.path,
-        message: `page does not register WebMCP tool ${tool}`,
-      });
   }
   const knowledgeFile = join(root, "apps", "web", "dist", "knowledge", `${article.slug}.json`);
   if (!existsSync(knowledgeFile)) {
@@ -86,7 +104,7 @@ if (!process.argv.includes("--web-only") && !existsSync(appBundle))
 report(
   findings,
   {
-    webMcpPages: snapshot.articleKnowledge.length,
+    webMcpPages: pages.size,
     webMcpTools: tools.length,
     mcpAppBytes: existsSync(appBundle) ? statSync(appBundle).size : 0,
   },

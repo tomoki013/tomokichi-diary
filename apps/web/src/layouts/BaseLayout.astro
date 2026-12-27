@@ -683,5 +683,16 @@ const socialLinks = [
       updateHeader();
       addEventListener("scroll", updateHeader, { passive: true });
     </script>
+    <script>
+      // Loaded only where a browser offers WebMCP, so other readers pay nothing.
+      if (document.modelContext ?? navigator.modelContext)
+        void import("../lib/webmcp").then(({ registerWebMcpTools }) => {
+          // An article page says which article it is (WebMcpTools.astro).
+          const context = document.querySelector("#webmcp-context")?.textContent;
+          registerWebMcpTools(
+            context ? (JSON.parse(context) as { articleId: string }).articleId : undefined,
+          );
+        });
+    </script>
   </body>
 </html>
