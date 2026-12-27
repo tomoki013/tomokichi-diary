@@ -33,7 +33,6 @@ const env = {
       "MEDIA",
       "INQUIRY",
       "INQUIRY_OPERATOR",
-      "MCP_CONNECTIONS",
       "CONTACT_RATE_LIMITER",
       "LIKE_RATE_LIMITER",
       "STATUS_PROBE_RATE_LIMITER",

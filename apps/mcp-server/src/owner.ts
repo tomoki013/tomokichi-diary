@@ -1,4 +1,4 @@
-export const MCP_ORIGIN = "https://mcp.tomokichidiary.com";
+import type { OperatorAccess } from "./hosts.js";
 
 export function escapeHtml(text: string) {
   return text.replace(
@@ -7,23 +7,32 @@ export function escapeHtml(text: string) {
   );
 }
 
-/** The verified Access subject of the person at the consent page, if it is `owner`. */
-export async function ownerIdentity(
+export interface IdentityEnv {
+  /** The API's `OperatorIdentity` entrypoint, which verifies the Access token. */
+  OPERATOR_IDENTITY?: { fetch(request: Request): Promise<Response> };
+  /** Access subject of the one person who may connect. Unset closes everything. */
+  OPERATOR_OWNER_SUBJECT?: string;
+}
+
+/**
+ * The owner's Access subject, if Access signed this request for the owner and
+ * for exactly this host's application. Access refuses everyone else before the
+ * Worker runs; this is what holds if a host ever loses its application.
+ */
+export async function ownerSubject(
   request: Request,
-  env: { CONSENT_IDENTITY?: { fetch(request: Request): Promise<Response> } },
-  owner: string | undefined,
+  env: IdentityEnv,
+  access: OperatorAccess,
 ): Promise<string | null> {
-  if (!owner) return null;
+  const owner = env.OPERATOR_OWNER_SUBJECT;
   const assertion = request.headers.get("cf-access-jwt-assertion");
-  if (!assertion) return null;
-  // Consent pages live only on mcp.tomokichidiary.com, behind their own Access app.
-  if (new URL(request.url).origin !== MCP_ORIGIN) return null;
-  const response = await env.CONSENT_IDENTITY?.fetch(
-    new Request("https://internal/mcp-consent-identity", {
+  if (!owner || !assertion) return null;
+  const response = await env.OPERATOR_IDENTITY?.fetch(
+    new Request("https://internal/operator-identity", {
       headers: { "cf-access-jwt-assertion": assertion },
     }),
   );
   if (!response?.ok) return null;
-  const { subject } = (await response.json()) as { subject?: string };
-  return subject === owner ? subject : null;
+  const identity = (await response.json()) as { subject?: string; access?: string };
+  return identity.subject === owner && identity.access === access ? owner : null;
 }

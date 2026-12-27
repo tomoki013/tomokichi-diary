@@ -14,7 +14,6 @@ import { Inbox } from "../features/inquiries/Inbox";
 import { NewMail } from "../features/inquiries/NewMail";
 import { Ticket } from "../features/inquiries/Ticket";
 import { InquirySettings } from "../features/inquiries/InquirySettings";
-import { Connections } from "../features/settings/Connections";
 import { More } from "../features/settings/More";
 import { Page, Empty } from "../ui/parts";
 
@@ -53,8 +52,6 @@ function screen(route: Route): ReactNode {
       return <NewMail />;
     case "inquiry-settings":
       return <InquirySettings />;
-    case "connections":
-      return <Connections />;
     case "more":
       return <More />;
     case "not-found":

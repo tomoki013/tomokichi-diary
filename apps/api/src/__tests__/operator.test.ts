@@ -58,14 +58,8 @@ describe("AdminOperator entrypoint", () => {
     // Writes need operator:write.
     expect(await status("tag.create", reader, { slug: "x", name: "x" })).toBe(403);
     expect(await status("tag.create", writer, { slug: "x", name: "x" })).toBe(200);
-    // Deletes, the inbox, fact review and revocation are the admin's alone.
-    for (const name of [
-      "note.delete",
-      "inquiry.tickets",
-      "inquiry.status",
-      "knowledge.reviewFact",
-      "connection.revoke",
-    ])
+    // Deletes, the inbox, and fact review are the admin's alone.
+    for (const name of ["note.delete", "inquiry.tickets", "inquiry.status", "knowledge.reviewFact"])
       expect(await status(name, writer)).toBe(403);
     // Taking an offer down is reversible, so a writing connection may do it;
     // reading the affiliate import state is open, importing a file is not.

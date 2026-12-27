@@ -1,12 +1,8 @@
-/** What the MCP Worker tells the API about a call, beside the verified OAuth grant. */
+/** What the MCP Worker tells the API about a call, beside who made it. */
 
-/** A hash of the OAuth client id: enough to tell clients apart, never the id itself. */
-export async function clientIdDigest(clientId: string | undefined): Promise<string | undefined> {
-  if (!clientId) return undefined;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientId));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0"))
-    .join("")
-    .slice(0, 32);
+/** The program a client says it is, from its User-Agent: a claim for the log, never a permission. */
+export function clientNameFromRequest(request: Request): string | undefined {
+  return /^[A-Za-z0-9_.-]{1,60}/.exec(request.headers.get("user-agent") ?? "")?.[0];
 }
 
 /**

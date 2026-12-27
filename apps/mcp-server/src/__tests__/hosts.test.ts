@@ -1,25 +1,17 @@
-import { expect, it, vi } from "vitest";
-vi.mock("cloudflare:workers", () => ({
-  WorkerEntrypoint: class {
-    fetch() {}
-  },
-}));
-import { servedHere } from "../hosts";
+import { expect, it } from "vitest";
+import { operatorAccess } from "../hosts";
 
-const served = (url: string) => servedHere(new URL(url));
+const access = (url: string) => operatorAccess(new URL(url));
 
-it("answers only on mcp.tomokichidiary.com", () => {
-  // The retired consent paths and issuers: gone from the old host and the admin.
+it("gives each operator host its own access and no other host any", () => {
+  expect(access("https://operator.tomokichidiary.com/mcp")).toBe("write");
+  expect(access("https://operator-reports.tomokichidiary.com/mcp")).toBe("reports");
+  expect(access("https://operator-read.tomokichidiary.com/mcp")).toBe("read");
   for (const url of [
-    "https://tomokichi-diary-mcp.tomoki-ttttt.workers.dev/analytics-connect",
-    "https://tomokichi-diary-mcp.tomoki-ttttt.workers.dev/operator-connect",
-    "https://tomokichi-diary-mcp.tomoki-ttttt.workers.dev/analytics/mcp",
-    "https://tomokichi-diary-mcp.tomoki-ttttt.workers.dev/.well-known/oauth-authorization-server",
+    "https://mcp.tomokichidiary.com/operator/mcp",
+    "http://operator.tomokichidiary.com/mcp",
+    "https://operator.tomokichidiary.com.example/mcp",
     "https://tomokichi-diary-mcp.tomoki-ttttt.workers.dev/mcp",
-    "https://admin.tomokichidiary.com/analytics-connect",
-    "https://admin.tomokichidiary.com/operator-connect",
   ])
-    expect(served(url)).toBe(false);
-  expect(served("https://mcp.tomokichidiary.com/mcp")).toBe(true);
-  expect(served("https://mcp.tomokichidiary.com/operator-connect")).toBe(true);
+    expect(access(url)).toBeUndefined();
 });

@@ -18,7 +18,6 @@ export type Route =
   | { name: "inquiry-settings" }
   | { name: "external-mail" }
   | { name: "new-mail" }
-  | { name: "connections" }
   | { name: "more" }
   | { name: "not-found"; path: string };
 
@@ -48,7 +47,6 @@ export function parseRoute(hash: string): Route {
     case "media":
     case "knowledge":
     case "affiliate":
-    case "connections":
     case "more":
       return one({ name: first } as Route);
     default:
@@ -72,7 +70,6 @@ export const href = {
   externalMail: () => "#/inquiries/mail",
   newMail: () => "#/inquiries/new",
   inquirySettings: () => "#/inquiries/settings",
-  connections: () => "#/connections",
   more: () => "#/more",
 };
 

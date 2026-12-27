@@ -9,8 +9,6 @@ import type { IntakeBinding, ProjectOperatorApi } from "@inquiry-platform/sdk";
  */
 export interface Env {
   DB: D1Like;
-  /** Private management entrypoint for listing and revoking OAuth grants. */
-  MCP_CONNECTIONS?: { fetch(request: Request): Promise<Response> };
   MEDIA: R2Like;
   /** Shared secret for the admin API. Set with `cf workers secrets update ADMIN_TOKEN --worker tomokichi-diary-api --type secret_text`. */
   ADMIN_TOKEN?: string;
@@ -63,8 +61,8 @@ export interface Env {
   ACCESS_TEAM_DOMAIN?: string;
   /** Audience tag of the Access application protecting the admin. */
   ACCESS_AUD?: string;
-  /** Dedicated audience for the MCP consent pages; never accepted by the admin gate. */
-  MCP_CONSENT_ACCESS_AUD?: string;
+  /** Access audience of each operator MCP host, by what it may do; never accepted by the admin gate. */
+  OPERATOR_ACCESS_AUDS?: Partial<Record<"read" | "reports" | "write", string>>;
   /** Audit retention in days; the implementation enforces a minimum of 180 days. */
   /**
    * Bearer token for `GET /internal/status-probe`, shared only with the status

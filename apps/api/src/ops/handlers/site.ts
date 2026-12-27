@@ -3,22 +3,14 @@ import {
   operations,
   type ActivityDeliveryDto,
   type ActivityItemDto,
-  type ConnectionDto,
   type HomeTaskDto,
 } from "@tomokichi/contracts";
 import { publicationStatus } from "../../publication.js";
-import { invalid, notFound, OpError, type Handlers, type OpScope } from "../scope.js";
+import { invalid, type Handlers, type OpScope } from "../scope.js";
 import { mcpAccess } from "./inquiry.js";
 
 type Names =
-  | "home.get"
-  | "publication.status"
-  | "publication.run"
-  | "like.activity"
-  | "activity.list"
-  | "connection.list"
-  | "connection.label"
-  | "connection.revoke";
+  "home.get" | "publication.status" | "publication.run" | "like.activity" | "activity.list";
 
 const status = (scope: OpScope) =>
   publicationStatus(scope.db(), Boolean(scope.env.GITHUB_PUBLISH_TOKEN));
@@ -28,30 +20,6 @@ function utcDay(value: string): Date {
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value)
     throw invalid(`invalid date ${value}`);
   return parsed;
-}
-
-/** The MCP Worker's private entrypoint for the OAuth grants it holds. */
-function connections(scope: OpScope) {
-  const binding = scope.env.MCP_CONNECTIONS;
-  if (!binding) throw new OpError("API_INTERNAL", "MCP connection manager is unavailable", 503);
-  return binding;
-}
-
-async function listConnections(scope: OpScope): Promise<ConnectionDto[]> {
-  const response = await connections(scope).fetch(new Request("https://internal/connections"));
-  if (!response.ok) throw new OpError("API_INTERNAL", "MCP connection manager failed", 502);
-  const payload = (await response.json()) as { items?: ConnectionDto[] };
-  const names = await scope
-    .db()
-    .prepare("SELECT client_id,redirect_host,display_name FROM operator_audit_client_names")
-    .all<{ client_id: string; redirect_host: string; display_name: string }>();
-  const confirmed = new Map(
-    names.map((row) => [`${row.client_id}|${row.redirect_host}`, row.display_name]),
-  );
-  return (payload.items ?? []).map((item) => {
-    const name = confirmed.get(`${item.clientId}|${item.redirectHost ?? "unknown"}`);
-    return name ? { ...item, clientName: name, clientTrust: "confirmed" } : item;
-  });
 }
 
 const HOME_LIST = 5;
@@ -304,43 +272,5 @@ export const siteHandlers: Handlers<Names> = {
       total,
       pages: Math.ceil(total / input.limit),
     };
-  },
-
-  "connection.list": async (scope) => ({ items: await listConnections(scope) }),
-
-  "connection.label": async (scope, input) => {
-    const clientId = input.clientId.toLowerCase();
-    const displayName = input.displayName.trim();
-    const redirectHost = input.redirectHost.trim();
-    if (!displayName || !redirectHost) throw invalid("display name is required", "displayName");
-    const response = await connections(scope).fetch(new Request("https://internal/connections"));
-    if (!response.ok) throw new OpError("API_INTERNAL", "MCP connection manager failed", 502);
-    const { items } = (await response.json()) as {
-      items?: { clientId?: unknown; redirectHost?: unknown }[];
-    };
-    if (!items?.some((item) => item.clientId === clientId && item.redirectHost === redirectHost))
-      throw notFound("API_NOT_FOUND", "client and redirect host not found");
-    const actor = scope.audit.actorSubject ?? scope.audit.actorType;
-    await scope
-      .db()
-      .prepare(
-        `INSERT INTO operator_audit_client_names (client_id,redirect_host,display_name,confirmed_by,confirmed_at)
-         VALUES (?,?,?,?,?)
-         ON CONFLICT(client_id,redirect_host) DO UPDATE SET display_name=excluded.display_name,
-           confirmed_by=excluded.confirmed_by, confirmed_at=excluded.confirmed_at`,
-      )
-      .bind(clientId, redirectHost, displayName, actor.slice(0, 160), new Date().toISOString())
-      .run();
-    return { clientId, redirectHost, displayName, clientTrust: "confirmed" };
-  },
-
-  // Reachable from the admin only: a connection must not be able to cut another.
-  "connection.revoke": async (scope, { grantId }) => {
-    const response = await connections(scope).fetch(
-      new Request(`https://internal/connections/${grantId}/revoke`, { method: "POST" }),
-    );
-    if (response.status === 404) throw notFound("API_NOT_FOUND", "connection not found");
-    if (!response.ok) throw new OpError("API_INTERNAL", "connection revocation failed", 502);
-    return (await response.json()) as Record<string, unknown>;
   },
 };
