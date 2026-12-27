@@ -14,6 +14,12 @@ export default defineConfig({
         namespace: "3002",
         simple: { limit: 30, period: 60 },
       }),
+      // The anonymous /mcp only, per address. Chat services share addresses
+      // between their users, so this stops floods, not ordinary use.
+      PUBLIC_MCP_LIMITER: bindings.rateLimit({
+        namespace: "3005",
+        simple: { limit: 120, period: 60 },
+      }),
       OAUTH_KV: bindings.kv({ id: "4554c3ab766c40eabb06afcea5da8beb" }),
       DB: bindings.d1({ name: "tomokichi-diary", id: "b799453b-ada9-454e-81dc-26999c2c29db" }),
       API: bindings.worker({ worker: "tomokichi-diary-api" }),

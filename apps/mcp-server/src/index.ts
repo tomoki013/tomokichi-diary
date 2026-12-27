@@ -3,6 +3,7 @@ import { analyticsOAuth, analyticsOAuthEnv, type AnalyticsEnv } from "./analytic
 import { isOperatorPath, operatorFetch, type OperatorEnv } from "./operator-auth.js";
 import { createServer } from "./server.js";
 import { servedHere } from "./hosts.js";
+import { publicRequest } from "./public-limit.js";
 import evidenceAppHtml from "../ui-dist/index.html";
 export { OperatorConnections } from "./connections.js";
 
@@ -15,6 +16,7 @@ const privateHeaders = (response: Response) => {
 
 interface Env extends AnalyticsEnv, OperatorEnv {
   SITE_ORIGIN: string;
+  PUBLIC_MCP_LIMITER?: RateLimit;
 }
 
 export default {
@@ -50,8 +52,10 @@ export default {
       return privateHeaders(await analyticsOAuth.fetch(request, analyticsOAuthEnv(env), ctx));
     }
     if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
+    const admitted = await publicRequest(request, env.PUBLIC_MCP_LIMITER);
+    if (admitted instanceof Response) return admitted;
     return createMcpHandler(() => createServer(env.SITE_ORIGIN, evidenceAppHtml))(
-      request,
+      admitted,
       env,
       ctx,
     );
