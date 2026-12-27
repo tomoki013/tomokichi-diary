@@ -24,7 +24,7 @@ flowchart LR
   API -- "INQUIRY binding (Intake)" --> Inquiry["inquiry-platform"]
   API -- "INQUIRY_OPERATOR binding (ProjectOperator)" --> Inquiry
   Agent((AI agent)) --> MCP
-  Agent -- "WebMCP tools on article pages" --> Web
+  Agent -- "WebMCP tools on every page" --> Web
   Web -- "images" --> R2
 ```
 
@@ -90,7 +90,8 @@ The public web projects this data in three ways:
 
 - lightweight answer, decision, experience, current-fact, route and caution blocks;
 - `/knowledge/<article-slug>.json`, a protocol-neutral machine-readable projection.
-- page-scoped WebMCP tools for current context, search, firsthand evidence and heading navigation.
+- WebMCP tools on every page (article and fact search, opening a page), plus current context and
+  heading navigation on articles. They read `/search-index.json` and `/knowledge/catalog.json`.
 
 `export/knowledge/catalog.json` is the compact read model shared by WebMCP and the
 public MCP Worker. The MCP endpoint is `/mcp`; `show_travel_evidence` progressively

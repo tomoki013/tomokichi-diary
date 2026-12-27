@@ -1,5 +1,5 @@
 ---
-import { buildKnowledgeCatalog, type ArticleView } from "@tomokichi/application";
+import type { ArticleView } from "@tomokichi/application";
 import { publicModifiedAt, type Route } from "@tomokichi/domain";
 import { buildArticleJsonLd, buildArticleMetadata, buildBreadcrumbJsonLd } from "@tomokichi/seo";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -206,11 +206,10 @@ const seriesNext =
 const inOrder = !!(seriesPrevious || seriesNextCandidate);
 const knowledge = content.knowledgeOf(article.id);
 const seriesMusic = seriesMusicOf(content.collectionsOf(article.id));
-const knowledgeCatalog = buildKnowledgeCatalog(snapshot);
 ---
 
 <BaseLayout metadata={metadata} jsonLd={jsonLd} width="wide">
-  <WebMcpTools catalog={knowledgeCatalog} articleId={article.id} />
+  <WebMcpTools articleId={article.id} />
   <AdAssignment plan={adPlan} />
   <article
     class="article-page"
