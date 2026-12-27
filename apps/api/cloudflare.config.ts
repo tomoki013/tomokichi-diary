@@ -25,7 +25,12 @@ export default defineConfig({
       // exactly or every identity token is rejected.
       ACCESS_TEAM_DOMAIN: bindings.text("tomoki-ttttt.cloudflareaccess.com"),
       ACCESS_AUD: bindings.text("edce2137d11aa91a88cb2ee68c87365a53ee0a8026b5694fccce977e02b8e02e"),
-      MCP_CONSENT_ACCESS_AUD: bindings.text(process.env.MCP_CONSENT_ACCESS_AUD ?? ""),
+      // The operator MCP's hosts, one Access application each (docs/OPERATOR_MCP.md).
+      OPERATOR_ACCESS_AUDS: bindings.json({
+        write: "1b1dc078c7151c19896872d8fed695def1e36c510f734ebd8b45310104e9ab07",
+        reports: "4750d006bf77f306011b4a42db10309490d2736c23970cf62f324eaaf8f0372d",
+        read: "a69504e3694302ae87b6be91a200d79b1535a56516964abac8be236534b8a7f3",
+      }),
       // Tomokichi Analytics (BigQuery) as the analytics backend. Empty keeps the D1
       // implementation; the Access service token is the pair of secrets
       // ANALYTICS_ACCESS_CLIENT_ID / ANALYTICS_ACCESS_CLIENT_SECRET.
@@ -42,11 +47,6 @@ export default defineConfig({
       // Migrations live in the repository's `migrations/`; `pnpm db:migrate`
       // passes that directory to `cf d1 migrations apply`.
       DB: bindings.d1({ name: "tomokichi-diary", id: "b799453b-ada9-454e-81dc-26999c2c29db" }),
-      MCP_CONNECTIONS: bindings.worker({
-        worker: "tomokichi-diary-mcp",
-        exportName: "OperatorConnections",
-        props: { caller: "tomokichi-diary-api" },
-      }),
       MEDIA: bindings.r2({ name: "tomokichi-diary-media" }),
       // Every message is filed on the shared inquiry platform
       // (github.com/tomoki013/inquiry-platform, SDK pinned in package.json)

@@ -10,20 +10,20 @@ API や定期配信が使えるようになったら、差し替えるのは「�
 create（受付・30分）→ 元ファイルを送る → finalize（検証し、Trip.com は通ればそのまま取り込む）→ BigQuery → 集計に反映
 ```
 
-| MCP ツール                         | 必要な許可        | 入力                                                                                                                                                     | 出力                                                                     |
-| ---------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `create_affiliate_report_upload`   | `operator:ingest` | `provider`(tripcom/agoda/klook) `reportType`(下の表) `periodStart` `periodEnd` `basis?` `scope` `acquisitionMethod`(muse/manual) `fileName` `sizeBytes?` | `uploadId` `expiresAt` `transfer.uploadUrl` `transfer.maxBytes` `status` |
-| `upload_affiliate_report_file`     | `operator:ingest` | `uploadId` `contentBase64`                                                                                                                               | `receivedSize` `sha256` `status`                                         |
-| `finalize_affiliate_report_upload` | `operator:ingest` | `uploadId` `expectedSha256?`                                                                                                                             | `status` `reasons` `records` `money` `hashVerified`                      |
-| `get_affiliate_ingestion_status`   | `operator:read`   | `uploadId`                                                                                                                                               | 上と同じ＋`reflection`                                                   |
-| `get_affiliate_collection_status`  | `operator:read`   | `provider?`                                                                                                                                              | 種類ごとの最終成功・取得済みの最終日・`missing`・直近の受付              |
+| MCP ツール                         | 必要な許可         | 入力                                                                                                                                                     | 出力                                                                     |
+| ---------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `create_affiliate_report_upload`   | `reports`・`write` | `provider`(tripcom/agoda/klook) `reportType`(下の表) `periodStart` `periodEnd` `basis?` `scope` `acquisitionMethod`(muse/manual) `fileName` `sizeBytes?` | `uploadId` `expiresAt` `transfer.uploadUrl` `transfer.maxBytes` `status` |
+| `upload_affiliate_report_file`     | `reports`・`write` | `uploadId` `contentBase64`                                                                                                                               | `receivedSize` `sha256` `status`                                         |
+| `finalize_affiliate_report_upload` | `reports`・`write` | `uploadId` `expectedSha256?`                                                                                                                             | `status` `reasons` `records` `money` `hashVerified`                      |
+| `get_affiliate_ingestion_status`   | すべて             | `uploadId`                                                                                                                                               | 上と同じ＋`reflection`                                                   |
+| `get_affiliate_collection_status`  | すべて             | `provider?`                                                                                                                                              | 種類ごとの最終成功・取得済みの最終日・`missing`・直近の受付              |
 
-`uploadId` が受付と取り込みの両方の ID です。`operator:write` の接続も同じツールを使えますが、レポートの送信だけなら `operator:ingest` で許可します。この許可では記事・広告・設定の変更はできません。
+`uploadId` が受付と取り込みの両方の ID です。レポートの送信だけなら、接続先を `https://operator-reports.tomokichidiary.com/mcp` にします。この接続では記事・広告・設定の変更はできません。
 
 ## 送り方
 
 - **A 直接転送**：ファイルのバイト列をプログラムで Base64 にして `upload_affiliate_report_file` に渡せる場合だけ。文字起こし・再生成したものを送らない。
-- **B ブラウザ**：`transfer.uploadUrl`（`https://mcp.tomokichidiary.com/operator-connect?upload=…`）を開き、ファイル選択で送る。接続の許可画面と同じ Cloudflare Access で本人のログインが要ります。
+- **B ブラウザ**：`transfer.uploadUrl`（`https://operator-reports.tomokichidiary.com/upload?id=…`）を開き、ファイル選択で送る。Cloudflare Access で本人のログインが要ります。
 - **どちらもできないとき**：自動化を止め、管理画面「その他 → アフィリエイト」の手動の取り込みを使う。
 
 `expectedSha256` は元ファイルから計算した値です。受信側の `sha256` を写して渡すと照合の意味がなくなります。計算できなければ省略します（`hashVerified: false` のまま、本人が確定すれば取り込めます）。
@@ -53,7 +53,7 @@ create（受付・30分）→ 元ファイルを送る → finalize（検証し�
 
 ## Muse への引き継ぎ（受け入れ試験が終わるまで本番の定期実行をしない）
 
-1. MCP 接続をやり直し、許可画面で「読み取りとレポートの受付を許可」を選ぶ。
+1. MCP の接続先を `https://operator-reports.tomokichidiary.com/mcp` にしてつなぎ、パスキーでログインする。
 2. `get_affiliate_collection_status` で `missing` を読み、取得する期間を決める。
 3. Trip.com の管理画面で期間とサイトを選び、画面の表示と一致することを確かめて Excel をダウンロードする。ログイン・MFA・CAPTCHA・画面の変更に当たったら、回避せずに止める。
 4. 受付 → A か B で送信 → finalize → 状態の確認。
@@ -88,4 +88,4 @@ Agoda と Klook は、空でない実物で列・キー・状態・通貨・日�
 
 分析基盤の `docs/OPERATIONS.md`（Received report files）の順に、分析基盤 → API → MCP → 管理画面。D1 のマイグレーションはありません。分析基盤が未対応の間、ツールは「まだ有効になっていません」と答えます。
 
-止めるときは管理画面「MCP 接続」でその接続を失効します。戻すときは各 Worker を直前のバージョンに戻します。`operator:ingest` で許可した接続は、戻したあとは読み取り専用として動きます。
+止めるときは[管理用 MCP の緊急停止](../OPERATOR_MCP.md#緊急停止)の手順でその接続先を閉じます。戻すときは各 Worker を直前のバージョンに戻します。`reports`・`write` で許可した接続は、戻したあとは読み取り専用として動きます。

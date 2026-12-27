@@ -1,10 +1,9 @@
 import { createMcpHandler } from "agents/mcp/server";
-import { isOperatorPath, operatorFetch, type OperatorEnv } from "./operator-auth.js";
+import { operatorFetch, type OperatorEnv } from "./operator.js";
 import { createServer } from "./server.js";
-import { servedHere } from "./hosts.js";
+import { MCP_ORIGIN, operatorAccess } from "./hosts.js";
 import { publicRequest } from "./public-limit.js";
 import evidenceAppHtml from "../ui-dist/index.html";
-export { OperatorConnections } from "./connections.js";
 
 const privateHeaders = (response: Response) => {
   const headers = new Headers(response.headers);
@@ -16,30 +15,15 @@ const privateHeaders = (response: Response) => {
 interface Env extends OperatorEnv {
   SITE_ORIGIN: string;
   PUBLIC_MCP_LIMITER?: RateLimit;
-  OAUTH_REGISTRATION_LIMITER?: RateLimit;
 }
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (!servedHere(url)) return new Response("Not found", { status: 404 });
-    if (url.pathname === "/operator/oauth/register" && request.method === "POST") {
-      if (!env.OAUTH_REGISTRATION_LIMITER) return new Response("Unavailable", { status: 503 });
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(request.headers.get("cf-connecting-ip") ?? "unknown"),
-      );
-      const key = Array.from(new Uint8Array(digest), (byte) =>
-        byte.toString(16).padStart(2, "0"),
-      ).join("");
-      if (!(await env.OAUTH_REGISTRATION_LIMITER.limit({ key })).success)
-        return new Response("Too many registrations", {
-          status: 429,
-          headers: { "retry-after": "60", "cache-control": "no-store" },
-        });
-    }
+    const access = operatorAccess(url);
+    if (access) return privateHeaders(await operatorFetch(request, env, ctx, access));
+    if (url.origin !== MCP_ORIGIN) return new Response("Not found", { status: 404 });
     if (url.pathname === "/health") return Response.json({ status: "ok" });
-    if (isOperatorPath(url.pathname)) return privateHeaders(await operatorFetch(request, env, ctx));
     if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
     const admitted = await publicRequest(request, env.PUBLIC_MCP_LIMITER);
     if (admitted instanceof Response) return admitted;

@@ -1,7 +1,6 @@
 import { AFFILIATE_MAX_FILE_BYTES, type AffiliateReportDto } from "@tomokichi/contracts";
 import { escapeHtml } from "./owner.js";
 import { OperationCallError, operationCaller } from "./tools.js";
-import type { OperatorEnv } from "./operator-auth.js";
 
 /**
  * An ordinary file form for one announced report, for a client that cannot put
@@ -38,12 +37,10 @@ const what = (r: AffiliateReportDto) =>
 
 export async function uploadPage(
   request: Request,
-  env: OperatorEnv,
+  api: { fetch(request: Request): Promise<Response> },
   subject: string,
   uploadId: string,
 ): Promise<Response> {
-  const api = env.OPERATOR_API;
-  if (!api) return new Response("Operator unavailable", { status: 503 });
   const call = operationCaller((req) => api.fetch(req), "https://api.tomokichidiary.com", {
     "x-request-id": crypto.randomUUID(),
     "x-operator-audit-context": JSON.stringify({

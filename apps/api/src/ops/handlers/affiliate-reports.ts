@@ -18,7 +18,7 @@ type Names =
   | "affiliateReport.commit";
 
 /** The owner's upload page on the MCP Worker (apps/mcp-server/src/report-upload.ts). */
-const UPLOAD_PAGE = "https://mcp.tomokichidiary.com/operator-connect";
+const UPLOAD_PAGE = "https://operator-reports.tomokichidiary.com/upload";
 const PATH = "affiliate/ingestions";
 /** Checking and importing wait for BigQuery load jobs; the platform stops at 55 seconds. */
 const SLOW = 58_000;
@@ -35,7 +35,7 @@ export const affiliateReportHandlers: Handlers<Names> = {
       transfer: {
         methods: ["mcp", "browser"],
         tool: "upload_affiliate_report_file",
-        uploadUrl: `${UPLOAD_PAGE}?upload=${report.uploadId}`,
+        uploadUrl: `${UPLOAD_PAGE}?id=${report.uploadId}`,
         maxBytes: AFFILIATE_MAX_FILE_BYTES,
       },
     };

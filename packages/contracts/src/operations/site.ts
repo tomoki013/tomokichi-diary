@@ -66,21 +66,6 @@ export interface ActivityPageDto {
   readonly pages: number;
 }
 
-export interface ConnectionDto {
-  readonly id: string;
-  /** A hash of the OAuth client id; the id itself never leaves the MCP Worker. */
-  readonly clientId: string;
-  readonly clientName: string;
-  readonly clientTrust: "confirmed" | "self-asserted" | "unknown";
-  readonly actorSubject: string;
-  readonly scopes: readonly string[];
-  readonly approvedAt: string;
-  readonly expiresAt: string | null;
-  readonly redirectHost: string | null;
-  readonly lastUsedAt: string | null;
-  readonly active: boolean;
-}
-
 export const ACTIVITY_RESULTS = ["requested", "succeeded", "failed", "rejected"] as const;
 
 export const siteOperations = {
@@ -148,41 +133,5 @@ export const siteOperations = {
       "操作ログ（誰が・どの経路で・何をしたか）を新しい順に返します。期間・結果・対象・接続先で絞れます。",
     tool: { name: "list_activity", title: "List activity log" },
     target: { type: "admin" },
-  }),
-  "connection.list": operation<{ items: readonly ConnectionDto[] }>()({
-    kind: "read",
-    surface: "operator",
-    input: v.object({}),
-    description: "この管理 MCP・分析 MCP に接続しているクライアント（許可済みの接続）の一覧。",
-    tool: { name: "list_mcp_connections", title: "List MCP connections" },
-    target: { type: "connection" },
-  }),
-  "connection.label": operation<{
-    clientId: string;
-    redirectHost: string;
-    displayName: string;
-    clientTrust: "confirmed";
-  }>()({
-    kind: "write",
-    surface: "operator",
-    input: v.object({
-      clientId: v.string({ min: 32, max: 32, pattern: /^[a-fA-F0-9]{32}$/ }),
-      redirectHost: v.string({ min: 1, max: 253 }),
-      displayName: v.string({ min: 1, max: 80 }),
-    }),
-    description:
-      "接続中のクライアントに、操作ログで使う表示名を付けます（client_id のハッシュと戻り先ホストで特定）。",
-    tool: { name: "label_mcp_client", title: "Label MCP client" },
-    target: { type: "connection", idField: "clientId" },
-  }),
-  "connection.revoke": operation<Record<string, unknown>>()({
-    kind: "write",
-    surface: "admin-only",
-    input: v.object({
-      grantId: v.string({ min: 1, max: 80, pattern: /^[A-Za-z0-9_-]+$/ }),
-      confirm: v.literalUnion(["revoke"] as const),
-    }),
-    description: "MCP 接続を失効させます。管理画面で本人だけが行えます。",
-    target: { type: "connection", idField: "grantId" },
   }),
 };

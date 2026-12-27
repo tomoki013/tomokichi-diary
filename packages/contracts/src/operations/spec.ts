@@ -10,7 +10,7 @@ export type OperationKind = "read" | "write" | "delete";
 
 /**
  * Who may reach an operation besides the admin itself.
- * - `operator`: the Operator MCP (reads always, writes with `operator:write`).
+ * - `operator`: the Operator MCP (reads always, writes on its write host).
  * - `admin-only`: the admin, with the owner signed in. Reserved for the cases
  *   named in `ADMIN_ONLY_OPERATIONS`.
  */
@@ -52,7 +52,7 @@ export interface OperationSpec<Parsed = unknown, Output = unknown, Input = Parse
   readonly target: OperationTarget;
   /** Starts a site build, so the audit entry stays "requested" until it lands. */
   readonly publishes?: boolean;
-  /** A write a connection may also run with this narrower grant (`operator:ingest`). */
+  /** A write a connection may also run with this narrower grant (the `reports` host). */
   readonly grant?: "ingest";
   /** Type-level only: what the handler returns. */
   readonly __output?: Output;

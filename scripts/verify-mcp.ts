@@ -78,59 +78,36 @@ process.stdout.write(
 );
 
 if (verifyPrivate) {
-  const audience = process.env.MCP_CONSENT_ACCESS_AUD?.trim();
-  if (!audience) throw new Error("Set MCP_CONSENT_ACCESS_AUD to verify the private MCP routes");
-
-  async function metadata(path: string): Promise<Record<string, unknown>> {
-    const response = await fetch(`${origin}${path}`, { redirect: "manual" });
-    if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
-    return (await response.json()) as Record<string, unknown>;
-  }
-
-  const resourceUrl = `${origin}/operator/mcp`;
-  const resourcePath = `/.well-known/oauth-protected-resource/operator/mcp`;
-  const consentPath = `/operator-connect`;
-  const [resourceMetadata, serverMetadata, anonymous, consent] = await Promise.all([
-    metadata(resourcePath),
-    metadata(`/.well-known/oauth-authorization-server/operator`),
-    fetch(resourceUrl, {
-      method: "POST",
-      redirect: "manual",
-      headers: {
-        accept: "application/json, text/event-stream",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  const hosts = ["operator", "operator-reports", "operator-read"].map(
+    (name) => `https://${name}.tomokichidiary.com`,
+  );
+  await Promise.all(
+    hosts.map(async (host) => {
+      // A client without a token is sent to Access, for this host and no other.
+      const anonymous = await fetch(`${host}/mcp`, {
+        method: "POST",
+        redirect: "manual",
+        headers: {
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      const metadataUrl = /resource_metadata="([^"]+)"/.exec(
+        anonymous.headers.get("www-authenticate") ?? "",
+      )?.[1];
+      if (anonymous.status !== 401 || !metadataUrl?.startsWith(`${host}/`))
+        throw new Error(`${host} is not behind Cloudflare Access (HTTP ${anonymous.status})`);
+      const metadata = (await (await fetch(metadataUrl)).json()) as {
+        resource?: string;
+        authorization_servers?: string[];
+      };
+      if (
+        metadata.resource !== `${host}/mcp` ||
+        metadata.authorization_servers?.join() !== "https://tomoki-ttttt.cloudflareaccess.com"
+      )
+        throw new Error(`${host} does not describe its own resource and Access`);
     }),
-    fetch(`${origin}${consentPath}`, { redirect: "manual" }),
-  ]);
-  if (
-    resourceMetadata.resource !== resourceUrl ||
-    !Array.isArray(resourceMetadata.authorization_servers) ||
-    resourceMetadata.authorization_servers.length !== 1 ||
-    resourceMetadata.authorization_servers[0] !== `${origin}/operator` ||
-    serverMetadata.issuer !== `${origin}/operator` ||
-    serverMetadata.authorization_endpoint !== `${origin}${consentPath}` ||
-    serverMetadata.token_endpoint !== `${origin}/operator/oauth/token` ||
-    serverMetadata.registration_endpoint !== `${origin}/operator/oauth/register`
-  ) {
-    throw new Error(`operator OAuth discovery does not describe this host and resource`);
-  }
-  if (
-    anonymous.status !== 401 ||
-    !anonymous.headers.get("www-authenticate")?.includes(`${origin}${resourcePath}`)
-  ) {
-    throw new Error(`operator did not return a 401 with its resource metadata URL`);
-  }
-  const redirect = URL.parse(consent.headers.get("location") ?? "/", origin);
-  if (
-    consent.status < 300 ||
-    consent.status >= 400 ||
-    redirect?.origin !== "https://tomoki-ttttt.cloudflareaccess.com" ||
-    !redirect.pathname.startsWith("/cdn-cgi/access/login/") ||
-    redirect.searchParams.get("kid") !== audience
-  ) {
-    throw new Error(`${consentPath} did not redirect to the dedicated Cloudflare Access app`);
-  }
-  process.stdout.write(`✓ operator | discovery ok | anonymous 401 | dedicated Access app\n`);
+  );
+  process.stdout.write(`✓ operator | ${hosts.length} hosts | anonymous 401 | Access sign-in\n`);
 }

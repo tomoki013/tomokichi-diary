@@ -7,25 +7,26 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "src/index.ts",
     workersDev: false,
-    domains: ["mcp.tomokichidiary.com"],
+    // The operator hosts are behind Cloudflare Access, one application each
+    // (src/hosts.ts, docs/OPERATOR_MCP.md). Never add one without its application.
+    domains: [
+      "mcp.tomokichidiary.com",
+      "operator.tomokichidiary.com",
+      "operator-reports.tomokichidiary.com",
+      "operator-read.tomokichidiary.com",
+    ],
     observability: { enabled: true },
     env: {
-      OAUTH_REGISTRATION_LIMITER: bindings.rateLimit({
-        namespace: "3002",
-        simple: { limit: 30, period: 60 },
-      }),
       // The anonymous /mcp only, per address. Chat services share addresses
       // between their users, so this stops floods, not ordinary use.
       PUBLIC_MCP_LIMITER: bindings.rateLimit({
         namespace: "3005",
         simple: { limit: 120, period: 60 },
       }),
-      OAUTH_KV: bindings.kv({ id: "4554c3ab766c40eabb06afcea5da8beb" }),
-      DB: bindings.d1({ name: "tomokichi-diary", id: "b799453b-ada9-454e-81dc-26999c2c29db" }),
-      API: bindings.worker({ worker: "tomokichi-diary-api" }),
-      CONSENT_IDENTITY: bindings.worker({
+      // Verifies the Access token of an operator host (apps/api/src/index.ts).
+      OPERATOR_IDENTITY: bindings.worker({
         worker: "tomokichi-diary-api",
-        exportName: "McpConsentIdentity",
+        exportName: "OperatorIdentity",
         props: { caller: "tomokichi-diary-mcp" },
       }),
       // The remote operator's door to /v1/admin/*: a named entrypoint with no

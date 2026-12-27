@@ -97,7 +97,7 @@ describe("affiliate report files", () => {
     const response = await run("affiliateReport.create", announced, ingest);
     expect(((await response.json()) as { transfer: unknown }).transfer).toMatchObject({
       tool: "upload_affiliate_report_file",
-      uploadUrl: `https://mcp.tomokichidiary.com/operator-connect?upload=${uploadId}`,
+      uploadUrl: `https://operator-reports.tomokichidiary.com/upload?id=${uploadId}`,
     });
     expect(sent[0]).toEqual({
       url: "https://analytics.example/v1/properties/tomokichi-diary/affiliate/ingestions",

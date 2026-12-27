@@ -115,16 +115,11 @@ single-file MCP App. After deployment, run
 `pnpm verify:mcp https://mcp.tomokichidiary.com` to exercise
 protocol negotiation, tools, firsthand filtering and the UI resource against production.
 
-The MCP Worker has no `workers.dev` URL (closed on 2026-12-27, the public `/mcp`
-included). Clients connect and authorize at `https://mcp.tomokichidiary.com`. Configure a dedicated Cloudflare Access application
-for exactly `/operator-connect`, then set its Audience Tag as
-`MCP_CONSENT_ACCESS_AUD` in the GitHub Actions `production` environment and pass it
-to manual API deploys. Leave MCP, OAuth, and discovery endpoints outside Access so
-token-based clients can reach them. Follow the [first rollout order](OPERATOR_MCP.md#cloudflare-設定と移行)
-for the D1 migration and the two new Service Binding entrypoints.
-The owner can search `/activity` and revoke individual
-OAuth grants from `/mcp-connections`; the existing owner-subject secret remains the
-emergency stop for all Operator connections.
+The MCP Worker has no `workers.dev` URL. It also serves the owner's management MCP
+on three hosts, each behind its own Cloudflare Access application with Managed OAuth;
+see [OPERATOR_MCP.md](OPERATOR_MCP.md). Their audiences are in `apps/api/cloudflare.config.ts`.
+`pnpm verify:mcp https://mcp.tomokichidiary.com --private-access` also checks that all
+three refuse anonymous calls.
 
 ### Audit log retention
 
