@@ -28,6 +28,10 @@ permissions:
 # repository secrets), so pull request runs cannot read them, and each one is
 # attached to the individual steps that talk to Cloudflare so that
 # `pnpm install` and its install scripts never see it.
+concurrency:
+  group: ci-checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   ci:
     name: Check
@@ -37,7 +41,7 @@ jobs:
       # the deploy should not wait three minutes to learn the same thing.
       SKIP_PERF: ${{ github.event_name != 'pull_request' && '1' || '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           # The PR merge commit and its base, to see what the PR changes.
           fetch-depth: 2
@@ -50,9 +54,9 @@ jobs:
             | grep -qvE '^(docs/|drafts/|migrations/|apps/(admin|api|mcp-server|chagee)/)|\.md$|\.test\.ts$|/__tests__/'; then
             echo "SKIP_PERF=1" >> "$GITHUB_ENV"
           fi
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7
       - run: node -p "'Node ' + process.version + ' / V8 ' + process.versions.v8"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .cache/images
           key: image-derivatives-${{ hashFiles('export/media.json') }}
@@ -60,7 +64,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run ci
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ci-artifacts
           path: .artifacts/
