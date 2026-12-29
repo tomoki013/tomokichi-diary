@@ -55,6 +55,29 @@ function probe(init: { token?: string | null; env?: Partial<Env>; bound?: boolea
   } as Env);
 }
 
+const job = (state: string, minutesAgo: number) => {
+  const at = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  return {
+    id: "j",
+    projectId: "p",
+    kind: "notification_email",
+    state,
+    attempts: 1,
+    lastError: "rejected owner@example.com",
+    nextAttemptAt: at,
+    createdAt: at,
+    updatedAt: at,
+  };
+};
+
+/** The verdict on these jobs, none of whose contents may show in the answer. */
+const delivery = async (items: unknown[], total = items.length) => {
+  answers.listDeliveryJobs = async () => ({ ok: true, value: { items, total } });
+  const text = await (await probe()).text();
+  expect(text).not.toMatch(/owner@|rejected|notification_email/);
+  return JSON.parse(text).checks.mail_delivery;
+};
+
 beforeEach(async () => {
   ctx = await createTestContext();
   calls = [];
@@ -92,12 +115,12 @@ describe("GET /internal/status-probe", () => {
       schema_version: 1,
       checks: {
         inquiry_core: { state: "UP" },
-        mail_delivery: { state: "UNKNOWN", failed: null, oldest_queued_seconds: null },
+        mail_delivery: { state: "UP", failed: 0, oldest_queued_seconds: 0 },
         turnstile: { state: "UP", configured: true },
       },
     });
     expect(Number.isFinite(Date.parse(body.checked_at))).toBe(true);
-    expect(calls).toEqual(["project"]);
+    expect(calls.toSorted()).toEqual(["listDeliveryJobs", "project"]);
   });
 
   it("reports the platform as down when it refuses or does not answer", async () => {
@@ -119,14 +142,49 @@ describe("GET /internal/status-probe", () => {
     });
   });
 
-  it("says delivery is unknown without queue aggregation, never 'fine'", async () => {
-    const text = await (await probe()).text();
-    expect(JSON.parse(text).checks.mail_delivery).toEqual({
+  it.each([
+    ["a job on its way", [job("queued", 5)], { state: "UP", failed: 0 }],
+    ["a failure of two days ago", [job("failed", 48 * 60)], { state: "UP", failed: 0 }],
+    ["a failure of today", [job("failed", 60)], { state: "DEGRADED", failed: 1 }],
+    ["a queued job that is stuck", [job("queued", 31)], { state: "DEGRADED", failed: 0 }],
+    ["a running job that is stuck", [job("running", 31)], { state: "DEGRADED", failed: 0 }],
+  ])("judges %s, without any of its contents", async (_label, items, expected) => {
+    expect(await delivery(items)).toMatchObject(expected);
+  });
+
+  it("says how long the oldest job has waited", async () => {
+    const { oldest_queued_seconds } = await delivery([job("queued", 5), job("queued", 60)]);
+    expect(oldest_queued_seconds).toBeGreaterThanOrEqual(3600);
+    expect(oldest_queued_seconds).toBeLessThan(3660);
+  });
+
+  it("does not call a cut-off list fine, but does report the trouble in it", async () => {
+    expect(await delivery([job("failed", 48 * 60)], 101)).toEqual({
       state: "UNKNOWN",
       failed: null,
       oldest_queued_seconds: null,
     });
-    expect(calls).not.toContain("listDeliveryJobs");
+    expect(await delivery([job("failed", 60)], 101)).toMatchObject({ state: "DEGRADED" });
+  });
+
+  it.each([
+    ["refuses", async () => ({ ok: false, error: { code: "FORBIDDEN", message: "no" } })],
+    [
+      "fails",
+      async () => {
+        throw new Error("binding exploded");
+      },
+    ],
+    ["does not answer", () => new Promise(() => {})],
+  ])("says delivery is unknown, never 'fine', when the platform %s", async (_label, answer) => {
+    answers.listDeliveryJobs = answer;
+    const { checks } = await (await probe()).json();
+    expect(checks.inquiry_core.state).toBe("UP");
+    expect(checks.mail_delivery).toEqual({
+      state: "UNKNOWN",
+      failed: null,
+      oldest_queued_seconds: null,
+    });
   });
 
   it("treats a missing Turnstile secret as a closed form", async () => {
