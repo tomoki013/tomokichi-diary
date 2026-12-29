@@ -3,12 +3,11 @@ project:
   name: tomokichi-diary
   type: other
   owner: tomokichi
-  platforms: [web, api, mcp]
+  platforms: ["web", "api"]
 repository:
   default_branch: main
 mcp:
-  allowed:
-    - tomokichi-dev-rules-mcp
+  allowed: []
 checks:
   required:
     - format
@@ -31,3 +30,5 @@ deployment:
   environments:
     - preview
     - production
+capabilities:
+  mcpProvider: ["public", "webmcp", "owner"]
