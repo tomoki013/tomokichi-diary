@@ -507,8 +507,8 @@ summary, body length, a canonical route, and a cover image with alt text.
 `GET https://api.tomokichidiary.com/internal/status-probe` は、共通ステータス基盤（tomokichi-status）が 10 分おきに読む、お問い合わせ経路の読み取り専用の状態。契約は tomokichi-status の `docs/adr/0001-product-status-probe.md`。
 
 - `STATUS_PROBE_TOKEN` が未設定、またはトークンが違うときは、存在しないルートと同じ 404 を返す。設定は `cf workers secrets update STATUS_PROBE_TOKEN --worker tomokichi-diary-api --type secret_text`。同じ値を tomokichi-status の Netlify 環境変数 `STATUS_PROBE_TOKEN_DIARY` に入れる。入れ替えるときは両方を同時に更新する（その間、ステータスは「確認できません」になる）。
-- 読むもの: `INQUIRY_OPERATOR` の `project()`（Core との疎通）と、`TURNSTILE_SECRET_KEY` の有無。チケット・メール・D1 には書き込まない。
-- `mail_delivery` は常に `UNKNOWN`。この初期プローブでは配送キューの集計を実装していないため、Core 疎通だけで配信正常とは判定しない。SDK は現在 v0.12.0。
+- 読むもの: `INQUIRY_OPERATOR` の `project()`（Core との疎通）と `listDeliveryJobs()`（配送の状態）、`TURNSTILE_SECRET_KEY` の有無。チケット・メール・D1 には書き込まない。
+- `mail_delivery` は `listDeliveryJobs()`（未完了の配送だけを返す）で判定する。24 時間以内に失敗した配送があるか、30 分以上終わらない配送があれば `DEGRADED`、なければ `UP`。取得できないとき、または一覧が 100 件で切れていて異常が見つからないときは `UNKNOWN`。`DEGRADED` のときは、問い合わせ基盤の管理画面の配送一覧で失敗を確かめて再送する。SDK は現在 v0.12.0。
 - レート制限は `STATUS_PROBE_RATE_LIMITER`（namespace 3003、毎分 6 回。既存のいいね制限 3002 と分離）。
 - `inquiry_core: DOWN` のときは、[Inquiry](#api) の `admin_bridge` 系のログと、inquiry-platform の運用文書を見る。
 
