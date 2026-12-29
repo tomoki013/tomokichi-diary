@@ -1,10 +1,9 @@
 // This file is exported verbatim with a project-scoped contract. No server or PR-supplied shell.
 
-import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export function guard(ok, reason) {
