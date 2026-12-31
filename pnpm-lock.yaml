@@ -1384,11 +1384,8 @@ packages:
     resolution: {gitHosted: true, integrity: sha512-VgiMXpiHdlZssGgQg11iLys67YCtEakN3aYuGAKDIB2Qn2hqdwrkuS3bKTV1S4FRVqILfWOEkOy6FpwbqL6/pQ==, path: /packages/sdk, tarball: https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/f785fc366aee185c5b906f2e38e694572b74d7da}
     version: 0.11.0
 
-  '@isaacs/nonrecursive-glob-match@1.1.13':
-    resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==}
-
-  '@isaacs/nonrecursive-glob-match@1.1.7':
-    resolution: {integrity: sha512-W0Pxg/lKc9eLgVOBphfNqliVAyEQU3sMuXTwc4vWhquv/XQk28Pjq34hTk7HZ8Ba1B4+Uk78QDSt8eC0m+N9fw==}
+  '@isaacs/nonrecursive-glob-match@1.1.14':
+    resolution: {integrity: sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -3355,12 +3352,8 @@ packages:
       kerberos:
         optional: true
 
-  minimatch@11.0.16:
-    resolution: {integrity: sha512-8mra0RF0RolUErI0gAw3jCydt8vszn922oL522fUyAf07tfrrDQmxff1SdRR67hlwDTEWOhNGjvJnZlbfZY3lw==}
-    engines: {node: 20 || >=22}
-
-  minimatch@11.0.27:
-    resolution: {integrity: sha512-HQaSFmoT5Cy7s1cXEk2XeYHHywac41rzs7TKboATQgUyaXmgEt+V+MEBknUdMkDTSaEdjUm4UPmOCrWUafR9/Q==}
+  minimatch@11.0.31:
+    resolution: {integrity: sha512-0VVQGntbs5RFfnaw6ANgBB/l2Vxwxah4TK+yhXnTkpSpnQiBksd+msHqiZj3qhn3iTwZpFWTXZPfnOQCMTtcfA==}
     engines: {node: 20 || >=22}
 
   mitt@3.0.1:
@@ -5161,7 +5154,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.16
+      minimatch: 11.0.31
     transitivePeerDependencies:
       - supports-color
 
@@ -5319,9 +5312,7 @@ snapshots:
 
   '@inquiry-platform/sdk@https://codeload.github.com/tomoki013/inquiry-platform/tar.gz/f785fc366aee185c5b906f2e38e694572b74d7da#path:/packages/sdk': {}
 
-  '@isaacs/nonrecursive-glob-match@1.1.13': {}
-
-  '@isaacs/nonrecursive-glob-match@1.1.7': {}
+  '@isaacs/nonrecursive-glob-match@1.1.14': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -5893,7 +5884,7 @@ snapshots:
       '@typescript-eslint/types': 8.77.0
       '@typescript-eslint/visitor-keys': 8.77.0
       debug: 4.4.3
-      minimatch: 11.0.27
+      minimatch: 11.0.31
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -6598,7 +6589,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.16
+      minimatch: 11.0.31
       natural-compare: 1.4.0
       optionator: 0.9.4
     transitivePeerDependencies:
@@ -7175,14 +7166,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  minimatch@11.0.16:
+  minimatch@11.0.31:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.7
-      brace-expansion: 5.1.6
-
-  minimatch@11.0.27:
-    dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.13
+      '@isaacs/nonrecursive-glob-match': 1.1.14
       brace-expansion: 5.1.6
 
   mitt@3.0.1: {}

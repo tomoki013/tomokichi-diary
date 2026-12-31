@@ -8,6 +8,8 @@ import {
   mediaBaseUrl,
   seoConfig,
 } from "../lib/site";
+import Picture from "../components/Picture.astro";
+import { GitHubLogo, RssLogo, TikTokLogo, XLogo, YouTubeLogo } from "../components/SocialIcons";
 import { MenuIcon, SearchIcon, XIcon } from "../components/TravelIcons";
 import { searchSuggestions } from "../lib/search-suggestions";
 
@@ -69,9 +71,11 @@ const footerGroups = [
   { title: "サイトについて", links: footerNav.filter((item) => item.href.startsWith("/legal/")) },
 ];
 const socialLinks = [
-  { href: "https://www.youtube.com/@tomokichi_travel", label: "YouTube" },
-  { href: "https://x.com/tomokichi178694", label: "X" },
-  { href: "/rss.xml", label: "RSS" },
+  { href: "https://www.youtube.com/@tomokichi_travel", label: "YouTube", Icon: YouTubeLogo },
+  { href: "https://www.tiktok.com/@tomokichitravel", label: "TikTok", Icon: TikTokLogo },
+  { href: "https://x.com/tomokichi178694", label: "X", Icon: XLogo },
+  { href: "/rss.xml", label: "RSS", Icon: RssLogo },
+  { href: "https://github.com/tomoki013", label: "GitHub", Icon: GitHubLogo },
 ];
 ---
 
@@ -327,6 +331,11 @@ const socialLinks = [
       </main>
 
       <footer class="site-footer">
+        {/* Decoration behind the text: empty alt, and lazy so no page pays for
+            it before the reader gets here. */}
+        <div class="site-footer__photo">
+          <Picture storageKey="images/Thai/emotional-wat-arun.jpg" alt="" sizes="100vw" />
+        </div>
         <div class="wrap site-footer__inner">
           <section class="site-footer__body">
             <div class="site-footer__brand">
@@ -334,6 +343,26 @@ const socialLinks = [
                 {seoConfig.siteName}
               </a>
               <p>一生モノの体験を、もっと身近に。</p>
+              <ul class="site-footer__social" aria-label="SNS・フィード">
+                {socialLinks.map(({ href, label, Icon }) => {
+                  const external = href.startsWith("http");
+                  return (
+                    <li>
+                      <a
+                        href={href}
+                        title={label}
+                        rel={external ? "noopener" : undefined}
+                        target={external ? "_blank" : undefined}
+                      >
+                        <Icon />
+                        <span class="sr-only">
+                          {external ? `${label}（新しいタブで開きます）` : label}
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
             <nav class="site-footer__groups" aria-label="フッターナビゲーション">
               {footerGroups.map((group) => (
@@ -360,19 +389,6 @@ const socialLinks = [
 
           <div class="site-footer__legal">
             <p>掲載情報は実体験をもとにしています。旅行前には最新の公式情報もご確認ください。</p>
-            <ul class="site-footer__social" aria-label="SNS">
-              {socialLinks.map(({ href, label }) => (
-                <li>
-                  <a
-                    href={href}
-                    rel={href.startsWith("http") ? "noopener" : undefined}
-                    target={href.startsWith("http") ? "_blank" : undefined}
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
             <p class="site-footer__copyright">© 2024–2026 {seoConfig.siteName}</p>
           </div>
         </div>

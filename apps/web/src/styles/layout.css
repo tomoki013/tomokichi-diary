@@ -693,17 +693,49 @@
   }
 
   /* Footer ---------------------------------------------------------- */
-  /* Warm black, the site's name set large, and room around it. Antique gold marks
-     the labels, amber answers the pointer; nothing else is colored. */
+  /* A photo from the blog under a warm-black veil, the site's name set large, and
+     room around it. Gold marks the labels, amber answers the pointer; nothing
+     else is colored. The background color holds until the photo arrives. */
   .site-footer {
-    --footer-gold: #d3a45f;
-    --footer-amber: #f0a04b;
-    --footer-quiet: #a0978a;
+    --footer-gold: #f3d5a6;
+    --footer-amber: #ffcf99;
+    --footer-quiet: #e6dfd5;
 
+    position: relative;
+    isolation: isolate;
     margin-top: auto;
     border-top: 3px solid var(--footer-gold);
     background: #0c0a08;
     color: var(--on-dark);
+  }
+
+  .site-footer__photo {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* Taller than the frame, so the date stamped in the photo's lower corner is
+     always cropped away. */
+  .site-footer__photo picture {
+    display: block;
+    height: 118%;
+  }
+
+  .site-footer__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 35%;
+    background: none;
+  }
+
+  .site-footer__photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(12 10 8 / 65%);
   }
 
   .site-footer__inner {
@@ -777,7 +809,7 @@
 
   .site-footer__legal {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: var(--space-sm) clamp(1.5rem, 4vw, 3.5rem);
     color: var(--footer-quiet);
@@ -785,20 +817,32 @@
     line-height: 1.8;
   }
 
+  /* 44px targets; the negative margin lines the first glyph up with the name. */
   .site-footer__social {
     display: flex;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 1rem 0 0 -0.7rem;
   }
 
   .site-footer__social a {
-    display: inline-block;
-    padding-block: 0.3rem;
-    color: var(--footer-gold);
-    text-decoration: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--on-dark);
+  }
+
+  .site-footer__social svg {
+    width: 1.375rem;
+    height: 1.375rem;
   }
 
   .site-footer :is(.site-footer__groups, .site-footer__social) a:hover {
     color: var(--footer-amber);
+  }
+
+  .site-footer__groups a:hover {
     text-decoration-line: underline;
   }
 
