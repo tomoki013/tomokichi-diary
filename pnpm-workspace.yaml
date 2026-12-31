@@ -55,6 +55,3 @@ overrides:
   # domutils: astro's svgo (build only). semver 6: Babel in the admin build.
   "css-select>domutils": ^4.1.0
   semver@6: ^6.3.2
-  # Advisories published by 2026-12-31, in the lint tooling only.
-  minimatch@11: ^11.0.25
-  "@isaacs/nonrecursive-glob-match@1": ^1.1.11
