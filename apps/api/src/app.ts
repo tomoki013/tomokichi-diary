@@ -10,6 +10,7 @@ import { requestPublication } from "./publication.js";
 import { imageRoutes } from "./routes/images.js";
 import { contactRoutes, verifyTurnstile } from "./routes/contact.js";
 import { externalMailRoutes } from "./routes/external-mail.js";
+import { ticketDeskRoutes } from "./routes/ticket-desk.js";
 import { verifyAccessJwt, type AccessIdentity } from "./access.js";
 import { operationRoutes } from "./ops/route.js";
 import { likeRoutes, photoLikeRoutes } from "./routes/likes.js";
@@ -342,6 +343,7 @@ export function createApp(options: AppOptions = {}) {
   );
 
   v1.route("/admin/external-mail", externalMailRoutes(inquiryOperator));
+  v1.route("/admin/ticket-desk", ticketDeskRoutes());
 
   // The original file of a library photo, for the admin to download. Binary,
   // so it is a plain GET beside the operations rather than one of them.
