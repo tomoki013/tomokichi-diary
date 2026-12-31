@@ -817,6 +817,12 @@
     line-height: 1.8;
   }
 
+  .site-footer__credit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+
   /* 44px targets; the negative margin lines the first glyph up with the name. */
   .site-footer__social {
     display: flex;
