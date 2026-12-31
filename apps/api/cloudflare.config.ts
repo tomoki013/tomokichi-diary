@@ -80,6 +80,20 @@ export default defineConfig({
           allowReplyOverrides: true,
         },
       }),
+      // The ticket platform's console for this site's tickets, shown inside the
+      // admin (src/routes/ticket-desk.ts). Mail stays on the inquiry screen; only
+      // the monitors' state is read through it. Needs ticket-core with
+      // `ProjectConsole`.
+      TICKET_DESK: bindings.worker({
+        worker: "ticket-core",
+        exportName: "ProjectConsole",
+        props: {
+          caller: "tomokichi-diary-api",
+          projects: ["tomokichi-diary"],
+          can: ["read", "operate", "guide", "source"],
+          sources: ["incident"],
+        },
+      }),
       // One submission per sender (salted IP hash) per minute. Turnstile already
       // keeps bots out; this is what stops one person pressing send in a loop.
       // The namespace is account-wide: tomokichi-studio uses the 2000s.

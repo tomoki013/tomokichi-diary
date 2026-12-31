@@ -23,6 +23,7 @@ flowchart LR
   Reader -- "POST /v1/contact, /v1/likes" --> API
   API -- "INQUIRY binding (Intake)" --> Inquiry["inquiry-platform"]
   API -- "INQUIRY_OPERATOR binding (ProjectOperator)" --> Inquiry
+  API -- "TICKET_DESK binding (ProjectConsole)" --> Tickets["ticket-platform"]
   Agent((AI agent)) --> MCP
   Agent -- "WebMCP tools on every page" --> Web
   Web -- "images" --> R2

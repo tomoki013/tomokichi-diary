@@ -1,3 +1,4 @@
+import type { TicketDesk } from "./routes/ticket-desk.js";
 import type { D1Like } from "@tomokichi/infra-d1";
 import type { R2Like } from "@tomokichi/infra-r2";
 import type { IntakeBinding, ProjectOperatorApi } from "@inquiry-platform/sdk";
@@ -50,6 +51,8 @@ export interface Env {
    * for its admin. Unset means the inquiry screen says "not configured".
    */
   INQUIRY_OPERATOR?: ProjectOperatorApi;
+  /** The ticket platform's console, for this site's tickets (routes/ticket-desk.ts). */
+  TICKET_DESK?: TicketDesk;
   /** Salt used before anonymous like identities are persisted. */
   LIKE_HASH_SALT?: string;
   /**

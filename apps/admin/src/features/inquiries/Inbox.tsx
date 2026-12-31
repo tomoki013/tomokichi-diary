@@ -44,6 +44,8 @@ export function Inbox() {
               <LinkButton href={href.externalMail()}>対外メール</LinkButton>
             </>
           )}
+          {/* Not one of this app's screens: the API shows the ticket platform's. */}
+          <LinkButton href="/api/v1/admin/ticket-desk/">引き継ぎ・障害</LinkButton>
           <LinkButton href={href.inquirySettings()}>返信の設定</LinkButton>
         </>
       }
