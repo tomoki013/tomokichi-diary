@@ -7,7 +7,7 @@ interface Props {
   /** Tells the browser how wide the image will render, so it picks the right candidate. */
   sizes: string;
   loading?: "eager" | "lazy";
-  fetchpriority?: "high" | "auto";
+  fetchpriority?: "high" | "auto" | "low";
   class?: string;
   /** Falls back to the asset's intrinsic size; both are always emitted to reserve space. */
   width?: number;

@@ -13,6 +13,8 @@ interface Props {
   /** Kept in step with the surrounding section so the heading order never jumps. */
   level?: 2 | 3;
   variant?: "default" | "archive";
+  /** How wide the photo renders; a sideways row keeps its cards wide on a phone. */
+  sizes?: string;
   searchText?: string;
   /** Title and slug, folded: a match here ranks above one in `searchText`. */
   searchHeading?: string;
@@ -26,6 +28,7 @@ const {
   eager = false,
   level = 2,
   variant = "default",
+  sizes = SIZES.card,
   searchText,
   searchHeading,
   categoryText,
@@ -54,7 +57,7 @@ const published = view.article.publishedAt ? japanDay(view.article.publishedAt) 
       <Picture
         storageKey={cover.asset.storageKey}
         alt={cover.usage.alt}
-        sizes={SIZES.card}
+        sizes={sizes}
         loading={eager ? "eager" : "lazy"}
       />
     </a>

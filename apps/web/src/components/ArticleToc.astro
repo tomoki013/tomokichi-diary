@@ -61,6 +61,8 @@ import { ListIcon, XIcon } from "./TravelIcons";
 </div>
 
 <script>
+  import { afterPaint } from "../lib/afterPaint";
+
   const desktopToc = document.querySelector<HTMLElement>("[data-article-toc]");
   const desktopList = desktopToc?.querySelector<HTMLOListElement>("[data-article-toc-list]");
   const mobileList = document.querySelector<HTMLOListElement>("[data-mobile-toc-list]");
@@ -131,7 +133,7 @@ import { ListIcon, XIcon } from "./TravelIcons";
       const rect = articleContent.getBoundingClientRect();
       openButton.classList.toggle("is-visible", rect.top < innerHeight * 0.45 && rect.bottom > 120);
     };
-    updateFloatingButton();
+    afterPaint(updateFloatingButton);
     addEventListener("scroll", updateFloatingButton, { passive: true });
 
     openButton.addEventListener("click", () => {

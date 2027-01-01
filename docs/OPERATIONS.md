@@ -222,7 +222,8 @@ code fix.
 
 ### `PERF_SCORE` / `PERF_LCP` / `PERF_CLS` / `PERF_TBT`
 
-The budget is Performance ≥ 95, SEO = 100, LCP ≤ 2.5s, CLS ≤ 0.10, TBT ≤ 200ms,
+The budget is Performance ≥ 95 (≥ 90 on the throttled phone, shown as
+`(mobile)`), accessibility ≥ 90, SEO = 100, LCP ≤ 2.5s, CLS ≤ 0.10, TBT ≤ 200ms,
 judged on the **median** of each page's runs (`numberOfRuns` in
 `lighthouserc.json`), not on the worst one: a single run's TBT swings widely
 depending on whether first paint lands before the initial style-and-layout task.
@@ -233,7 +234,12 @@ depending on whether first paint lands before the initial style-and-layout task.
   regression means one of those scripts or an island needs inspection — or a
   page laying out too much up front: long listings and below-the-fold bands use
   `content-visibility: auto` so they are skipped until scrolled near.
-- Re-run one page: `pnpm perf` (edit `lighthouserc.json` to narrow the URL list).
+- A script that reads a size or `scrollY` while the page loads makes the browser
+  lay the whole page out inside that script. Setup that only needs to measure
+  goes through `afterPaint` (`apps/web/src/lib/afterPaint.ts`).
+- On a phone, check that hidden photos are not fetched next to the hero, and
+  that `sizes` matches the width the photo really renders at.
+- Re-run one page: `pnpm perf` (edit `lighthouserc.json` to narrow the URL lists).
 
 ### `PERF_REGRESSION`
 

@@ -20,13 +20,21 @@ import { report } from "./lib/built-site.js";
  */
 const OUT_DIR = join(process.cwd(), ".artifacts", "ci", "lighthouse");
 
-const LIMITS = {
-  performance: 0.95,
+const SHARED_LIMITS = {
   seo: 1,
+  /** A floor against a large drop, not a target: see docs/TESTING.md. */
+  accessibility: 0.9,
   "largest-contentful-paint": 2500,
   "cumulative-layout-shift": 0.1,
   "total-blocking-time": 200,
 } as const;
+
+/** Nine in ten page views are on a phone, so the phone is judged as well. */
+const LIMITS = {
+  desktop: { ...SHARED_LIMITS, performance: 0.95 },
+  mobile: { ...SHARED_LIMITS, performance: 0.9 },
+} as const;
+type FormFactor = keyof typeof LIMITS;
 
 const REGRESSION = { "largest-contentful-paint": 1.15, "total-byte-weight": 1.1 } as const;
 
@@ -44,6 +52,8 @@ interface PerfConfig {
       staticDistDir: string;
       numberOfRuns: number;
       url: string[];
+      /** Pages also loaded as Lighthouse's throttled phone. */
+      mobileUrl: string[];
       settings: { chromeFlags: string };
     };
   };
@@ -110,10 +120,14 @@ const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });
 
-const reports: LighthouseReport[] = [];
+const reports: { formFactor: FormFactor; result: LighthouseReport }[] = [];
+const loads = [
+  ...collect.url.map((url) => ({ url, formFactor: "desktop" as const })),
+  ...collect.mobileUrl.map((url) => ({ url, formFactor: "mobile" as const })),
+];
 let failure: string | undefined;
 try {
-  for (const configured of collect.url) {
+  for (const { url: configured, formFactor } of loads) {
     const url = new URL(new URL(configured).pathname, origin).href;
     for (let attempt = 1; attempt <= collect.numberOfRuns; attempt++) {
       // A fresh Chrome per run, as Lighthouse CI did, so caches and warmed-up
@@ -124,13 +138,14 @@ try {
           url,
           // The full-page screenshot only decorates the HTML report.
           { port: chrome.port, output: "html", logLevel: "error", disableFullPageScreenshot: true },
-          desktopConfig,
+          // Lighthouse's own default is the phone.
+          formFactor === "desktop" ? desktopConfig : undefined,
         );
         if (result === undefined) continue;
-        const name = `${new URL(url).pathname.replace(/^\/|\.html$/g, "").replace(/\//g, "_") || "index"}-${attempt}`;
+        const name = `${formFactor}-${new URL(url).pathname.replace(/^\/|\.html$/g, "").replace(/\//g, "_") || "index"}-${attempt}`;
         writeFileSync(join(OUT_DIR, `${name}.report.json`), JSON.stringify(result.lhr));
         writeFileSync(join(OUT_DIR, `${name}.report.html`), result.report as string);
-        reports.push(result.lhr as LighthouseReport);
+        reports.push({ formFactor, result: result.lhr as LighthouseReport });
       } finally {
         chrome.kill();
       }
@@ -179,16 +194,21 @@ const median = (values: readonly number[]): number => {
   return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 };
 
-const runsByRoute = new Map<string, LighthouseReport[]>();
-for (const result of reports) {
-  const route =
+const runsByRoute = new Map<string, { formFactor: FormFactor; runs: LighthouseReport[] }>();
+for (const { formFactor, result } of reports) {
+  const path =
     new URL(result.finalDisplayedUrl ?? result.requestedUrl).pathname
       .replace(/index\.html$/, "")
       .replace(/\/$/, "") || "/";
-  runsByRoute.set(route, [...(runsByRoute.get(route) ?? []), result]);
+  // Desktop keeps the bare path, so earlier baselines still match.
+  const route = formFactor === "desktop" ? path : `${path} (mobile)`;
+  const entry = runsByRoute.get(route) ?? { formFactor, runs: [] };
+  entry.runs.push(result);
+  runsByRoute.set(route, entry);
 }
 
-for (const [route, runs] of runsByRoute) {
+for (const [route, { formFactor, runs }] of runsByRoute) {
+  const limits = LIMITS[formFactor];
   const category = (name: string): number =>
     median(runs.map((entry) => entry.categories[name]?.score ?? 0));
   const numeric = (audit: string): number =>
@@ -196,10 +216,12 @@ for (const [route, runs] of runsByRoute) {
 
   const performance = category("performance");
   const seo = category("seo");
+  const accessibility = category("accessibility");
   worstPerformance = Math.min(worstPerformance, performance);
 
   measured[route] = {
     performance,
+    accessibility,
     "largest-contentful-paint": numeric("largest-contentful-paint"),
     "total-blocking-time": numeric("total-blocking-time"),
     "cumulative-layout-shift": numeric("cumulative-layout-shift"),
@@ -217,16 +239,19 @@ for (const [route, runs] of runsByRoute) {
     });
   };
 
-  if (performance < LIMITS.performance) fail("PERF_SCORE", performance, LIMITS.performance);
-  if (seo < LIMITS.seo) fail("PERF_SCORE", seo, LIMITS.seo);
-  if (numeric("largest-contentful-paint") > LIMITS["largest-contentful-paint"]) {
-    fail("PERF_LCP", numeric("largest-contentful-paint"), LIMITS["largest-contentful-paint"]);
+  if (performance < limits.performance) fail("PERF_SCORE", performance, limits.performance);
+  if (seo < limits.seo) fail("PERF_SCORE", seo, limits.seo);
+  if (accessibility < limits.accessibility) {
+    fail("PERF_SCORE", accessibility, limits.accessibility);
   }
-  if (numeric("cumulative-layout-shift") > LIMITS["cumulative-layout-shift"]) {
-    fail("PERF_CLS", numeric("cumulative-layout-shift"), LIMITS["cumulative-layout-shift"]);
+  if (numeric("largest-contentful-paint") > limits["largest-contentful-paint"]) {
+    fail("PERF_LCP", numeric("largest-contentful-paint"), limits["largest-contentful-paint"]);
   }
-  if (numeric("total-blocking-time") > LIMITS["total-blocking-time"]) {
-    fail("PERF_TBT", numeric("total-blocking-time"), LIMITS["total-blocking-time"]);
+  if (numeric("cumulative-layout-shift") > limits["cumulative-layout-shift"]) {
+    fail("PERF_CLS", numeric("cumulative-layout-shift"), limits["cumulative-layout-shift"]);
+  }
+  if (numeric("total-blocking-time") > limits["total-blocking-time"]) {
+    fail("PERF_TBT", numeric("total-blocking-time"), limits["total-blocking-time"]);
   }
 
   for (const [audit, ratio] of Object.entries(REGRESSION)) {
