@@ -20,7 +20,7 @@ interface Props {
 }
 
 /**
- * The stories under the mood bar, for whichever feeling is chosen.
+ * The stories under the mood choices, for whichever feeling is chosen.
  *
  * Only the default feeling is rendered live. The others sit in inert
  * `<template>`s: their links never reach the crawlable DOM and their images
@@ -257,12 +257,12 @@ const live = panels.find((panel) => panel.tag === initial);
             placement: "home",
           });
         }
-        // Line the scene up right under the pinned bar, wherever the reader
-        // was: below the fold on a phone, or halfway through the last scene.
-        const bar = document.querySelector(".home-picker__bar")?.getBoundingClientRect();
-        const offset = stage.getBoundingClientRect().top - (bar?.bottom ?? 0) - 8;
-        if (Math.abs(offset) > 24) {
-          window.scrollTo({ top: window.scrollY + offset, behavior: behavior() });
+        // Low on the screen, the change would happen out of sight: bring the
+        // choices up so the scene shows below them. Otherwise stay put.
+        if (stage.getBoundingClientRect().top > innerHeight * 0.55) {
+          document
+            .querySelector("#home-picker-moods")
+            ?.scrollIntoView({ block: "start", behavior: behavior() });
         }
       });
     }

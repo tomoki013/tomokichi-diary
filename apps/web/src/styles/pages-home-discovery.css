@@ -1,4 +1,4 @@
-/* Home discovery: the stories under the mood bar (components/home/discovery).
+/* Home discovery: the stories under the mood choices (components/home/discovery).
    Built for a phone first. Every feeling opens with a scene — a photo from
    one of its stories behind a large catch line, with the feeling's name and
    count always in the same corner — and then lays its stories out in a look
@@ -13,12 +13,6 @@
     width: 100%;
     margin-top: var(--space-2xs);
     text-align: start;
-  }
-
-  /* Leaves room for the masthead and the pinned mood bar, so a panel lined
-     up under them never has its heading hidden. */
-  .home-discovery__stage {
-    scroll-margin-top: calc(var(--header-h) + 4.6rem);
   }
 
   .home-discovery__panel {
