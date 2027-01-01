@@ -161,6 +161,13 @@ Structural problems in the route table. `ROUTE_TARGET_MISSING` on a path that
 exists usually means the page was not generated — check that
 `apps/web/src/pages/[...route].astro` handles that `targetType`.
 
+### `SECURITY_HEADER_MISSING`
+
+`dist/_headers` no longer sends the named header on `/*`. The file is written by
+`apps/web/src/integrations/route-artifacts.ts`; the list is in
+`scripts/lib/security-headers.ts`. HSTS is set on the Cloudflare zone and is not
+checked here. There is no CSP ([SECURITY.md](SECURITY.md)).
+
 ## SEO
 
 ### `SEO_CANONICAL_MISSING` / `SEO_CANONICAL_MISMATCH`
@@ -349,6 +356,11 @@ encrypted, and files it by itself later (inquiry-platform
 `docs/operations/deployment.md`, "Held contacts"). The reader sees success then
 too. `?error=unavailable` means the platform did not answer at all; the page
 keeps what was typed, and the API logs `contact.not_filed`.
+
+How each submission and each press of like ended (`ok` / `rejected` / `failed`)
+and how long it took is counted in Workers Analytics Engine
+(`apps/api/src/signals.ts`, dataset `tomokichi_app_signals`): no address, id or
+text. A submission that filled the honeypot counts as `rejected`.
 
 The ticket goes through the `INQUIRY` service binding to the platform's
 `Intake` entrypoint (`inquiry-core`), declared in
@@ -542,3 +554,16 @@ summary, body length, a canonical route, and a cover image with alt text.
 - Webhook は Svix の ID・時刻・署名を未加工の本文と照合し、5 分以上のずれ、不正な署名、64 KiB 超の本文を拒否する。Core へは transport ID と Message-ID だけを渡す。宛先や件名、本文を転送しない。他プロジェクトと noreply の配信通知は取り込まない。
 - Core は確認済みの配信 ID が届くまで返信を保留する。`受付メールの送信情報を確認中です` が出たときは、Webhook の配信状況・署名鍵を確認する。新規メールに切り替えて送らない。
 - 署名鍵が未設定の Webhook は 404。Webhook が送信記録より先に到着した場合は 503 を返し、Resend の再配信を待つ。同じ配信の再通知は冪等に処理する。
+
+## What the status platform reads from this site
+
+tomokichi-status checks real pages (its `docs/assessment/web-monitoring.md`).
+Change these only together with that repository:
+
+- `/posts/abu-simbel-temple-relocation` stays at its URL, published and
+  indexable, with `data-article-slug`, an `<h2` and 「アブシンベル」 in the HTML.
+  Its own JS, CSS and first three `<img src>` answer 200 without a redirect, so
+  no placeholder URL in `src`.
+- `/robots.txt`, `/sitemap.xml`, canonical hosts, and `/search-index.json` (a
+  JSON array of at least 50 items with `title`, `url` and `text`).
+- Its user agent, `tomokichi-status/1.0`, is not blocked by the WAF.

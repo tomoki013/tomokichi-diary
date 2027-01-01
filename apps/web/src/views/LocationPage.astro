@@ -3,6 +3,7 @@ import type { LocationId, Route } from "@tomokichi/domain";
 import { listPublicArticles } from "@tomokichi/domain";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@tomokichi/seo";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PageVitals from "../components/PageVitals.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import ArticleCard from "../components/ArticleCard.astro";
 import { content, now } from "../lib/content";
@@ -318,4 +319,5 @@ const metadata = buildPageMetadata(seoConfig, {
     )}
     {location === undefined && <p>この地域の情報は準備中です。</p>}
   </div>
+  <PageVitals type="list" />
 </BaseLayout>

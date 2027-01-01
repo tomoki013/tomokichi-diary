@@ -1,7 +1,16 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ContentIndex } from "@tomokichi/application";
 import { RouteTable, instantFrom, normalizeRoutePath, validateRoutes } from "@tomokichi/domain";
 import type { Finding } from "./lib/report.js";
-import { listBuiltPages, loadLegacyBaseline, loadSnapshot, report } from "./lib/built-site.js";
+import {
+  DIST_DIR,
+  listBuiltPages,
+  loadLegacyBaseline,
+  loadSnapshot,
+  report,
+} from "./lib/built-site.js";
+import { missingSecurityHeaders } from "./lib/security-headers.js";
 
 /**
  * The rewrite is only safe if every URL the old site served still answers, and
@@ -59,6 +68,18 @@ for (const route of content.publicRoutes()) {
       rerun: "pnpm build",
     });
   }
+}
+
+const headersFile = join(DIST_DIR, "_headers");
+for (const header of missingSecurityHeaders(
+  existsSync(headersFile) ? readFileSync(headersFile, "utf8") : "",
+)) {
+  findings.push({
+    code: "SECURITY_HEADER_MISSING",
+    target: header,
+    message: "the built _headers file does not send it on every path",
+    rerun: "pnpm build && pnpm check:routes",
+  });
 }
 
 report(

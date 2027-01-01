@@ -35,6 +35,7 @@ const env = {
       "INQUIRY_OPERATOR",
       "CONTACT_RATE_LIMITER",
       "LIKE_RATE_LIMITER",
+      "SIGNALS",
       "STATUS_PROBE_RATE_LIMITER",
     ].map((name) => [name, trap(name)]),
   ),

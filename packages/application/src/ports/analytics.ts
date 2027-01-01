@@ -5,6 +5,17 @@ export type AffiliateComponentVariant = "compact" | "card" | "text" | "inline_li
 
 export type SemanticEvent =
   | {
+      /** Loading and response speed of a page that is no article. */
+      readonly name: "diary_measurement";
+      readonly measurement_version: "reader-v1";
+      readonly layout_version: "page-v1";
+      readonly page_type: "home" | "list";
+      readonly measurement: "web_vital";
+      readonly value: number;
+      readonly placement: "none";
+      readonly vital: string;
+    }
+  | {
       readonly name: "diary_measurement";
       readonly measurement_version: "reader-v1";
       readonly layout_version: "article-end-v1" | "article-placement-v2";

@@ -109,6 +109,9 @@ export default defineConfig({
         namespace: "3002",
         simple: { limit: 30, period: 60 },
       }),
+      // How contact and like ended, counted without any reader data
+      // (src/signals.ts). The account's shared dataset, read by tomokichi-status.
+      SIGNALS: bindings.analyticsEngineDataset({ name: "tomokichi_app_signals" }),
       // Keep the probe separate from the existing likes limiter.
       STATUS_PROBE_RATE_LIMITER: bindings.rateLimit({
         namespace: "3003",

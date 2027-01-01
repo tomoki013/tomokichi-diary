@@ -1,4 +1,5 @@
 import type { TicketDesk } from "./routes/ticket-desk.js";
+import type { SignalDataset } from "./signals.js";
 import type { D1Like } from "@tomokichi/infra-d1";
 import type { R2Like } from "@tomokichi/infra-r2";
 import type { IntakeBinding, ProjectOperatorApi } from "@inquiry-platform/sdk";
@@ -60,6 +61,8 @@ export interface Env {
    * photos together. Unset means likes are not rate-limited.
    */
   LIKE_RATE_LIMITER?: RateLimit;
+  /** Workers Analytics Engine: how contact and like ended (signals.ts). Unset means nothing is counted. */
+  SIGNALS?: SignalDataset;
   /** Cloudflare Access team domain, e.g. `example.cloudflareaccess.com`. */
   ACCESS_TEAM_DOMAIN?: string;
   /** Audience tag of the Access application protecting the admin. */

@@ -2,6 +2,7 @@
 import type { Route } from "@tomokichi/domain";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@tomokichi/seo";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PageVitals from "../components/PageVitals.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import ArticleCard from "../components/ArticleCard.astro";
 import { content } from "../lib/content";
@@ -300,6 +301,8 @@ const labelOf = (target: Route): string => {
       );
   }
 };
+/** The listings readers browse articles from; the gallery and utility pages are not counted as one. */
+const measured = ["/posts", "/collections", "/destination"].includes(route.path);
 ---
 
 <BaseLayout metadata={metadata} jsonLd={[buildBreadcrumbJsonLd(seoConfig, trail)]}>
@@ -1663,4 +1666,5 @@ const labelOf = (target: Route): string => {
       if (event.key === "Escape" && galleryLightbox && !galleryLightbox.hidden) closeGalleryPhoto();
     });
   </script>
+  {measured && <PageVitals type="list" />}
 </BaseLayout>
