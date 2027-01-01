@@ -11,6 +11,12 @@
         "http://localhost/destination/japan/kyoto.html",
         "http://localhost/collections/paris-2025-02.html"
       ],
+      "mobileUrl": [
+        "http://localhost/index.html",
+        "http://localhost/posts.html",
+        "http://localhost/posts/chagee-menu-explained.html",
+        "http://localhost/destination/japan/kyoto.html"
+      ],
       "settings": {
         "preset": "desktop",
         "chromeFlags": "--headless=new --no-sandbox"

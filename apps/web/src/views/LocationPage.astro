@@ -167,8 +167,8 @@ const metadata = buildPageMetadata(seoConfig, {
             <Picture
               storageKey={photo.asset.storageKey}
               alt={photo.usage.alt}
-              sizes="(max-width: 760px) 100vw, 1200px"
-              loading="eager"
+              sizes="(max-width: 760px) 92vw, 1200px"
+              loading={index === 0 ? "eager" : "lazy"}
               fetchpriority={index === 0 ? "high" : "auto"}
             />
             {index === 0 && (

@@ -13,6 +13,7 @@ import HomeGallery from "../components/home/HomeGallery.astro";
 import HomeAbout from "../components/home/HomeAbout.astro";
 import { content } from "../lib/content";
 import { bestEpisodes, heroStories, selections } from "../lib/editorial";
+import { SIZES } from "../lib/images";
 import { seoConfig, siteDescription } from "../lib/site";
 
 /**
@@ -57,11 +58,8 @@ const latest: ArticleView[] = content.articleViews().slice(0, 8);
         <a href="/posts">すべて見る</a>
       </header>
       <ul class="home-latest__row">
-        {latest.slice(0, 2).map((view) => (
-          <ArticleCard view={view} level={3} eager />
-        ))}
-        {latest.slice(2).map((view) => (
-          <ArticleCard view={view} level={3} />
+        {latest.map((view) => (
+          <ArticleCard view={view} level={3} sizes={SIZES.cardRow} />
         ))}
       </ul>
       <p class="home-latest__notes-link">

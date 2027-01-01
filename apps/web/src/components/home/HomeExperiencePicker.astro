@@ -78,7 +78,10 @@ const suggestions = searchSuggestions();
               data-discovery-chip={chip.tag}
             >
               <span class="home-picker__tile-photo" aria-hidden="true">
-                {chip.photo && <Picture storageKey={chip.photo} alt="" sizes="4.5rem" />}
+                {/* On screen from the start, but the hero photo above goes first. */}
+                {chip.photo && (
+                  <Picture storageKey={chip.photo} alt="" sizes="4.5rem" fetchpriority="low" />
+                )}
               </span>
               <span>{chip.label}</span>
             </a>

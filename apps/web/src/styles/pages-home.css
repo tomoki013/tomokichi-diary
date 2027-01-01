@@ -87,6 +87,11 @@
     inset: 0;
   }
 
+  /* Not rendered, and so not downloaded, until HomeHero.astro warms it. */
+  .home-hero__slide:not(.is-active, .is-warm) {
+    display: none;
+  }
+
   /* Its own stacking context, so the cross-fade's z-indexes stay inside it. */
   .home-hero__slides {
     z-index: 0;

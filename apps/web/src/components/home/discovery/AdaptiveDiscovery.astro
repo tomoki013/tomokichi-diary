@@ -127,7 +127,19 @@ const live = panels.find((panel) => panel.tag === initial);
 )}
 
 <script>
+  import { afterPaint } from "../../../lib/afterPaint";
   import { trackSemanticEvent } from "../../../lib/analytics";
+
+  /** Keeps the chosen feeling in the middle of the swipeable bar. */
+  const centre = (chip: HTMLAnchorElement, how: ScrollBehavior) => {
+    const row = chip.closest("ul");
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const item = chip.parentElement ?? chip;
+    const max = row.scrollWidth - row.clientWidth;
+    const centred = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+    const left = Math.min(max, Math.max(0, centred));
+    if (Math.abs(left - row.scrollLeft) >= 1) row.scrollTo({ left, behavior: how });
+  };
 
   const root = document.querySelector<HTMLElement>("[data-discovery]");
   const stage = root?.querySelector<HTMLElement>("[data-discovery-stage]");
@@ -178,16 +190,12 @@ const live = panels.find((panel) => panel.tag === initial);
           continue;
         }
         chip.setAttribute("aria-current", "true");
-        // Keep the chosen feeling in the middle of the swipeable bar.
-        const row = chip.closest("ul");
-        if (row && row.scrollWidth > row.clientWidth) {
-          const item = chip.parentElement ?? chip;
-          const max = row.scrollWidth - row.clientWidth;
-          const centred = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
-          const left = Math.min(max, Math.max(0, centred));
-          if (Math.abs(left - row.scrollLeft) < 1) continue;
-          row.scrollTo({ left, behavior: animate ? behavior() : "instant" });
-        }
+        if (animate) centre(chip, behavior());
+        else
+          afterPaint(() => {
+            // The reader may have chosen another feeling in the meantime.
+            if (chip.hasAttribute("aria-current")) centre(chip, "instant");
+          });
       }
     };
 

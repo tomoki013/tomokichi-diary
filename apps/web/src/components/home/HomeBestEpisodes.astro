@@ -44,7 +44,6 @@ const monthOf = (view: ArticleView) =>
                   storageKey={view.cover!.asset.storageKey}
                   alt={view.cover!.usage.alt}
                   sizes="(max-width: 760px) 92vw, 760px"
-                  loading={index === 0 ? "eager" : "lazy"}
                 />
                 <span class="home-best__on-photo">
                   <ExperienceChips

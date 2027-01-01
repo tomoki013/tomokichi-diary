@@ -18,7 +18,7 @@ const slides = stories;
       {slides.map((story, index) => {
         return (
           <div
-            class:list={["home-hero__slide", index === 0 && "is-active"]}
+            class:list={["home-hero__slide", index === 0 && "is-active is-warm"]}
             data-hero-slide
             aria-hidden={index === 0 ? "false" : "true"}
           >
@@ -106,11 +106,14 @@ const slides = stories;
     let active = 0;
     let timer = 0;
 
-    // Slides after the first are lazy, and they sit at opacity 0, so a phone
-    // never fetched one until the moment it faded in and showed its alt text.
-    // Warm the next slide as soon as the current one is up.
+    // A slide waiting its turn is not rendered (`is-warm` in pages-home.css):
+    // it sits right behind the first one, so lazy loading alone fetched every
+    // photo at once and slowed the one the reader sees. Each is warmed while
+    // the slide before it is up, so it is ready when it fades in.
     const warm = (index: number) => {
-      const img = slides[(index + slides.length) % slides.length]?.querySelector("img");
+      const slide = slides[(index + slides.length) % slides.length];
+      slide?.classList.add("is-warm");
+      const img = slide?.querySelector("img");
       if (img && img.loading === "lazy") img.loading = "eager";
     };
 
@@ -118,6 +121,9 @@ const slides = stories;
       active = (next + slides.length) % slides.length;
       warm(active);
       warm(active + 1);
+      // A slide jumped to by its dot is rendered only now; without a layout in
+      // between, it would appear at once instead of fading in.
+      void slides[active]?.offsetWidth;
       slides.forEach((slide, index) => {
         const current = index === active;
         slide.classList.toggle("is-active", current);

@@ -2,8 +2,8 @@
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
-import type { FeatureCollection, Geometry } from "geojson";
 import { imageSources } from "../lib/images";
+import { worldOutline } from "../lib/world-outline";
 import Picture from "./Picture.astro";
 
 interface CountryLink {
@@ -116,18 +116,19 @@ const projection = geoNaturalEarth1().fitExtent(
   ],
   fit === "visited" && visitedFrame ? (visitedFrame as never) : collection,
 );
+/* The SVG shows nothing outside its viewBox, so the outlines are cut there
+   (with room for the stroke) instead of carrying the rest of the world. */
+projection.clipExtent([
+  [-4, -4],
+  [WIDTH + 4, HEIGHT + 4],
+]);
 /* One decimal of a 960-unit viewBox is ~0.06px on screen, and ~0.4px at full
    zoom — invisible, and a third off the page's HTML. */
 const path = geoPath(projection).digits(1);
-const mapShapes = collection.features.flatMap((country) => {
-  const name = country.properties?.name ?? "";
-  // A cropped map would still carry the Americas as invisible paths; leave
-  // out every shape that falls wholly outside the frame.
-  const [[x0, y0], [x1, y1]] = path.bounds(country);
-  if (x1 < 0 || y1 < 0 || x0 > WIDTH || y0 > HEIGHT) return [];
-  const d = path(country);
-  return d ? [{ d, visited: countryByEnglishName.has(name) }] : [];
-});
+const outline = worldOutline((name) => countryByEnglishName.has(name));
+const landPath = path(outline.land);
+const visitedPath = path(outline.marked);
+const borderPath = path(outline.borders);
 
 /* The card is a background image, not an <img>: a hidden subtree never
    fetches one, so fifteen covers cost nothing until a pin is reached for. */
@@ -186,9 +187,9 @@ const featuredPin = featured
           >
             <title id="world-map-title">ともきちが訪れた国の世界地図</title>
             <desc id="world-map-description">ピンを選ぶと、その国の旅行記事へ移動します。</desc>
-            {mapShapes.map(({ d, visited }) => (
-              <path class:list={["world-map__country", visited && "is-visited"]} d={d} />
-            ))}
+            {landPath && <path class="world-map__country" d={landPath} />}
+            {visitedPath && <path class="world-map__country is-visited" d={visitedPath} />}
+            {borderPath && <path class="world-map__country" style="fill:none" d={borderPath} />}
           </svg>
 
           <div class="world-map__pins">

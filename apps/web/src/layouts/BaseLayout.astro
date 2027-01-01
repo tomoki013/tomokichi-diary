@@ -418,6 +418,7 @@ const socialLinks = [
       </aside>
     </div>
     <script>
+      import { afterPaint } from "../lib/afterPaint";
       import { matchScore, searchTerms } from "../lib/archive-search";
       import { decorateReadLinks } from "../lib/readMarks";
       import { onShelfChange, shelf, syncLikedFlag } from "../lib/my-trips";
@@ -481,7 +482,7 @@ const socialLinks = [
       };
       if (cookieBanner && !cookieNoticeClosed) {
         cookieBanner.hidden = false;
-        reserveCookieSpace();
+        afterPaint(reserveCookieSpace);
         addEventListener("resize", reserveCookieSpace, { passive: true });
       }
       const closeCookieNotice = () => {
@@ -669,7 +670,7 @@ const socialLinks = [
         }
       });
       const updateHeader = () => siteHeader?.classList.toggle("is-scrolled", scrollY > 20);
-      updateHeader();
+      afterPaint(updateHeader);
       addEventListener("scroll", updateHeader, { passive: true });
     </script>
     <script>

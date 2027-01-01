@@ -105,7 +105,10 @@ export function derivativePlans(): DerivativePlan[] {
 
 /** How wide each slot renders, so the browser never downloads a larger candidate. */
 export const SIZES = {
-  card: "(max-width: 46rem) 92vw, (max-width: 72rem) 44vw, 21rem",
+  /** On a phone the card is a row with a 7rem square; a wide photo fills it at about 12.5rem. */
+  card: "(max-width: 34rem) 12.5rem, (max-width: 46rem) 92vw, (max-width: 72rem) 44vw, 21rem",
+  /** A card in a sideways row keeps its width on a phone. */
+  cardRow: "(max-width: 46rem) 18rem, (max-width: 72rem) 44vw, 21rem",
   hero: "(max-width: 46rem) 92vw, 44rem",
   body: "(max-width: 46rem) 92vw, 44rem",
   gallery: "(max-width: 40rem) 46vw, 14rem",
