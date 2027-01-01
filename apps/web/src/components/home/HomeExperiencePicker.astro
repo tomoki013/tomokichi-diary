@@ -1,12 +1,12 @@
 ---
 import { SearchIcon } from "../TravelIcons";
+import type { ExperienceTag } from "@tomokichi/domain";
 import { content } from "../../lib/content";
 import { EXPERIENCES, experienceHref } from "../../lib/experiences";
 import { searchSuggestions } from "../../lib/search-suggestions";
-import AdaptiveDiscovery from "./discovery/AdaptiveDiscovery.astro";
+import { recommend } from "../../lib/home-discovery";
 import Picture from "../Picture.astro";
-import type { ExperienceTag } from "@tomokichi/domain";
-import { lookFor, recommend, sceneBackdrop } from "../../lib/home-discovery";
+import AdaptiveDiscovery from "./discovery/AdaptiveDiscovery.astro";
 
 interface Props {
   /** Article ids featured elsewhere on the home page, passed on to the discovery area. */
@@ -14,27 +14,32 @@ interface Props {
 }
 
 /**
- * Search for a story, or pick one by how it felt. The mood tiles are the way
- * in for a reader who does not yet know where they want to go: with
- * JavaScript they reshape the stories right below them (each tile says which
- * look it brings), without it they open the filtered archive.
+ * Search for a story, or pick one by how it felt. Each feeling is a round
+ * photo from one of its stories with its name under it, in one row that
+ * swipes sideways. With JavaScript a choice changes the stories right below;
+ * without it, it opens the filtered archive.
  */
 const { shownElsewhere = new Set<string>() } = Astro.props;
 const views = content.articleViews();
-// Each tile carries a small round crop of the photo its scene opens on, so
-// the feelings below the first look different before they are opened.
-const photoOf = (tag: ExperienceTag) =>
-  sceneBackdrop(
-    lookFor(tag),
-    recommend(views, tag, { shownElsewhere, prioritizePicks: false }).map((view) => ({
-      cover: view.cover ? { storageKey: view.cover.asset.storageKey, alt: "" } : null,
-    })),
-  );
-const chips = EXPERIENCES.map((experience) => ({
-  ...experience,
-  count: content.withExperience(experience.tag).length,
-  photo: photoOf(experience.tag),
-})).filter((chip) => chip.count > 0);
+// The story whose cover fills a feeling's circle: one with a single clear
+// subject, since a wide view turns to sky at this size. Falls back to the first
+// recommended story. Not the scene's backdrop, which two feelings can share.
+const FACES: Partial<Record<ExperienceTag, string>> = {
+  exciting: "malaysia1",
+  moving: "sunset1",
+  disaster: "egypt3",
+  discovery: "china2",
+  challenge: "bangkok-localbus",
+  unforgettable: "egypt2",
+};
+const faceOf = (tag: ExperienceTag) => {
+  const stories = recommend(views, tag, { shownElsewhere });
+  const face = stories.find((view) => view.article.slug === FACES[tag]) ?? stories[0];
+  return face?.cover?.asset.storageKey ?? null;
+};
+const chips = EXPERIENCES.filter(({ tag }) => content.withExperience(tag).length > 0).map(
+  (experience) => ({ ...experience, photo: faceOf(experience.tag) }),
+);
 const suggestions = searchSuggestions();
 ---
 
@@ -58,11 +63,9 @@ const suggestions = searchSuggestions();
   </ul>
 
   <div class="home-picker__moods">
-    <p class="home-picker__ask" id="home-picker-moods">
-      <span>いまの気分は？</span>
-      <small data-discovery-hint hidden>
-        タップすると、すぐ下が気分に合わせて変わります
-      </small>
+    <h2 id="home-picker-moods">いまの気分は？</h2>
+    <p class="home-picker__hint" data-discovery-hint hidden>
+      選ぶと、すぐ下の旅が変わります
     </p>
     <div class="home-picker__bar">
       <ul class="home-picker__tiles" aria-labelledby="home-picker-moods">
@@ -73,20 +76,16 @@ const suggestions = searchSuggestions();
               href={experienceHref(chip.tag)}
               data-discovery-chip={chip.tag}
             >
-              {chip.photo && (
-                <span class="home-picker__tile-photo" aria-hidden="true">
-                  <Picture storageKey={chip.photo.storageKey} alt="" sizes="2rem" loading="lazy" />
-                </span>
-              )}
-              <span class="home-picker__tile-label">{chip.label}</span>
-              <small>{chip.count}本</small>
+              <span class="home-picker__tile-photo" aria-hidden="true">
+                {chip.photo && <Picture storageKey={chip.photo} alt="" sizes="4.5rem" />}
+              </span>
+              <span>{chip.label}</span>
             </a>
           </li>
         ))}
       </ul>
     </div>
 
-    <!-- Inside the same box as the bar, so the bar stays pinned over the scene. -->
     <AdaptiveDiscovery shownElsewhere={shownElsewhere} />
   </div>
 </section>
