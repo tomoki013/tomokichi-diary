@@ -65,7 +65,13 @@ const Look = LOOKS[look];
   <header class:list={["scene-hero", backdrop && "has-photo"]}>
     {backdrop && (
       <span class="scene-hero__photo" aria-hidden="true">
-        <Picture storageKey={backdrop.storageKey} alt="" sizes="(max-width: 46rem) 100vw, 46rem" />
+        {/* Just below the first screen of a phone: the hero photo goes first. */}
+        <Picture
+          storageKey={backdrop.storageKey}
+          alt=""
+          sizes="(max-width: 46rem) 100vw, 46rem"
+          fetchpriority="low"
+        />
       </span>
     )}
     <div class="scene-hero__name">
