@@ -8,6 +8,15 @@
       "port": 4321
     },
     {
+      "name": "web-published",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@tomokichi/web", "dev", "--port", "4322"],
+      "port": 4322,
+      "env": {
+        "CONTENT_EXPORT_DIR": "../../.data/published-export"
+      }
+    },
+    {
       "name": "api",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@tomokichi/api", "dev", "--port", "8795"],

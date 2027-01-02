@@ -29,6 +29,7 @@
     "knowledge:backlog": "tsx scripts/build-knowledge-backlog.ts",
     "perf": "tsx scripts/perf.ts",
     "export:data": "tsx scripts/export-data.ts",
+    "export:published": "tsx scripts/export-published.ts",
     "db:restore-local": "tsx scripts/restore-local-db.ts",
     "seed:sql": "tsx scripts/seed-d1.ts",
     "db:migrate": "pnpm --filter @tomokichi/api exec cf d1 migrations apply b799453b-ada9-454e-81dc-26999c2c29db --dir ../../migrations",

@@ -55,6 +55,8 @@ Claude Code の `.claude/launch.json` には `api`（8795）と `admin`（5173�
 
 公開サイトは `export/` から静的生成するので、ローカルでは **D1 が無くても動く**（ADR 0006）。記事の正本は本番 D1 で、本番のビルドは D1 の公開版を取得して作る。Git の `export/` はローカル開発とコード CI 用のスナップショットなので、ここを直しても本番には出ない。記事を直すときは管理画面か operator MCP（[OPERATOR_MCP.md](OPERATOR_MCP.md)）。ローカルの DB は `.data/tomokichi.db`（`pnpm db:restore-local` で `export/` から作り直せる）。
 
+`export/` は古いことがある（記事が足りない、`**` がそのまま出るなど）。本番と同じ記事で見たいときは `pnpm export:published` で本番 D1 の公開版を `.data/published-export` に写し、`.claude/launch.json` の `web-published`（4322）か `CONTENT_EXPORT_DIR=../../.data/published-export pnpm --filter @tomokichi/web dev` で開く。`cf` のログインを使って SELECT だけを送り、公開の記録は変えない。写しは Git に入らず、`export/` も変わらない。`scripts/content-release.ts pull` は公開の記録に書き込むので、手元では使わない。
+
 一言日記は記事と同じ revision・公開版・メディア管理を使い、Admin の「一言日記」または Operator MCP から編集する。通常記事の一覧や Knowledge には混ぜない。日記の公開・取り下げも既存のサイト公開パイプラインを通る。DB / export 形式を変える場合は [RELEASE.md](RELEASE.md) と [publication-pipeline.md](features/publication-pipeline.md) の順序を確認する。
 
 ## Build

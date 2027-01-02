@@ -197,6 +197,7 @@ data. See [ADR 0002](adr/0002-route-independent-from-slug.md).
 | `pnpm diagnostics`       | Small snapshot of runtime, schema, content counts and CI status. |
 | `pnpm build`             | Builds every app.                                                |
 | `pnpm export:data`       | Writes the local database to `export/` (local snapshot only).    |
+| `pnpm export:published`  | Copies production's published content to `.data/` (reads only).  |
 | `pnpm check:routes`      | Previous-site URLs still resolve; route/page parity.             |
 | `pnpm check:seo`         | Title, description, canonical, h1, JSON-LD, sitemap, noindex.    |
 | `pnpm check:links`       | Internal links and images resolve.                               |
