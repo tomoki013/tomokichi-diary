@@ -1,9 +1,17 @@
 import type { SqlDatabase, SqlStatement } from "@tomokichi/infra-d1";
 
-interface Query {
+export interface Query {
   sql: string;
   params: readonly unknown[];
 }
+/** What D1 answers to a query or a batch, over REST and through `cf` alike. */
+export interface D1Answer {
+  success: boolean;
+  results?: unknown[];
+}
+/** Sends one query, or a batch, and gives the rows of each statement. */
+export type SendQueries = (input: Query | readonly Query[]) => Promise<unknown[][]>;
+export const rowsOf = (answers: readonly D1Answer[]) => answers.map((a) => a.results ?? []);
 /** The production database. The same id names its local copy. */
 export const D1_DATABASE_ID = "b799453b-ada9-454e-81dc-26999c2c29db";
 
@@ -13,7 +21,7 @@ export function remoteDatabase(): SqlDatabase {
   const token = process.env.CLOUDFLARE_API_TOKEN;
   const database = process.env.D1_DATABASE_ID ?? D1_DATABASE_ID;
   if (!account || !token) throw new Error("Cloudflare build credentials are required");
-  const queryResults = async (input: Query | readonly Query[]): Promise<unknown[][]> => {
+  const queryResults: SendQueries = async (input) => {
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${database}/query`,
       {
@@ -25,12 +33,17 @@ export function remoteDatabase(): SqlDatabase {
     );
     const body = (await response.json()) as {
       success: boolean;
-      result?: { success: boolean; results?: unknown[] }[];
+      result?: D1Answer[];
     };
     if (!response.ok || !body.success || body.result?.some((r) => !r.success))
       throw new Error(`D1 query failed (HTTP ${response.status})`);
-    return body.result?.map((r) => r.results ?? []) ?? [];
+    return rowsOf(body.result ?? []);
   };
+  return databaseOver(queryResults);
+}
+
+/** The repositories' database on top of whatever carries the queries. */
+export function databaseOver(queryResults: SendQueries): SqlDatabase {
   const query = async (input: Query | readonly Query[]) => (await queryResults(input)).flat();
   // Snapshot loading fans out over every revision/embed/photo association.
   // Coalesce only SELECT reads in the same turn, keeping explicit writes and
