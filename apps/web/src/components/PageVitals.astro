@@ -1,0 +1,17 @@
+---
+/** Sends how fast a page without an article was for its reader: LCP, INP and CLS, nothing else. */
+interface Props {
+  type: "home" | "list";
+}
+
+const { type } = Astro.props;
+---
+
+<span hidden data-page-vitals={type}></span>
+
+<script>
+  import { afterPaint } from "../lib/afterPaint";
+  import { mountPageVitals } from "../lib/pageVitals";
+  // The library reads buffered entries, so it can wait for the first paint.
+  afterPaint(mountPageVitals);
+</script>

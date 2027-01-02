@@ -10,6 +10,7 @@ import {
 import type { ArticleId, MediaId } from "@tomokichi/domain";
 import type { AppEnv } from "../app.js";
 import { errorResponse } from "../http.js";
+import { countLike } from "../signals.js";
 
 const VISITOR_ID = /^[a-zA-Z0-9-]{20,80}$/;
 
@@ -65,7 +66,7 @@ export function likeRoutes() {
     return state ? c.json(state) : errorResponse(c, "ARTICLE_NOT_FOUND", "article not found", 404);
   });
 
-  routes.post("/:articleId", async (c) => {
+  routes.post("/:articleId", countLike, async (c) => {
     const body = (await c.req.json().catch(() => null)) as { visitorId?: unknown } | null;
     const visitorId = typeof body?.visitorId === "string" ? body.visitorId.trim() : "";
     if (!VISITOR_ID.test(visitorId)) {
@@ -112,7 +113,7 @@ export function photoLikeRoutes() {
     return state ? c.json(state) : errorResponse(c, "MEDIA_NOT_FOUND", "photo not found", 404);
   });
 
-  routes.post("/:mediaId", async (c) => {
+  routes.post("/:mediaId", countLike, async (c) => {
     const body = (await c.req.json().catch(() => null)) as { visitorId?: unknown } | null;
     const visitorId = typeof body?.visitorId === "string" ? body.visitorId.trim() : "";
     if (!VISITOR_ID.test(visitorId)) {

@@ -3,6 +3,7 @@ import type { Route } from "@tomokichi/domain";
 import type { ArticleView } from "@tomokichi/application";
 import { buildPageMetadata, buildWebSiteJsonLd } from "@tomokichi/seo";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PageVitals from "../components/PageVitals.astro";
 import ArticleCard from "../components/ArticleCard.astro";
 import HomeHero from "../components/home/HomeHero.astro";
 import HomeExperiencePicker from "../components/home/HomeExperiencePicker.astro";
@@ -72,4 +73,5 @@ const latest: ArticleView[] = content.articleViews().slice(0, 8);
     <HomeGallery exclude={heroPhotos} />
     <HomeAbout />
   </div>
+  <PageVitals type="home" />
 </BaseLayout>

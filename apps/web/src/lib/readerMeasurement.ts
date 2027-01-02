@@ -1,5 +1,6 @@
 import { isAdExperimentId } from "@tomokichi/contracts";
 import { trackSemanticEvent } from "./analytics";
+import { onProduction, watchWebVitals } from "./pageVitals";
 
 export const MEASUREMENTS = [
   "article_view",
@@ -30,10 +31,7 @@ export function measureReader(
   placement = "none",
   vital = "none",
 ): void {
-  if (
-    !["tomokichidiary.com", "www.tomokichidiary.com"].includes(globalThis.location?.hostname ?? "")
-  )
-    return;
+  if (!onProduction()) return;
   const context = measurementContext();
   trackSemanticEvent({
     name: "diary_measurement",
@@ -107,11 +105,7 @@ function sendPendingNextArticle(): void {
 /** No identity, text, link destinations, ad clicks or iframe inspection. */
 export function mountReaderMeasurement(): void {
   const body = document.querySelector<HTMLElement>(".article-content");
-  if (
-    !body ||
-    !["tomokichidiary.com", "www.tomokichidiary.com"].includes(globalThis.location?.hostname ?? "")
-  )
-    return;
+  if (!body || !onProduction()) return;
   if (mounted.has(document)) return;
   mounted.add(document);
   sendPendingNextArticle();
@@ -189,22 +183,10 @@ export function mountReaderMeasurement(): void {
     if (target?.closest("[data-share-button]")) once("share_action");
     if (target?.closest("[data-like-button]")) once("like_action");
   });
-  // The library uses buffered performance entries; no attribution/DOM data is sent.
-  void import("web-vitals")
-    .then(({ onCLS, onINP, onLCP }) => {
-      onCLS(emitWebVital);
-      onINP(emitWebVital);
-      onLCP(emitWebVital);
-    })
-    .catch(() => {});
+  watchWebVitals((vital, value) => measureReader("web_vital", value, "none", vital));
 }
 
 const mounted = new WeakSet<Document>();
-function emitWebVital(metric: { name: string; value: number }): void {
-  if (Number.isFinite(metric.value) && metric.value >= 0)
-    measureReader("web_vital", metric.value, "none", metric.name);
-}
-
 function measurementContext(): {
   layout_version: "article-end-v1" | "article-placement-v2";
   experiment_id?: string;

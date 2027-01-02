@@ -9,7 +9,7 @@ const SCRIPT = fileURLToPath(new URL("../../check-routes.ts", import.meta.url));
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
-function runCheck({ publishedPage = true, legacyDraft = false } = {}) {
+function runCheck({ publishedPage = true, legacyDraft = false, headers = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "tomokichi-public-routes-"));
   dirs.push(dir);
   for (const path of ["export", "migration", "apps/web/dist/posts"])
@@ -42,6 +42,11 @@ function runCheck({ publishedPage = true, legacyDraft = false } = {}) {
   json("migration/legacy-routes.json", legacyDraft ? [{ path: "/posts/draft" }] : []);
   if (publishedPage)
     writeFileSync(join(dir, "apps/web/dist/posts/published.html"), "<!doctype html>");
+  if (headers)
+    writeFileSync(
+      join(dir, "apps/web/dist/_headers"),
+      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n",
+    );
   const result = spawnSync(
     process.execPath,
     ["--import", import.meta.resolve("tsx"), SCRIPT, "--json"],
@@ -80,5 +85,10 @@ describe("check:routes against a public snapshot containing reserved draft URLs"
       expect.objectContaining({ code: "ROUTE_LEGACY_MISSING", target: "/posts/draft" }),
     );
     expect(result.metrics.routes).toBe("0/1");
+  });
+  it("rejects a build that lost its security headers", () => {
+    const result = runCheck({ headers: false });
+    expect(result.status).toBe(1);
+    expect(result.findings.map(({ code }) => code)).toContain("SECURITY_HEADER_MISSING");
   });
 });

@@ -2,6 +2,7 @@
 import type { CollectionId, Route } from "@tomokichi/domain";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@tomokichi/seo";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PageVitals from "../components/PageVitals.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import JourneyRouteMap from "../components/JourneyRouteMap.astro";
 import Picture from "../components/Picture.astro";
@@ -256,4 +257,5 @@ const otherCollections = content.snapshot.collections
       </section>
     )}
   </div>
+  <PageVitals type="list" />
 </BaseLayout>

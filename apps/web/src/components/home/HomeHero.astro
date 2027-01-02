@@ -176,7 +176,10 @@ const slides = stories;
     hero?.addEventListener("focusin", stop);
     hero?.addEventListener("focusout", start);
     start();
-    if (document.readyState === "complete") warm(1);
-    else window.addEventListener("load", () => warm(1), { once: true });
+    // Not right at load: on a phone the first photo may still be arriving, and
+    // the second is not due for 6.5 s. Asking for it earlier warms it at once.
+    const warmNext = () => window.setTimeout(() => warm(active + 1), 2500);
+    if (document.readyState === "complete") warmNext();
+    else window.addEventListener("load", warmNext, { once: true });
   }
 </script>

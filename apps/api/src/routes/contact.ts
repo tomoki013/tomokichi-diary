@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { submitContactMessage } from "@tomokichi/application";
 import { findContactTopic, validateContactSubmission } from "@tomokichi/domain";
 import type { AppEnv } from "../app.js";
+import { recordSignal, type SignalOutcome } from "../signals.js";
 
 /**
  * The only unauthenticated write in the system.
@@ -72,20 +73,33 @@ const STATUS_BY_RESULT = {
   unavailable: 503,
 } as const;
 
+/** A bot is told "sent" but counted apart, or spam would look like readers getting through. */
+const OUTCOME_BY_RESULT = {
+  sent: "ok",
+  honeypot: "rejected",
+  challenge: "rejected",
+  invalid: "rejected",
+  toofast: "rejected",
+  unavailable: "failed",
+} as const satisfies Record<ContactResult | "honeypot", SignalOutcome>;
+
 export function contactRoutes() {
   const routes = new Hono<AppEnv>();
 
   routes.post("/", async (c) => {
-    let result: ContactResult;
+    const startedAt = performance.now();
+    let ended: ContactResult | "honeypot";
     try {
-      result = await handleSubmission(c);
+      ended = await handleSubmission(c);
     } catch (error) {
       c.get("ctx").logger.error("contact.failed", {
         code: "API_INTERNAL",
         message: error instanceof Error ? error.message : String(error),
       });
-      result = "unavailable";
+      ended = "unavailable";
     }
+    recordSignal(c.env.SIGNALS, "contact", OUTCOME_BY_RESULT[ended], performance.now() - startedAt);
+    const result: ContactResult = ended === "honeypot" ? "sent" : ended;
 
     if (c.req.header("accept")?.includes("application/json")) {
       return c.json({ result }, STATUS_BY_RESULT[result]);
@@ -98,7 +112,7 @@ export function contactRoutes() {
   return routes;
 }
 
-async function handleSubmission(c: Context<AppEnv>): Promise<ContactResult> {
+async function handleSubmission(c: Context<AppEnv>): Promise<ContactResult | "honeypot"> {
   const secret = c.env.TURNSTILE_SECRET_KEY;
   const salt = c.env.IP_HASH_SALT;
   const limiter = c.env.CONTACT_RATE_LIMITER;
@@ -115,7 +129,7 @@ async function handleSubmission(c: Context<AppEnv>): Promise<ContactResult> {
   // Honeypot: a field no person sees, so anything that fills it is automated.
   if (String(form.get("website") ?? "") !== "") {
     c.get("ctx").logger.warn("contact.honeypot", {});
-    return "sent";
+    return "honeypot";
   }
 
   const ip = c.req.header("cf-connecting-ip") ?? undefined;
