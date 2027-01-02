@@ -43,6 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           # The PR merge commit and its base, to see what the PR changes.
           fetch-depth: 2
       # A PR that touches nothing the public site is built from (tests, docs,
