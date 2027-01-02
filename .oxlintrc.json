@@ -17,7 +17,9 @@
     "**/node_modules/**",
     ".artifacts/**",
     "export/**",
-    "migration/**"
+    "migration/**",
+    ".tomokichi/contract.mjs",
+    ".tomokichi/scan.mjs"
   ],
   "rules": {
     "no-console": "off",

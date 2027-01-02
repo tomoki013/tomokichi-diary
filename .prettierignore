@@ -7,3 +7,5 @@ dist
 export
 migration
 pnpm-lock.yaml
+.tomokichi/contract.mjs
+.tomokichi/scan.mjs
